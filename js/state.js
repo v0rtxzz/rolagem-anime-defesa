@@ -31,6 +31,14 @@ G.defaultState = function () {
     stars: 0,
     starUpg: {},
     essence: 0,
+    traitPity: 0,
+    wheelDay: '',
+    login: { last: '', streak: 0 },
+    hints: {},
+    profile: { name: 'Jogador', title: '' },
+    usage: {},
+    challengeDay: -1,
+    raid: { week: -1, best: 0, rewarded: -1 },
     indexClaimed: {},
     diff: 0,
     diffData: {},
@@ -40,10 +48,11 @@ G.defaultState = function () {
     firstBossBoost: false,
     codesUsed: [],
     quests: null,
-    stats: { rolls: 0, kills: 0, bosses: 0, clicks: 0, evolves: 0, traits: 0, ults: 0, furies: 0, goldEarned: 0 },
-    settings: { sound: true, skipAnim: false, autoRoll: false, autoSell: [false, false, false, false, false, false], speed: 1, repeat: false, autoStop: { leg: true, isNew: false, shiny: true } },
+    stats: { rolls: 0, kills: 0, bosses: 0, clicks: 0, evolves: 0, traits: 0, ults: 0, furies: 0, goldEarned: 0, playTime: 0, maxHit: 0 },
+    settings: { sound: true, skipAnim: false, autoRoll: false, autoSell: [false, false, false, false, false, false], speed: 1, repeat: false, autoStop: { leg: true, isNew: false, shiny: true }, manualUlt: false, furyMode: 'blast', musicVol: 0.4, sfxVol: 0.8, reduceMotion: false },
     tutorial: 0,
     gps: 0,
+    kps: 0,
     lastSave: Date.now(),
     created: Date.now()
   };
@@ -76,6 +85,9 @@ G.esc = function (s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 };
 
+G.reducedMotion = function () {
+  return !!((G.state && G.state.settings.reduceMotion) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
+};
 G.rand = (a, b) => a + Math.random() * (b - a);
 G.shuffle = function (arr) { // Fisher-Yates
   for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }

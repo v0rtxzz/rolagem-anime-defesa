@@ -13,7 +13,7 @@ G.Sfx = (function () {
       try {
         ac = new (window.AudioContext || window.webkitAudioContext)();
         master = ac.createGain();
-        master.gain.value = 0.35;
+        master.gain.value = 0.35 * ((G.state && G.state.settings.sfxVol != null) ? G.state.settings.sfxVol : 0.8);
         master.connect(ac.destination);
       } catch (e) { return null; }
     }
@@ -58,7 +58,8 @@ G.Sfx = (function () {
   }
 
   return {
-    unlock() { if (enabled()) ctx(); },
+    ctx, setVolume(v) { if (master) master.gain.value = 0.35 * v; },
+    unlock() { if (enabled()) { ctx(); if (G.Music) G.Music.ensure(); } },
     tick() { if (throttle('tick', 25)) return; tone(1400, 0.03, 'square', 0.04); },
     hit() { if (throttle('hit', 60)) return; noise(0.05, 0.06, 0, 2200); },
     click() { if (throttle('click', 40)) return; tone(700, 0.07, 'triangle', 0.12, 0, 260); noise(0.04, 0.05, 0, 3000); },
@@ -98,5 +99,55 @@ G.Sfx = (function () {
       if (r >= 4) { tone(s[s.length - 1] * 2, 0.8, 'sine', 0.08, s.length * step); }
       if (r >= 5) { for (let i = 0; i < 8; i++) tone(1047 + i * 180, 0.12, 'sine', 0.05, 1.1 + i * 0.05); }
     }
+  };
+})();
+
+/* 6.11 Música de fundo gerada por código: um tema por fase */
+G.Music = (function () {
+  const THEMES = [
+    { bpm: 104, root: 62, scale: [0, 2, 4, 7, 9], wave: 'triangle', bass: 'sine' },     // Vila Ninja: pentatônica alegre
+    { bpm: 118, root: 60, scale: [0, 2, 4, 5, 7, 9], wave: 'square', bass: 'triangle' }, // Pirata: animado
+    { bpm: 128, root: 64, scale: [0, 3, 5, 7, 10], wave: 'sawtooth', bass: 'square' },   // Dragon Ball: energia
+    { bpm: 96,  root: 57, scale: [0, 2, 3, 7, 8], wave: 'triangle', bass: 'sawtooth' },  // Muralha: tenso
+    { bpm: 110, root: 59, scale: [0, 1, 5, 7, 8], wave: 'square', bass: 'sine' },        // Distrito: sombrio
+    { bpm: 88,  root: 55, scale: [0, 1, 3, 6, 7, 10], wave: 'sawtooth', bass: 'triangle' } // Castelo: misterioso
+  ];
+  let gain = null, timer = null, zone = -1, step = 0, nextT = 0, seed = 1, pattern = [];
+  const freq = m => 440 * Math.pow(2, (m - 69) / 12);
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  function vol() { const s = G.state && G.state.settings; return s && s.sound ? (s.musicVol != null ? s.musicVol : 0.4) * 0.12 : 0; }
+  function note(a, t, f, dur, type, v) {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(gain); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function makePattern(th) {
+    seed = 77 + zone * 131; pattern = [];
+    for (let i = 0; i < 32; i++) pattern.push(rnd() < 0.72 ? th.scale[Math.floor(rnd() * th.scale.length)] + (rnd() < 0.25 ? 12 : 0) : null);
+  }
+  function tick() {
+    const a = G.Sfx.ctx(); if (!a || !gain) return;
+    gain.gain.value = vol();
+    if (!vol()) return;
+    const th = THEMES[zone] || THEMES[0], sp = 60 / th.bpm / 2;
+    while (nextT < a.currentTime + 0.25) {
+      if (nextT < a.currentTime) nextT = a.currentTime + 0.02;
+      const i = step % 32, n = pattern[i];
+      if (n != null) note(a, nextT, freq(th.root + 12 + n), sp * 1.6, th.wave, 0.5);
+      if (i % 4 === 0) note(a, nextT, freq(th.root - 12 + [0, 5, 7, 3][(step >> 3) % 4]), sp * 3.5, th.bass, 0.8);
+      if (i % 2 === 1) note(a, nextT, 4000, 0.03, 'square', 0.08);
+      nextT += sp; step++;
+    }
+  }
+  return {
+    ensure() {
+      const a = G.Sfx.ctx(); if (!a) return;
+      if (!gain) { gain = a.createGain(); gain.connect(a.destination); }
+      if (!timer) timer = setInterval(tick, 100);
+      this.setZone(G.Battle ? G.Battle.zone : 0);
+    },
+    setZone(z) { if (z === zone) return; zone = z; step = 0; makePattern(THEMES[z] || THEMES[0]); },
+    setVolume() { if (gain) gain.gain.value = vol(); }
   };
 })();

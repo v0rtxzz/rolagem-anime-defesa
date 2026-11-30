@@ -47,7 +47,11 @@ G.Save = {
 
   load() {
     let saved = null;
-    try { const raw = localStorage.getItem(this.KEY); if (raw) saved = JSON.parse(raw); } catch (e) { console.warn('Save inválido', e); }
+    try { const raw = localStorage.getItem(this.KEY); if (raw) saved = JSON.parse(raw); } catch (e) { console.warn('Save inválido, tentando o backup', e); }
+    // 7.7 backup: se o principal estiver corrompido, usa o anterior
+    if (!saved || typeof saved !== 'object') {
+      try { const bak = localStorage.getItem(this.KEY + '_bak'); if (bak) { saved = JSON.parse(bak); this.restoredBackup = true; } } catch (e) { }
+    }
     G.state = this.sanitize(this.migrate(this.merge(G.defaultState(), saved || {}), saved));
     return !!saved;
   },
@@ -68,7 +72,11 @@ G.Save = {
   save() {
     if (G.noSave || !G.state) return;
     G.state.lastSave = Date.now();
-    try { localStorage.setItem(this.KEY, JSON.stringify(G.state)); } catch (e) { console.warn('Falha ao salvar', e); }
+    try {
+      const prev = localStorage.getItem(this.KEY);
+      if (prev) localStorage.setItem(this.KEY + '_bak', prev);
+      localStorage.setItem(this.KEY, JSON.stringify(G.state));
+    } catch (e) { console.warn('Falha ao salvar', e); }
   },
 
   exportStr() {
@@ -108,10 +116,14 @@ G.Save = {
     const gold = Math.floor((s.gps || 0) * secs * rate);
     if (gold <= 0) return 0;
     G.Game.addGold(gold, true);
+    const kills = Math.floor((s.kps || 0) * secs * rate);
+    const xp = Math.floor(kills * G.ACC.xp.kill * (s.zone + 1));
+    if (xp > 0) G.Progress.addXp(xp);
     G.UI.modal({
       title: '🌙 Bem-vindo de volta!',
       html: '<p>Você ficou fora por <b>' + G.fmtTime(secs) + '</b>' + (seconds > cap ? ' (limite de ' + Math.round(cap / 3600) + 'h)' : '') + '.</p>' +
-        '<p>Suas unidades continuaram defendendo e renderam:</p><p class="big-gold">💰 ' + G.fmt(gold) + '</p>',
+        '<p>Suas unidades continuaram defendendo e renderam:</p><p class="big-gold">💰 ' + G.fmt(gold) + '</p>' +
+        '<p>👹 ' + G.fmt(kills) + ' inimigos derrotados · ⭐ ' + G.fmt(xp) + ' XP</p>',
       buttons: [{ text: 'Coletar!', cls: 'big' }]
     });
     G.Sfx.win();

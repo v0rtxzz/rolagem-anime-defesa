@@ -242,7 +242,10 @@ G.UNLOCKS = {
   target:   { lvl: 8,  name: '🎯 Prioridade de mira' },
   speed3:   { lvl: 12, name: '⏩ Velocidade x3' },
   quest4:   { lvl: 15, name: '📜 4ª missão diária' },
-  skipEpic: { lvl: 20, name: '⏭ Pular animação de Épicos e acima' }
+  skipEpic: { lvl: 20, name: '⏭ Pular animação de Épicos e acima' },
+  challenge:  { lvl: 4,  name: '🗓️ Desafio diário' },
+  furyFreeze: { lvl: 10, name: '❄ Fúria Gélida (congela todos por 4 s)' },
+  raid:       { lvl: 10, name: '🐉 Chefão semanal' }
 };
 /* 3.5 Marcos de fase (pagos uma vez por fase, nunca resetam) */
 G.MILESTONES = {
@@ -368,3 +371,41 @@ G.INDEX_BONUS = {
 G.SYNERGY = { 2: 0.10, 3: 0.20, 4: 0.30 };
 /* 5.2 Segunda piedade */
 G.PITY_LEG = 500;
+
+/* 5.7 Piedade de traço: a cada 20 tentativas sem Épico+, o próximo é garantido */
+G.TRAIT_PITY = 20;
+/* 5.8 Roda da sorte diária */
+G.WHEEL = [
+  { text: '🎲 3 rolagens', freeRolls: 3, w: 25, color: '#3d8bff' },
+  { text: '💎 2 fragmentos', shards: 2, w: 20, color: '#b05cff' },
+  { text: '✨ 50 essência', essence: 50, w: 20, color: '#e8c8ff' },
+  { text: '🍀 Sorte x2 10min', boost: 10, w: 15, color: '#3fd174' },
+  { text: '💰 10 rolagens de ouro', goldRolls: 10, w: 15, color: '#ffc23d' },
+  { text: '💎 6 fragmentos', shards: 6, w: 4, color: '#ff5fa8' },
+  { text: '🎲 15 rolagens', freeRolls: 15, w: 1, color: '#ff3d5a' }
+];
+/* 6.2 Login de 7 dias (reinicia se faltar um dia); dia 7 = Épico garantido */
+G.LOGIN = [
+  { text: '🎲 3 rolagens grátis', freeRolls: 3 },
+  { text: '💎 2 fragmentos', shards: 2 },
+  { text: '✨ 100 essência', essence: 100 },
+  { text: '🎲 5 rolagens grátis', freeRolls: 5 },
+  { text: '🍀 Sorte x2 por 20 min', boost: 20 },
+  { text: '💎 5 fragmentos', shards: 5 },
+  { text: '🟣 Épico garantido', epic: 1 }
+];
+
+/* 6.1 XP extra de cada conquista */
+G.ACH_XP = 200;
+
+/* 4.10 Desafio diário */
+G.CHALLENGE_RULES = [
+  { id: 'commons', text: 'Só unidades Comuns atacam' },
+  { id: 'fast',    text: 'Inimigos 2x mais rápidos' },
+  { id: 'noclick', text: 'Sem clique' }
+];
+G.CHALLENGE_WAVES = 10;
+/* 4.11 Chefão semanal */
+G.RAID_TIME = 120;
+/* 4.12 Fúria */
+G.FURY_PER_KILL = 1.5;

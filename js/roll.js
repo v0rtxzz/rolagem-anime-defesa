@@ -74,6 +74,7 @@ G.Roll = {
   async roll(auto) {
     if (this.busy) return false;
     const s = G.state;
+    if (s.units.length >= G.INV_MAX && auto) G.Game.sellSpareCommons(); // abre espaço vendendo Comuns repetidas
     if (s.units.length >= G.INV_MAX) {
       if (!auto) { G.UI.toast('🎒 Inventário cheio! Venda unidades (ou ative a venda automática).', '#ff4d6d'); G.Sfx.error(); }
       else { s.settings.autoRoll = false; G.UI.toast('Rolagem automática pausada: inventário cheio.', '#ff4d6d'); G.bus.emit('settings'); }
@@ -187,13 +188,13 @@ G.Roll = {
     const rar = G.RARITIES[r];
     G.Sfx.reveal(r);
     const flash = document.getElementById('flash');
-    if (r >= 2) {
+    if (r >= 2 && !G.reducedMotion()) {
       flash.style.background = r === 5 ? 'linear-gradient(90deg,#ff4d6d,#ffb13d,#fff35c,#4dff88,#4dc9ff,#9b5cff)' : rar.color;
       flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
       if (r === 5) setTimeout(() => { flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go'); }, 450);
     }
     if (r >= 3) {
-      document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake');
+      if (!G.reducedMotion()) { document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake'); }
       G.FX.burst(x, y, r === 5 ? 'rainbow' : [rar.color, '#ffffff', G.shade(rar.color, 0.4)], 40 + r * 25, 6 + r * 2);
       if (r >= 4) setTimeout(() => G.FX.burst(x, y, r === 5 ? 'rainbow' : [rar.color, '#fff8c4'], 60, 12), 300);
     }
@@ -211,7 +212,6 @@ G.Roll = {
       for (let i = 0; i < N; i++) {
         if (i === FINAL) { cards.push(def); continue; }
         let r = this.pickRarity(G.Game.luck() * 1.5);
-        if (i === FINAL + 1 && Math.random() < 0.5) r = Math.min(5, def.rarity + 1 + Math.floor(Math.random() * 2)); // "quase!"
         cards.push(this.pickDef(r));
       }
       ov.innerHTML = '<div class="roll-stage"><div class="roll-title">Rolando...</div>' +
@@ -222,7 +222,7 @@ G.Roll = {
       const ww = win.clientWidth;
       const CW = strip.children[0].offsetWidth + 8;
       const target = -(FINAL * CW + CW / 2 - ww / 2) + G.rand(-35, 35);
-      const D = G.Game.rollTime() * 1000;
+      const D = G.Game.rollTime() * 1000 * (def.rarity <= 1 ? 0.6 : 1); // Comum e Incomum giram mais rápido
       const t0 = performance.now();
       let lastIdx = -1, done = false;
       const ease = p => 1 - Math.pow(1 - p, 4);

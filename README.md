@@ -14,7 +14,7 @@ Feito só com **HTML + CSS + JavaScript puro**: não precisa de build, servidor 
 - Online: use o link acima.
 - No computador: baixe a pasta e dê dois cliques em **`index.html`**.
 
-**Atalhos:** `Espaço` ou `R` = rolar · `F` = Fúria · `N` = chamar onda · `P` = pausar · `Esc` = cancelar seleção.
+**Atalhos:** `Espaço` ou `R` = rolar · `F` = Fúria · `N` = chamar onda · `P` = pausar · `Esc` = cancelar seleção / fechar janela.
 
 ---
 
@@ -87,6 +87,36 @@ O jogo tem três ritmos de progresso, para sempre ter algo enchendo:
 | 30, 40, 50... (modo infinito) | 1 fragmento + 200 XP × fase |
 
 Depois da onda 20 o ouro cresce 1,10x por onda (antes 1,07x), então vale a pena empurrar o recorde.
+
+## 🗓️ Eventos, conquistas e recompensas diárias
+- **Desafio diário** (conta nível 4): uma fase com regra especial que troca todo dia (só Comuns atacam, inimigos 2x mais rápidos ou sem clique). Vença 10 ondas para ganhar fragmentos, essência e XP.
+- **Chefão semanal** (conta nível 10): um chefão gigante com vida infinita por 2 minutos. A recompensa (1x por semana) depende do dano total, e o recorde fica salvo.
+- **Login de 7 dias**: recompensa a cada dia seguido; o dia 7 dá um **Épico garantido**. Se faltar um dia, recomeça.
+- **Roda da sorte diária**: um giro grátis por dia (rolagens, fragmentos, essência, impulso).
+- **38 conquistas** com fragmentos e XP. As conquistas viram **títulos** para o perfil.
+- **Perfil**: nome, título, tempo jogado, maior golpe, melhor onda por fase e personagem favorito.
+
+## 🎲 Rolagem e traços
+- Animação padrão mais curta (2 s; Comuns e Incomuns ainda mais rápidos) e sem o efeito "quase!".
+- **Histórico** das últimas 50 rolagens (aba Unidades).
+- **Traço protegido** (💎2): se o novo for pior, mantém o atual. **Piedade de traço**: a cada 20 tentativas sem Épico+, o próximo é garantido.
+- **Brilhantes** dão 3x essência ao vender e têm aura no mapa.
+- Inventário com **busca**, **ordenação** (raridade, DPS, recente, nível), selo **⬆ pode evoluir**, **vender repetidos mantendo o melhor** e **desfazer venda** por 5 s. Épicos ou melhores pedem confirmação antes de vender.
+
+## ⚔️ Batalha (extras)
+- **Especial manual** (Config): Lendários e Míticos guardam o especial até você tocar neles.
+- **Fúria** enche mais rápido (1,5% por abate) e, no nível 10, pode virar **Fúria Gélida** (congela todos por 4 s).
+- Trocar uma unidade de lugar no meio da onda a deixa **3 s sem atacar**.
+- Contagem regressiva entre ondas e botão para chamar a próxima.
+
+## ⚙️ Técnico e acessibilidade
+- Música de fundo gerada por código (um tema por fase) com volume separado de música e efeitos.
+- Opção **Reduzir movimento** (e respeita `prefers-reduced-motion`), botões com `aria-label`, zoom liberado, botão de **tela cheia**.
+- **Instalável como app** (manifest + ícones) e **funciona offline** (service worker; precisa abrir uma vez online).
+- Backup automático do save (se o principal corromper, carrega o anterior) e aviso amigável se acontecer um erro.
+- Depuração no console só com `?debug` na URL.
+- **Simulador de balanceamento**: `node tools/sim.js 12` simula 12 h de jogo e mostra quando cada fase abre.
+- Save na nuvem **não** foi implementado: precisaria de um servidor. Use Exportar/Importar na aba Config.
 
 ## 🗺️ Fases (cada uma baseada num anime)
 
@@ -314,7 +344,15 @@ js/state.js    # estado padrão, eventos e formatação
 js/audio.js    # sons gerados com Web Audio API
 js/units.js    # desenho chibi dos personagens em Canvas e atributos
 js/save.js     # salvar, carregar, exportar, importar, resetar, ganho offline
-js/battle.js   # mapa, fases, inimigos, golpes, especiais, cortes cinematográficos, Fúria e combo
+js/text.js     # textos da interface (G.TXT), base para tradução
+js/progress.js # nível de conta, marcos, renascimento, essência, Índice, conquistas, login e roda
+js/battle.js   # núcleo da batalha: mapa, caminho, ondas, desafio diário, chefão semanal e laço
+js/enemies.js  # inimigos: dano, resistências, status, chefões e desenho
+js/attacks.js  # toques, Fúria, sinergias, mira e golpes básicos das unidades
+js/ults.js     # especiais e cortes cinematográficos
+js/render.js   # desenho do cenário, efeitos, HUD, prévia de onda e medidor de dano
+tools/sim.js   # simulador de balanceamento (node tools/sim.js)
+sw.js, manifest.json, icons/  # app instalável e modo offline
 js/roll.js     # sorteio, sorte, piedade, animação de cartas e partículas
 js/ui.js       # interface, abas, inventário, modais e avisos
 js/main.js     # economia, melhorias, zonas, prestígio, missões, códigos, tutorial e laço principal

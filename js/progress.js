@@ -30,7 +30,9 @@ G.Progress = {
     return parts;
   },
   announceLevel(lvl, ups) {
-    const all = [].concat(...ups);
+    // soma recompensas repetidas quando sobem vários níveis de uma vez
+    const cnt = {}; [].concat(...ups).forEach(p => { cnt[p] = (cnt[p] || 0) + 1; });
+    const all = Object.keys(cnt).map(p => cnt[p] > 1 && p.indexOf('🎲 1 ') === 0 ? '🎲 ' + cnt[p] + ' rolagens grátis' : cnt[p] > 1 && p.indexOf('💎 2 ') === 0 ? '💎 ' + 2 * cnt[p] + ' fragmentos' : p);
     if (G.Battle && G.Battle.showBanner) G.Battle.showBanner('NÍVEL ' + lvl + '!', all.filter(p => p.indexOf('🔓') === 0).join(' · ') || '+1% dano e +1% ouro', '#7df9ff', 2.6);
     G.UI.toast('⭐ <b>Nível de conta ' + lvl + '!</b> ' + all.join(' · '), '#7df9ff', 5000);
     G.Sfx.win();
@@ -138,6 +140,47 @@ G.Progress = {
   indexLuck() { const rw = G.INDEX_BONUS.rarity[3]; return 1 + (G.state.indexClaimed[3] ? rw.luck : 0); },
   animeBonus(def) { return this._animeCache && this._animeCache[def.anime] ? 1 + G.INDEX_BONUS.anime : 1; },
   refreshAnimeCache() { this._animeCache = {}; this.animeList().forEach(a => { if (this.animeDone(a)) this._animeCache[a] = true; }); },
+
+  /* ---------- 6.1 Conquistas ---------- */
+  checkAchievements() {
+    const s = G.state;
+    for (const a of G.ACHIEVEMENTS) {
+      if (s.achieved[a.id]) continue;
+      if (a.get(s) >= a.n) {
+        s.achieved[a.id] = true;
+        const txt = G.Game.giveReward(Object.assign({ xp: G.ACH_XP }, a.rw));
+        G.UI.toast('🏆 <b>Conquista: ' + a.name + '!</b> ' + txt, '#ffd23d', 5500);
+        G.Sfx.win();
+        G.bus.emit('quests');
+      }
+    }
+  },
+  /* ---------- 6.2 Login de 7 dias ---------- */
+  checkLogin() {
+    const s = G.state, today = G.today();
+    if (s.login.last === today) return;
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    const yest = y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0');
+    s.login.streak = s.login.last === yest ? (s.login.streak % 7) + 1 : 1;
+    s.login.last = today;
+    const day = s.login.streak, rw = G.LOGIN[day - 1];
+    const txt = G.Game.giveReward(rw);
+    G.UI.modal({ title: '📅 Recompensa diária — dia ' + day + '/7',
+      html: '<div class="login-row">' + G.LOGIN.map((r, i) => '<div class="login-day' + (i + 1 < day ? ' got' : i + 1 === day ? ' now' : '') + '"><b>Dia ' + (i + 1) + '</b><small>' + r.text + '</small></div>').join('') + '</div>' +
+        '<p>Você recebeu: <b>' + txt + '</b></p><p class="rc-desc">Volte amanhã para continuar a sequência. Se faltar um dia, ela recomeça do dia 1.</p>',
+      buttons: [{ text: 'Oba!', cls: 'big' }] });
+    G.Sfx.win();
+  },
+  /* ---------- 5.8 Roda da sorte diária ---------- */
+  canSpin() { return G.state.wheelDay !== G.today(); },
+  spin() {
+    if (!this.canSpin()) return null;
+    G.state.wheelDay = G.today();
+    const tot = G.WHEEL.reduce((a, b) => a + b.w, 0);
+    let r = Math.random() * tot, idx = 0;
+    for (let i = 0; i < G.WHEEL.length; i++) { if (r < G.WHEEL[i].w) { idx = i; break; } r -= G.WHEEL[i].w; }
+    return idx;
+  },
 
   /* ---------- 3.5 Marcos de Fase ---------- */
   checkMilestone(z, w) {

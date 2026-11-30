@@ -19,7 +19,7 @@ G.Game = {
   slotCount() { return Math.min(10, 3 + G.state.upg.slots); },
   rollCost() { return this.rollCostAt(G.state.zone); },
   rollCostAt(z) { return Math.round(20 * Math.pow(8, z)); },
-  rollTime() { return Math.max(0.6, 3.0 * Math.pow(0.84, G.state.upg.speed)); },
+  rollTime() { return Math.max(0.5, 2.0 * Math.pow(0.86, G.state.upg.speed)); },
   autoInterval() { return Math.max(0.35, 2.0 * Math.pow(0.8, G.state.upg.speed)); },
 
   /* ---------- Economia ---------- */
@@ -31,7 +31,11 @@ G.Game = {
     if (!noTrack) this.incomeNow += n;
   },
   spend(n) { if (G.state.gold < n) return false; G.state.gold -= n; return true; },
+  kills: [], lastKills: 0,
   trackIncome() { // chamado a cada 1 s
+    const k = G.state.stats.kills; this.kills.push(k - this.lastKills); this.lastKills = k;
+    if (this.kills.length > 60) this.kills.shift();
+    if (this.kills.length >= 10) G.state.kps = this.kills.reduce((a, b) => a + b, 0) / this.kills.length;
     this.income.push(this.incomeNow); this.incomeNow = 0;
     if (this.income.length > 60) this.income.shift();
     if (this.income.length >= 10) {
@@ -58,6 +62,8 @@ G.Game = {
     if (old >= 0) { s.placed[old] = null; s.slotLvl[si] = s.slotLvl[old]; s.slotLvl[old] = 0; }
     else if (s.placed[si] !== uid) s.slotLvl[si] = 0;
     s.placed[si] = uid;
+    // 4.6 reposicionar durante uma onda deixa a unidade 3 s sem atacar
+    if ((G.Battle.phase === 'spawning' || G.Battle.phase === 'fighting') && G.Battle.enemies.length) { G.Battle.dirty = true; G.Battle.refreshSlots(); G.Battle.slotRt[si].reposT = 3; }
     G.UI.selUid = null;
     G.Sfx.place();
     G.Battle.addFx('ring', G.Battle.slots[si].x, G.Battle.slots[si].y, G.RARITIES[G.UNITS[u.defId].rarity].color, 50, 0.5);
@@ -126,6 +132,41 @@ G.Game = {
     if (list.length) { G.Sfx.coin(); G.UI.toast('Vendidas ' + list.length + ' unidades por 💰' + G.fmt(total) + ' e ✨' + G.fmt(this.essTotal || 0), '#ffd23d'); }
     else G.UI.toast('Nada para vender (travadas e posicionadas são protegidas).', '#aaa');
   },
+  /* Vende Comuns repetidas (mantém 1 de cada, as travadas, posicionadas, com traço ou brilhantes) */
+  sellSpareCommons() {
+    const seen = {}, s = G.state; let n = 0;
+    s.units.slice().sort((a, b) => b.evo - a.evo).forEach(u => {
+      if (G.UNITS[u.defId].rarity !== 0) return;
+      if (!seen[u.defId]) { seen[u.defId] = true; return; }
+      if (u.locked || u.trait || u.shiny || this.isPlaced(u.uid)) return;
+      this.sell(u.uid, true); n++;
+    });
+    if (n) { G.UI.toast('🎒 Inventário cheio: ' + n + ' Comuns repetidas vendidas automaticamente.', '#ffd23d'); G.bus.emit('inv'); }
+    return n;
+  },
+  /* 6.13 Vende tudo menos a melhor cópia de cada personagem */
+  sellAllButBest() {
+    const s = G.state, best = {};
+    const score = u => u.evo * 1000 + (u.trait ? G.TRAIT_BY_ID[u.trait].rarity * 10 + 5 : 0) + (u.shiny ? 50 : 0) + (u.lvl || 1) * 0.01;
+    s.units.forEach(u => { if (!best[u.defId] || score(u) > score(best[u.defId])) best[u.defId] = u; });
+    const list = s.units.filter(u => best[u.defId] !== u && !u.locked && !this.isPlaced(u.uid) && G.UNITS[u.defId].rarity < 3);
+    let gold = 0, ess = 0;
+    this.undoBuf = list.map(u => Object.assign({}, u));
+    list.forEach(u => { gold += this.sell(u.uid, true); ess += this.lastEssence || 0; });
+    this.undoGold = gold; this.undoEss = ess;
+    G.bus.emit('inv');
+    return { n: list.length, gold, ess };
+  },
+  /* 6.4 Desfazer a última venda */
+  undoSale() {
+    const s = G.state;
+    if (!this.undoBuf || !this.undoBuf.length) return;
+    if (s.gold < this.undoGold || s.essence < this.undoEss) { G.UI.toast('Não dá para desfazer: você já gastou o ouro ou a essência.', '#ff9b2f'); return; }
+    s.gold -= this.undoGold; s.essence -= this.undoEss;
+    this.undoBuf.forEach(u => s.units.push(u));
+    G.UI.toast('↩ Venda desfeita (' + this.undoBuf.length + ').', '#7df9ff');
+    this.undoBuf = null; G.bus.emit('inv');
+  },
   evolveMaterials(u) {
     return G.state.units
       .filter(x => x !== u && x.defId === u.defId && x.evo === u.evo && !x.locked)
@@ -172,15 +213,26 @@ G.Game = {
     if (n) { G.Sfx.evolve(); G.UI.toast('🌟 ' + n + ' evoluções realizadas!', '#ffd23d'); G.bus.emit('inv'); }
     else G.UI.toast('Nenhuma evolução disponível (junte 3 iguais destravadas).', '#aaa');
   },
-  rollTrait(uid) {
+  rollTrait(uid, protect) {
     const s = G.state, u = this.unitByUid(uid);
     if (!u) return;
-    if (s.shards < 1) { G.UI.toast('💎 Você precisa de Fragmentos de Traço (caem de chefões).', '#ff4d6d'); G.Sfx.error(); return; }
-    s.shards--;
+    const cost = protect ? 2 : 1;
+    if (s.shards < cost) { G.UI.toast('💎 Você precisa de ' + cost + ' Fragmento(s) de Traço (caem de chefões).', '#ff4d6d'); G.Sfx.error(); return; }
+    s.shards -= cost;
     const lk = Math.sqrt(this.luck());
-    const w = G.TRAITS.map(t => t.chance * (t.rarity >= 2 ? lk : 1));
-    let r = Math.random() * w.reduce((a, b) => a + b, 0), pick = G.TRAITS[0];
-    for (let i = 0; i < w.length; i++) { if (r < w[i]) { pick = G.TRAITS[i]; break; } r -= w[i]; }
+    s.traitPity = (s.traitPity || 0) + 1;
+    const forced = s.traitPity >= G.TRAIT_PITY;           // piedade de traço: Épico+ garantido
+    const pool = G.TRAITS.filter(t => !forced || t.rarity >= 3);
+    const w = pool.map(t => t.chance * (t.rarity >= 2 ? lk : 1));
+    let r = Math.random() * w.reduce((a, b) => a + b, 0), pick = pool[0];
+    for (let i = 0; i < w.length; i++) { if (r < w[i]) { pick = pool[i]; break; } r -= w[i]; }
+    if (pick.rarity >= 3) s.traitPity = 0;
+    const cur = u.trait ? G.TRAIT_BY_ID[u.trait] : null;
+    if (protect && cur && pick.rarity < cur.rarity) {
+      s.stats.traits++;
+      G.UI.toast('🔒 Saiu ' + pick.name + ' (' + G.RARITIES[pick.rarity].name + '), pior que o atual. Traço <b>' + cur.name + '</b> mantido.', '#7df9ff', 4000);
+      G.bus.emit('inv'); return;
+    }
     u.trait = pick.id;
     s.stats.traits++;
     const rar = G.RARITIES[pick.rarity];
@@ -235,6 +287,7 @@ G.Game = {
   },
   travel(z) {
     if (z > G.state.maxZone) return;
+    G.Battle.mode = 'normal'; G.Battle.md = null;
     G.state.zone = z;
     G.Battle.setZone(z);
     G.bus.emit('zone'); G.bus.emit('inv');
@@ -267,6 +320,9 @@ G.Game = {
     if (rw.shards) { s.shards += rw.shards; parts.push('💎' + rw.shards); }
     if (rw.freeRolls) { s.freeRolls += rw.freeRolls; parts.push('🎲' + rw.freeRolls + ' rolagens grátis'); }
     if (rw.boost) { this.activateBoost(rw.boost, true); parts.push('🍀 Sorte x2 ' + rw.boost + 'min'); }
+    if (rw.essence) { s.essence += Math.round(rw.essence * G.Progress.essMult()); parts.push('✨' + rw.essence + ' essência'); }
+    if (rw.epic) { const res = G.Roll.core(3); parts.push('🟣 ' + G.UNITS[res.def.id].name + ' (' + G.RARITIES[res.r].name + ')'); G.bus.emit('inv'); }
+    if (rw.xp) { G.Progress.addXp(rw.xp); parts.push('⭐ ' + rw.xp + ' XP'); }
     return parts.join(' · ');
   },
   claimQuest(i) {
@@ -375,7 +431,13 @@ G.Tutorial = {
     G.Battle.render();
 
     acc1 += dt;
-    if (acc1 >= 1) { acc1 -= 1; G.Game.trackIncome(); G.Game.ensureQuests(); }
+    if (acc1 >= 1) {
+      acc1 -= 1; G.Game.trackIncome(); G.Game.ensureQuests();
+      // estatísticas do perfil: tempo jogado e personagem mais usado
+      s.stats.playTime = (s.stats.playTime || 0) + 1;
+      G.Battle.slotRt.forEach(rt => { if (rt.unit) s.usage[rt.unit.defId] = (s.usage[rt.unit.defId] || 0) + 1; });
+      if (G.state.login.last !== G.today() && G.state.tutorial >= 4 && !G.Roll.busy && document.getElementById('modal').classList.contains('hidden') && document.getElementById('rollOverlay').classList.contains('hidden')) G.Progress.checkLogin();
+    }
 
     if (s.autoUnlocked && s.settings.autoRoll && !G.Roll.busy && s.tutorial >= 1) {
       autoAcc += dt;
@@ -389,11 +451,20 @@ G.Tutorial = {
   function start() {
     const hadSave = G.Save.load();
     G.Progress.refreshAnimeCache();
+    G.Game.lastKills = G.state.stats.kills;
     G.Game.ensureQuests();
     G.FX.init();
+    // 7.6 erros visíveis: avisa e salva
+    window.addEventListener('error', ev => {
+      console.error(ev.error || ev.message);
+      try { G.Save.save(); } catch (e) { }
+      if (G.UI && G.UI.toast && !G._errShown) { G._errShown = true; G.UI.toast('⚠️ Algo deu errado, mas seu progresso está salvo. Se algo travar, recarregue a página.', '#ff4d6d', 6000); setTimeout(() => { G._errShown = false; }, 15000); }
+    });
     G.UI.init();
     G.Battle.init(document.getElementById('map'));
     G.Tutorial.init();
+    document.querySelectorAll('#tabs button').forEach(b => { const t = G.TXT.tabs[b.dataset.tab]; if (t) { b.querySelector('span').textContent = t; b.setAttribute('aria-label', t); } });
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(() => { });
     G.Save.startAuto();
     if (hadSave) G.Save.offlineGain((Date.now() - G.state.lastSave) / 1000);
 
