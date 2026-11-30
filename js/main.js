@@ -12,7 +12,8 @@ G.Game = {
   dmgMult() { return 1 + 0.2 * G.state.prestige; },
   clickDmg() { const l = G.state.upg.click; return (5 + 4 * l) * Math.pow(1.12, l) * this.dmgMult(); },
   slotCount() { return Math.min(10, 3 + G.state.upg.slots); },
-  rollCost() { return Math.round(20 * Math.pow(8, G.state.zone)); },
+  rollCost() { return this.rollCostAt(G.state.zone); },
+  rollCostAt(z) { return Math.round(20 * Math.pow(8, z)); },
   rollTime() { return Math.max(0.6, 3.0 * Math.pow(0.84, G.state.upg.speed)); },
   autoInterval() { return Math.max(0.35, 2.0 * Math.pow(0.8, G.state.upg.speed)); },
 
@@ -28,7 +29,13 @@ G.Game = {
   trackIncome() { // chamado a cada 1 s
     this.income.push(this.incomeNow); this.incomeNow = 0;
     if (this.income.length > 60) this.income.shift();
-    if (this.income.length >= 10) G.state.gps = this.income.reduce((a, b) => a + b, 0) / this.income.length;
+    if (this.income.length >= 10) {
+      // ignora picos (chefão, Baú Dourado): cada amostra vale no máximo 3x a mediana das amostras com ouro
+      const nz = this.income.filter(v => v > 0).sort((a, b) => a - b);
+      const med = nz.length ? nz[Math.floor(nz.length / 2)] : 0;
+      const cap = med * 3;
+      G.state.gps = this.income.reduce((a, b) => a + Math.min(b, cap), 0) / this.income.length;
+    }
   },
 
   /* ---------- Unidades ---------- */
@@ -90,7 +97,7 @@ G.Game = {
   },
   sellValue(u) {
     const r = G.UNITS[u.defId].rarity;
-    return Math.round(G.RARITIES[r].sell * [1, 3, 9][u.evo || 0] * this.rollCost() / 20);
+    return Math.round(G.RARITIES[r].sell * [1, 3, 9][u.evo || 0] * this.rollCostAt(G.state.maxZone) / 20);
   },
   sell(uid, silent) {
     const s = G.state, u = this.unitByUid(uid);
@@ -127,7 +134,7 @@ G.Game = {
       if (!u.trait && m.trait) u.trait = m.trait;
       if (m.shiny) u.shiny = true;
       const pi = s.placed.indexOf(m.uid);
-      if (pi >= 0) s.placed[pi] = this.isPlaced(u.uid) ? null : u.uid;
+      if (pi >= 0) { s.placed[pi] = this.isPlaced(u.uid) ? null : u.uid; s.slotLvl[pi] = 0; }
       s.units = s.units.filter(x => x !== m);
     });
     u.evo++;
@@ -236,7 +243,7 @@ G.Game = {
   ensureQuests() {
     const s = G.state, day = G.today();
     if (s.quests && s.quests.day === day) return;
-    const pool = G.QUEST_POOL.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+    const pool = G.shuffle(G.QUEST_POOL.slice()).slice(0, 3);
     s.quests = { day, list: pool.map(q => ({ id: q.id, base: s.stats[q.stat] || 0, claimed: false })) };
     G.bus.emit('quests');
   },
@@ -341,11 +348,20 @@ G.Tutorial = {
 (function () {
   let last = performance.now(), acc1 = 0, autoAcc = 0, hiddenAt = 0;
 
+  const STEP = 1 / 60;
+  let simAcc = 0;
   function frame(now) {
-    let dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const realDt = Math.min(0.25, (now - last) / 1000); last = now;
+    const dt = Math.min(0.05, realDt);
     const s = G.state;
-    const steps = s.settings.speed || 1;
-    for (let i = 0; i < steps; i++) G.Battle.update(dt);
+    // passo fixo de 1/60 s com acumulador: a simulação anda igual em PC fraco e em x2/x3
+    if (!G.paused) {
+      simAcc += realDt * (s.settings.speed || 1);
+      const maxSteps = 5 * (s.settings.speed || 1);
+      let n = 0;
+      while (simAcc >= STEP && n < maxSteps) { G.Battle.update(STEP); simAcc -= STEP; n++; }
+      if (n >= maxSteps) simAcc = 0;
+    }
     G.Battle.render();
 
     acc1 += dt;
@@ -374,7 +390,7 @@ G.Tutorial = {
       if (document.hidden) { hiddenAt = Date.now(); G.Save.save(); }
       else if (hiddenAt) { G.Save.offlineGain((Date.now() - hiddenAt) / 1000); hiddenAt = 0; last = performance.now(); }
     });
-    window.G_DEBUG = G; // facilita testes no console
+    if (/[?&]debug\b/.test(location.search)) window.G_DEBUG = G; // só com ?debug na URL
     requestAnimationFrame(t => { last = t; frame(t); });
   }
 

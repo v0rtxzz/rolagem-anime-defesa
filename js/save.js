@@ -29,7 +29,7 @@ G.Save = {
 
   sanitize(s) {
     s.units = (Array.isArray(s.units) ? s.units : []).filter(u => u && G.UNITS[u.defId] && typeof u.uid === 'number');
-    s.units.forEach(u => { u.evo = Math.max(0, Math.min(2, u.evo | 0)); if (u.trait && !G.TRAIT_BY_ID[u.trait]) u.trait = null; u.locked = !!u.locked; });
+    s.units.forEach(u => { u.lvl = Math.max(1, u.lvl | 0 || 1); u.xp = +u.xp || 0; u.evo = Math.max(0, Math.min(2, u.evo | 0)); if (u.trait && !G.TRAIT_BY_ID[u.trait]) u.trait = null; u.locked = !!u.locked; });
     const uids = new Set(s.units.map(u => u.uid));
     s.nextUid = Math.max(s.nextUid | 0, ...s.units.map(u => u.uid + 1), 1);
     s.placed = (s.placed || []).slice(0, 10);
@@ -48,6 +48,8 @@ G.Save = {
   load() {
     let saved = null;
     try { const raw = localStorage.getItem(this.KEY); if (raw) saved = JSON.parse(raw); } catch (e) { console.warn('Save inválido', e); }
+    // migração: saves antigos sem nível de conta recebem um nível proporcional ao progresso
+    if (saved && !saved.acct && saved.stats) saved.acct = { lvl: Math.min(20, 1 + Math.floor(Math.sqrt((saved.stats.kills || 0) / 40))), xp: 0 };
     G.state = this.sanitize(this.merge(G.defaultState(), saved || {}));
     return !!saved;
   },

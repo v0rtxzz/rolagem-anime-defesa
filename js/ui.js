@@ -131,7 +131,7 @@ G.UI = {
 
   /* ---------- Unidades ---------- */
   sortedUnits() {
-    return G.state.units.slice().sort((a, b) => {
+    return G.state.units.filter(u => u.uid !== G.Roll.pendingUid).sort((a, b) => {
       const ra = G.UNITS[a.defId].rarity, rb = G.UNITS[b.defId].rarity;
       return rb - ra || b.evo - a.evo || a.defId - b.defId || a.uid - b.uid;
     });

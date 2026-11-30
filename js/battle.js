@@ -180,6 +180,7 @@ window.G = window.G || {};
         G.Sfx.wave();
       }
       this.spawnT = 0.3; this.phase = 'spawning';
+      this.waveTotal = this.spawnQ.length; this.waveKilled = 0;
       G.bus.emit('wave');
     },
     spawn(q) {
@@ -197,9 +198,11 @@ window.G = window.G || {};
     },
     waveCleared(early) {
       const s = G.state, z = this.zone, w = s.zoneWave[z];
-      const bonus = this.waveParams(z, w).gold * 4 * G.Game.goldMult() * (early ? 1.6 : 1);
-      G.Game.addGold(bonus);
-      this.floater('+' + G.fmt(bonus) + (early ? ' bônus de pressa!' : ' bônus'), W / 2, 90, '#ffd23d', 26, 1.6);
+      // chamando cedo, o bônus só é pago se pelo menos metade da onda já foi derrotada
+      const earned = !early || (this.waveKilled || 0) >= (this.waveTotal || 0) / 2;
+      const bonus = earned ? this.waveParams(z, w).gold * 4 * G.Game.goldMult() * (early ? 1.6 : 1) : 0;
+      if (bonus) { G.Game.addGold(bonus); this.floater('+' + G.fmt(bonus) + (early ? ' bônus de pressa!' : ' bônus'), W / 2, 90, '#ffd23d', 26, 1.6); }
+      else this.floater('Onda chamada sem bônus (derrote metade primeiro)', W / 2, 90, '#ff9b2f', 16, 1.6);
       // unidades de ouro (farm) e suportes que curam
       this.slotRt.forEach((rt, i) => {
         if (!rt.unit) return;
@@ -287,6 +290,7 @@ window.G = window.G || {};
       const gold = e.gold * G.Game.goldMult() * goldMul;
       G.Game.addGold(gold);
       s.stats.kills++;
+      this.waveKilled = (this.waveKilled || 0) + 1;
       this.fury = Math.min(100, this.fury + (e.boss ? 25 : 0.6));
       this.floater('+' + G.fmt(gold), e.x, e.y - 10, '#ffd23d', e.boss || e.golden ? 28 : 16, 1.1, true);
       this.addFx('puff', e.x, e.y, e.def.color, e.r * 1.8, 0.4);

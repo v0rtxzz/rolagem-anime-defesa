@@ -103,7 +103,9 @@ G.Roll = {
       sold = G.Game.sellValue({ defId: def.id, evo: 0 });
       G.Game.addGold(sold, true);
     } else unit = G.Game.addUnit(def.id, shiny);
-    G.bus.emit('inv'); G.bus.emit('roll');
+    // a unidade só aparece no inventário depois que o resultado é revelado (evita spoiler atrás da roleta)
+    this.pendingUid = unit ? unit.uid : null;
+    G.bus.emit('roll');
 
     this.busy = true;
     try {
@@ -112,12 +114,13 @@ G.Roll = {
       if (shiny) setTimeout(() => G.UI.toast('✨ <b>BRILHANTE!</b> ' + G.esc(def.name) + ' brilhante (+15% de dano).', '#fff6a0', 4000), skip ? 0 : G.Game.rollTime() * 1000 + 600);
       if (!skip) await this.animate(def, isNew, sold, pityHit);
       else {
+        this.pendingUid = null; G.bus.emit('inv');
         G.UI.rollToast(def, isNew, sold);
         if (r >= 4 || pityHit) await this.showResult(def, isNew, sold, pityHit, auto, true);
         else if (r >= 3) this.effects(r, innerWidth / 2, innerHeight / 2);
         else G.Sfx.reveal(r);
       }
-    } finally { this.busy = false; }
+    } finally { this.busy = false; this.pendingUid = null; G.bus.emit('inv'); }
     G.bus.emit('rollDone');
     return true;
   },

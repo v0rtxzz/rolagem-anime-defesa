@@ -225,3 +225,87 @@ G.CODES = {
   DEFESAANIME: { desc: 'Ouro de 25 rolagens + 3 fragmentos + 3 rolagens grátis', goldRolls: 25, shards: 3, freeRolls: 3 },
   PLUSULTRA:   { desc: 'Impulso de Sorte x2 por 15 minutos + 2 fragmentos', boost: 15, shards: 2 }
 };
+
+/* =========================================================
+   Progressão gradual
+   ========================================================= */
+/* Recursos liberados pelo nível da conta */
+G.UNLOCKS = {
+  call:      { lvl: 2,  name: '⏭ Chamar onda cedo' },
+  speed2:    { lvl: 3,  name: '⏩ Velocidade x2' },
+  evolve:    { lvl: 4,  name: '🌟 Evolução de personagens' },
+  quests:    { lvl: 5,  name: '📜 Missões diárias' },
+  auto:      { lvl: 5,  name: '🤖 Rolagem automática' },
+  slotUp:    { lvl: 6,  name: '⬆ Melhorar unidade em campo' },
+  traits:    { lvl: 8,  name: '✨ Traços' },
+  hard:      { lvl: 10, name: '🔥 Modo Difícil' },
+  speed3:    { lvl: 12, name: '⏩ Velocidade x3' },
+  prestige:  { lvl: 15, name: '✨ Prestígio' },
+  nightmare: { lvl: 20, name: '💀 Modo Pesadelo' }
+};
+
+/* Dificuldades de cada fase */
+G.DIFFS = [
+  { id: 0, name: 'Normal',   icon: '🟢', hp: 1,   gold: 1,  shards: 1, spd: 1,    mods: 0,    xp: 1, color: '#4dff88' },
+  { id: 1, name: 'Difícil',  icon: '🔥', hp: 10,  gold: 5,  shards: 2, spd: 1.1,  mods: 0.06, xp: 2, color: '#ff9b2f', unlock: 'hard' },
+  { id: 2, name: 'Pesadelo', icon: '💀', hp: 120, gold: 30, shards: 4, spd: 1.2,  mods: 0.12, xp: 4, color: '#ff3d5a', unlock: 'nightmare' }
+];
+
+/* Ataques dos inimigos (atrapalham as unidades) */
+G.ENEMY_ATK = {
+  ninja:  { kind: 'kunai', stun: 0.5, color: '#c8d0dc', name: 'Kunai' },
+  marine: { kind: 'shot',  stun: 0.4, color: '#ffe68a', name: 'Mosquete' },
+  alien:  { kind: 'ki',    stun: 0.6, color: '#ffe14a', name: 'Rajada de Ki' },
+  titan:  { kind: 'stomp', stun: 0.8, radius: 110, color: '#e8b89a', name: 'Pisão' },
+  curse:  { kind: 'spit',  slow: 2.5, color: '#7ad36f', name: 'Cuspe Amaldiçoado' },
+  oni:    { kind: 'claw',  stun: 0.5, color: '#ff3355', name: 'Garra' }
+};
+
+/* Conquistas: get(state) devolve o progresso atual */
+(function () {
+  const st = k => s => s.stats[k] || 0;
+  const disc = s => Object.keys(s.discovered).length;
+  const ownR = r => s => s.units.some(u => G.UNITS[u.defId].rarity >= r) || Object.keys(s.discovered).some(id => G.UNITS[id] && G.UNITS[id].rarity >= r) ? 1 : 0;
+  const zc = (d, z) => s => { const arr = s.diff === d ? s.zoneCleared : ((s.diffData || {})[d] || {}).zoneCleared; return arr && arr[z] ? 1 : 0; };
+  const anyD = d => s => { const arr = s.diff === d ? s.zoneCleared : ((s.diffData || {})[d] || {}).zoneCleared; return arr && arr.some(Boolean) ? 1 : 0; };
+  G.ACHIEVEMENTS = [
+    { id: 'k100',   name: 'Primeiro Sangue',       desc: 'Derrote 100 inimigos',      get: st('kills'),   n: 100,    rw: { shards: 1 } },
+    { id: 'k1k',    name: 'Caçador',               desc: 'Derrote 1.000 inimigos',    get: st('kills'),   n: 1000,   rw: { shards: 2, freeRolls: 3 } },
+    { id: 'k10k',   name: 'Exterminador',          desc: 'Derrote 10.000 inimigos',   get: st('kills'),   n: 10000,  rw: { shards: 5, freeRolls: 5 } },
+    { id: 'k100k',  name: 'Lenda Viva',            desc: 'Derrote 100.000 inimigos',  get: st('kills'),   n: 100000, rw: { shards: 15, boost: 30 } },
+    { id: 'r50',    name: 'Viciado em Gacha',      desc: 'Role 50 vezes',             get: st('rolls'),   n: 50,     rw: { freeRolls: 3 } },
+    { id: 'r500',   name: 'Rolador Profissional',  desc: 'Role 500 vezes',            get: st('rolls'),   n: 500,    rw: { shards: 5 } },
+    { id: 'r5k',    name: 'Mestre da Sorte',       desc: 'Role 5.000 vezes',          get: st('rolls'),   n: 5000,   rw: { boost: 30, shards: 10 } },
+    { id: 'b5',     name: 'Matador de Chefões',    desc: 'Derrote 5 chefões',         get: st('bosses'),  n: 5,      rw: { shards: 3 } },
+    { id: 'b50',    name: 'Pesadelo dos Vilões',   desc: 'Derrote 50 chefões',        get: st('bosses'),  n: 50,     rw: { shards: 10 } },
+    { id: 'b250',   name: 'Fim dos Tempos',        desc: 'Derrote 250 chefões',       get: st('bosses'),  n: 250,    rw: { shards: 25 } },
+    { id: 'c10',    name: 'Colecionador',          desc: 'Descubra 10 personagens',   get: disc,          n: 10,     rw: { freeRolls: 5 } },
+    { id: 'c40',    name: 'Otaku',                 desc: 'Descubra 40 personagens',   get: disc,          n: 40,     rw: { shards: 5 } },
+    { id: 'c80',    name: 'Enciclopédia Anime',    desc: 'Descubra 80 personagens',   get: disc,          n: 80,     rw: { shards: 12 } },
+    { id: 'c112',   name: 'Completou o Índice!',   desc: 'Descubra todos os 112',     get: disc,          n: 112,    rw: { shards: 40, boost: 60 } },
+    { id: 'leg',    name: 'Brilho Dourado',        desc: 'Consiga um Lendário',       get: ownR(4),       n: 1,      rw: { shards: 5 } },
+    { id: 'myth',   name: 'Milagre',               desc: 'Consiga um Mítico',         get: ownR(5),       n: 1,      rw: { shards: 10 } },
+    { id: 'shiny',  name: 'Que Brilho!',           desc: 'Consiga um Brilhante',      get: s => s.units.some(u => u.shiny) ? 1 : 0, n: 1, rw: { shards: 3 } },
+    { id: 'e1',     name: 'Despertar',             desc: 'Evolua 1 personagem',       get: st('evolves'), n: 1,      rw: { shards: 2 } },
+    { id: 'e25',    name: 'Ascensão em Massa',     desc: 'Evolua 25 personagens',     get: st('evolves'), n: 25,     rw: { shards: 10 } },
+    { id: 'u100',   name: 'Golpe Especial!',       desc: 'Use 100 especiais',         get: st('ults'),    n: 100,    rw: { shards: 2 } },
+    { id: 'u2k',    name: 'Plus Ultra',            desc: 'Use 2.000 especiais',       get: st('ults'),    n: 2000,   rw: { shards: 10 } },
+    { id: 'f10',    name: 'Fúria do Mestre',       desc: 'Use a Fúria 10 vezes',      get: st('furies'),  n: 10,     rw: { shards: 3 } },
+    { id: 'z1',     name: 'Ninja Formado',         desc: 'Conclua a Vila Ninja',      get: zc(0, 0),      n: 1,      rw: { shards: 3 } },
+    { id: 'z2',     name: 'Rei dos Piratas',       desc: 'Conclua o Arquipélago',     get: zc(0, 1),      n: 1,      rw: { shards: 4 } },
+    { id: 'z3',     name: 'Campeão do Torneio',    desc: 'Conclua o Planeta Verde',   get: zc(0, 2),      n: 1,      rw: { shards: 5 } },
+    { id: 'z4',     name: 'Além da Muralha',       desc: 'Conclua a Muralha',         get: zc(0, 3),      n: 1,      rw: { shards: 6 } },
+    { id: 'z5',     name: 'Feiticeiro Especial',   desc: 'Conclua o Distrito',        get: zc(0, 4),      n: 1,      rw: { shards: 8 } },
+    { id: 'z6',     name: 'Caçador de Onis',       desc: 'Conclua o Castelo Infinito',get: zc(0, 5),      n: 1,      rw: { shards: 12, boost: 30 } },
+    { id: 'hard1',  name: 'Sem Medo',              desc: 'Conclua uma fase no Difícil', get: anyD(1),     n: 1,      rw: { shards: 10 } },
+    { id: 'hard6',  name: 'Veterano',              desc: 'Conclua o Castelo no Difícil', get: zc(1, 5),   n: 1,      rw: { shards: 25 } },
+    { id: 'night1', name: 'Sobrevivente',          desc: 'Conclua uma fase no Pesadelo', get: anyD(2),    n: 1,      rw: { shards: 25 } },
+    { id: 'night6', name: 'Deus da Defesa',        desc: 'Conclua o Castelo no Pesadelo', get: zc(2, 5),  n: 1,      rw: { shards: 80, boost: 120 } },
+    { id: 'lv10',   name: 'Aprendiz',              desc: 'Conta nível 10',            get: s => s.acct.lvl, n: 10,   rw: { shards: 5 } },
+    { id: 'lv25',   name: 'Mestre',                desc: 'Conta nível 25',            get: s => s.acct.lvl, n: 25,   rw: { shards: 15 } },
+    { id: 'lv50',   name: 'Grão-Mestre',           desc: 'Conta nível 50',            get: s => s.acct.lvl, n: 50,   rw: { shards: 40 } },
+    { id: 'ul60',   name: 'Treinamento Completo',  desc: 'Leve um personagem ao nível 60', get: s => Math.max(0, ...s.units.map(u => u.lvl || 1)), n: 60, rw: { shards: 20 } },
+    { id: 'p1',     name: 'Renascido',             desc: 'Faça 1 Prestígio',          get: s => s.prestige, n: 1,    rw: { shards: 10 } },
+    { id: 'p5',     name: 'Ciclo Eterno',          desc: 'Faça 5 Prestígios',         get: s => s.prestige, n: 5,    rw: { shards: 30 } }
+  ];
+})();

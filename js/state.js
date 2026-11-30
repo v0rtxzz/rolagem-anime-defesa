@@ -23,6 +23,10 @@ G.defaultState = function () {
     slotLvl: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     slotTarget: ['first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first'],
     seenMods: {},
+    acct: { lvl: 1, xp: 0 },
+    diff: 0,
+    diffData: {},
+    achieved: {},
     discovered: {},
     boostUntil: 0,
     firstBossBoost: false,
@@ -65,6 +69,10 @@ G.esc = function (s) {
 };
 
 G.rand = (a, b) => a + Math.random() * (b - a);
+G.shuffle = function (arr) { // Fisher-Yates
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+};
 G.pick = arr => arr[Math.floor(Math.random() * arr.length)];
 G.today = function () {
   const d = new Date();
