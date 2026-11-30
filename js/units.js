@@ -471,7 +471,7 @@ window.G = window.G || {};
     const ev = G.EVO_MULT[u.evo || 0];
     const t = u.trait ? G.TRAIT_BY_ID[u.trait] : null;
     const tr = k => (t && t[k]) || 0;
-    const dmg = d.dmg * ev * (1 + tr('dmg')) * G.Game.dmgMult() * (u.shiny ? 1.15 : 1) * (1 + 0.3 * lvl);
+    const dmg = d.dmg * ev * (1 + tr('dmg')) * G.Game.dmgMult() * (u.shiny ? 1.15 : 1) * (1 + 0.3 * lvl) * G.Progress.animeBonus(d);
     const spd = d.spd * (1 + tr('spd')) * (1 + 0.05 * (u.evo || 0)) * (1 + 0.03 * lvl);
     const range = d.range * (1 + 0.08 * (u.evo || 0)) * (1 + tr('range')) * (1 + 0.04 * lvl);
     const crit = tr('crit') + (d.atk.critBase || 0), critMult = (t && t.critMult) || 2;

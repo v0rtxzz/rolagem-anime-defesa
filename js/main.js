@@ -5,13 +5,17 @@ G.Game = {
   /* ---------- Multiplicadores ---------- */
   boostActive() { return G.state.boostUntil > Date.now(); },
   luck() {
-    const s = G.state;
-    return (1 + 0.1 * s.upg.luck) * (1 + 0.25 * s.prestige) * (this.boostActive() ? 2 : 1);
+    const s = G.state, P = G.Progress;
+    return (1 + 0.1 * s.upg.luck) * (1 + P.starVal('sorte')) * P.indexLuck() * (this.boostActive() ? 2 : 1);
   },
   goldUpgMult(l) { const c = G.GOLD_UPG_SOFTCAP; return l <= c.lvl ? Math.pow(1.15, l) : Math.pow(1.15, c.lvl) * Math.pow(c.mult, l - c.lvl); },
-  goldMult() { const s = G.state; return this.goldUpgMult(s.upg.gold) * (1 + 0.5 * s.prestige) * G.Progress.accGold(); },
-  dmgMult() { return (1 + 0.2 * G.state.prestige) * G.Progress.accDmg(); },
-  clickDmg() { const l = G.state.upg.click; return (5 + 4 * l) * Math.pow(1.12, l) * this.dmgMult(); },
+  goldMult() {
+    const s = G.state, P = G.Progress;
+    return this.goldUpgMult(s.upg.gold) * P.accGold() * (1 + P.starVal('ouro')) * (1 + G.REBIRTH.passiveGold * s.prestige);
+  },
+  dmgMult() { const P = G.Progress; return P.accDmg() * (1 + P.starVal('dano')) * P.indexDmg(); },
+  clickDmg() { const l = G.state.upg.click; return (5 + 4 * l) * Math.pow(1.12, l) * this.dmgMult() * (1 + G.Progress.starVal('clique')); },
+  pityMax() { return G.PITY - G.Progress.starVal('piedade'); },
   slotCount() { return Math.min(10, 3 + G.state.upg.slots); },
   rollCost() { return this.rollCostAt(G.state.zone); },
   rollCostAt(z) { return Math.round(20 * Math.pow(8, z)); },
@@ -103,10 +107,11 @@ G.Game = {
   sell(uid, silent) {
     const s = G.state, u = this.unitByUid(uid);
     if (!u || u.locked) return 0;
-    const v = this.sellValue(u);
+    const v = this.sellValue(u), ess = G.Progress.sellEssence(u);
     this.unplace(uid);
     s.units = s.units.filter(x => x !== u);
     this.addGold(v, true);
+    s.essence += ess; this.lastEssence = ess;
     if (G.UI.selUid === uid) G.UI.selUid = null;
     if (G.UI.detailUid === uid) G.UI.detailUid = null;
     if (!silent) { G.Sfx.coin(); G.bus.emit('inv'); }
@@ -114,10 +119,11 @@ G.Game = {
   },
   sellRarity(r) {
     const list = G.state.units.filter(u => G.UNITS[u.defId].rarity === r && !u.locked && !this.isPlaced(u.uid));
-    let total = 0;
-    list.forEach(u => { total += this.sell(u.uid, true); });
+    let total = 0; this.essTotal = 0;
+    list.forEach(u => { total += this.sell(u.uid, true); this.essTotal += this.lastEssence || 0; });
     G.bus.emit('inv');
-    if (list.length) { G.Sfx.coin(); G.UI.toast('Vendidas ' + list.length + ' unidades por 💰' + G.fmt(total), '#ffd23d'); }
+    const e0 = G.state.essence;
+    if (list.length) { G.Sfx.coin(); G.UI.toast('Vendidas ' + list.length + ' unidades por 💰' + G.fmt(total) + ' e ✨' + G.fmt(this.essTotal || 0), '#ffd23d'); }
     else G.UI.toast('Nada para vender (travadas e posicionadas são protegidas).', '#aaa');
   },
   evolveMaterials(u) {
@@ -125,12 +131,19 @@ G.Game = {
       .filter(x => x !== u && x.defId === u.defId && x.evo === u.evo && !x.locked)
       .sort((a, b) => (this.isPlaced(a.uid) - this.isPlaced(b.uid)) || ((a.trait ? 1 : 0) - (b.trait ? 1 : 0)));
   },
-  evolve(uid, silent) {
+  evolveEssenceCost(u) {
+    const missing = Math.max(0, 2 - this.evolveMaterials(u).length);
+    return missing * G.Progress.copyCost(u.defId, u.evo);
+  },
+  canEvolve(u) { return u && u.evo < 2 && G.state.essence >= this.evolveEssenceCost(u); },
+  evolve(uid, silent, noEssence) {
     const u = this.unitByUid(uid);
     if (!u || u.evo >= 2) return false;
     const mats = this.evolveMaterials(u);
-    if (mats.length < 2) { if (!silent) { G.UI.toast('Precisa de 3 unidades iguais (mesmo nível) e destravadas.', '#ff9b2f'); G.Sfx.error(); } return false; }
     const s = G.state;
+    const ess = this.evolveEssenceCost(u);
+    if (mats.length < 2 && (noEssence || s.essence < ess)) { if (!silent) { G.UI.toast('Precisa de 3 iguais destravadas, ou de ✨' + G.fmt(ess) + ' de essência para completar.', '#ff9b2f'); G.Sfx.error(); } return false; }
+    if (mats.length < 2) s.essence -= ess;
     mats.slice(0, 2).forEach(m => {
       if (!u.trait && m.trait) u.trait = m.trait;
       if (m.shiny) u.shiny = true;
@@ -153,7 +166,7 @@ G.Game = {
     while (changed) {
       changed = false;
       for (const u of G.state.units.slice().sort((a, b) => this.isPlaced(b.uid) - this.isPlaced(a.uid))) {
-        if (this.unitByUid(u.uid) && u.evo < 2 && this.evolveMaterials(u).length >= 2) { this.evolve(u.uid, true); n++; changed = true; break; }
+        if (this.unitByUid(u.uid) && u.evo < 2 && this.evolveMaterials(u).length >= 2) { this.evolve(u.uid, true, true); n++; changed = true; break; }
       }
     }
     if (n) { G.Sfx.evolve(); G.UI.toast('🌟 ' + n + ' evoluções realizadas!', '#ffd23d'); G.bus.emit('inv'); }
@@ -226,19 +239,8 @@ G.Game = {
     G.Battle.setZone(z);
     G.bus.emit('zone'); G.bus.emit('inv');
   },
-  canPrestige() { return G.state.maxZone >= 2; },
-  doPrestige() {
-    const s = G.state;
-    if (!this.canPrestige()) return;
-    s.prestige++;
-    s.gold = 50; s.zone = 0; s.maxZone = 0;
-    s.zoneWave = G.ZONES.map(() => 1); s.zoneCleared = G.ZONES.map(() => false);
-    G.Battle.setZone(0);
-    G.Sfx.evolve();
-    G.FX.burst(innerWidth / 2, innerHeight / 2, 'rainbow', 150, 14);
-    G.UI.toast('✨ Prestígio ' + s.prestige + '! Multiplicadores permanentes aumentados.', '#ffd23d', 5000);
-    G.bus.emit('zone'); G.bus.emit('upg'); G.bus.emit('inv');
-  },
+  canPrestige() { return G.Progress.canRebirth(); },
+  doPrestige() { G.Progress.doRebirth(); },
 
   /* ---------- Missões diárias ---------- */
   ensureQuests() {
@@ -386,6 +388,7 @@ G.Tutorial = {
 
   function start() {
     const hadSave = G.Save.load();
+    G.Progress.refreshAnimeCache();
     G.Game.ensureQuests();
     G.FX.init();
     G.UI.init();

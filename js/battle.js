@@ -62,7 +62,7 @@ window.G = window.G || {};
       this.bg = this.renderBackground(z);
       this.clearField();
       this.lives = MAX_LIVES; this.phase = 'idle'; this.banner = null;
-      if (G.state.slotLvl) G.state.slotLvl = G.state.slotLvl.map(() => 0);
+      if (G.state.slotLvl && !G.Progress.star('campo')) G.state.slotLvl = G.state.slotLvl.map(() => 0);
       this.ambient = [];
       for (let i = 0; i < 40; i++) this.ambient.push(this.newAmbient(true));
       this.dirty = true;
@@ -302,7 +302,7 @@ window.G = window.G || {};
       if (e.boss) {
         this.boss = null;
         s.stats.bosses++;
-        const shards = 1 + this.zone + (s.zoneWave[this.zone] > G.WAVES_PER_ZONE ? 1 : 0);
+        const shards = 1 + this.zone + (s.zoneWave[this.zone] > G.WAVES_PER_ZONE ? 1 : 0) + G.Progress.starVal('fragmento');
         s.shards += shards;
         this.showBanner('CHEFÃO DERROTADO!', '+' + shards + ' 💎 Fragmentos de Traço', '#ffd23d', 2.8);
         G.Sfx.win();
@@ -354,7 +354,7 @@ window.G = window.G || {};
       this.cutin = { player: true, name: 'FÚRIA DO MESTRE!', color: '#ff5fa8', t: 0, dur: 1.3 };
       this.cutinCd = 2;
       G.Sfx.ult();
-      const base = G.Game.clickDmg() * 40;
+      const base = G.Game.clickDmg() * 40; // clickDmg já inclui Mão Pesada
       this.delayed.push({ t: 0.5, fn: () => {
         for (const e of this.enemies.slice()) {
           this.addFx('bolt', e.x, e.y, '#ff5fa8', 30, 0.5);

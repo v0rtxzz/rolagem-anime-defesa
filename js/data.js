@@ -320,3 +320,46 @@ G.ENEMY_ATK = {
     { id: 'p5',     name: 'Ciclo Eterno',          desc: 'Faça 5 Prestígios',         get: s => s.prestige, n: 5,    rw: { shards: 30 } }
   ];
 })();
+
+/* 3.2 Renascimento com Estrelas (substitui o Prestígio) */
+G.REBIRTH = {
+  zoneBase: 3,       // pontos = Σ melhorOndaDaRodada[z] × 3^z
+  divisor: 20,       // estrelas = floor(2 × sqrt(pontos / 20))
+  minStars: 3,       // só libera com ganho de pelo menos 3 estrelas
+  passiveGold: 0.10  // +10% de ouro passivo por renascimento
+};
+G.STAR_SHOP = [
+  { id: 'dano',      icon: '⚔️', name: 'Força Lendária', desc: '+15% de dano',                                   max: 50, cost: n => 1 + n,     val: 0.15 },
+  { id: 'ouro',      icon: '💰', name: 'Tesouro',        desc: '+20% de ouro',                                   max: 50, cost: n => 1 + n,     val: 0.20 },
+  { id: 'sorte',     icon: '🍀', name: 'Bênção',         desc: '+5% de sorte',                                   max: 20, cost: n => 2 + n,     val: 0.05 },
+  { id: 'atalho',    icon: '🗺️', name: 'Atalho',         desc: 'Renasce com mais uma fase já aberta',            max: 4,  cost: n => 5 * (n + 1), val: 1 },
+  { id: 'piedade',   icon: '🎯', name: 'Destino',        desc: 'Piedade do Épico −10 rolagens (100 → 50)',       max: 5,  cost: n => 4 + 2 * n, val: 10 },
+  { id: 'fragmento', icon: '💎', name: 'Caçador',        desc: '+1 fragmento por chefão',                         max: 5,  cost: n => 3 + 2 * n, val: 1 },
+  { id: 'offline',   icon: '🌙', name: 'Vigília',        desc: '+2 h de limite offline e +5% de taxa',           max: 4,  cost: n => 3 + 2 * n, val: 1 },
+  { id: 'campo',     icon: '🛡️', name: 'Veterano',       desc: 'Nível de campo não zera ao trocar de fase',      max: 1,  cost: n => 8,         val: 1 },
+  { id: 'essencia',  icon: '✨', name: 'Alquimia',       desc: '+25% de essência',                                max: 8,  cost: n => 2 + n,     val: 0.25 },
+  { id: 'clique',    icon: '👊', name: 'Mão Pesada',     desc: '+50% de dano de clique e de Fúria',              max: 20, cost: n => 1 + n,     val: 0.5 }
+];
+
+/* 3.3 Essência */
+G.ESSENCE = {
+  sell: [1, 3, 10, 40, 200, 1000],       // por raridade ao vender
+  evoMult: [1, 3, 9],
+  shinyMult: 3,
+  copy: [20, 60, 200, 800, 4000, 20000], // custo de cada cópia que falta na evolução × (evo+1)
+  summonMult: 5                           // invocar um personagem descoberto = 5 × custo de cópia
+};
+
+/* 3.4 Índice com recompensas */
+G.INDEX_BONUS = {
+  perUnit: 0.005,   // +0,5% de dano por personagem descoberto
+  anime: 0.10,      // +10% de dano para as unidades de um anime completo
+  rarity: [
+    { freeRolls: 10, text: '10 rolagens grátis' },
+    { shards: 5, text: '5 fragmentos' },
+    { shards: 10, boost: 30, text: '10 fragmentos + Sorte x2 por 30 min' },
+    { luck: 0.10, text: '+10% de sorte permanente' },
+    { dmg: 0.25, text: '+25% de dano permanente' },
+    { dmg: 0.50, frame: true, text: '+50% de dano e moldura arco-íris' }
+  ]
+};

@@ -232,9 +232,44 @@ Junte **3 iguais do mesmo nível** (destravados): ★ **Desperto** (dano x2,5) e
 ### ✨ Traços
 Gaste **1 💎** para rolar um traço numa unidade: Afiado, Ágil, Visão Aguçada, Forte, Veloz, Crítico, Ganancioso, Destruidor, Celestial e Singularidade (do mais comum ao mais raro).
 
-## ⬆️ Melhorias e Prestígio
-- Dano do Clique, Ouro por Inimigo, Velocidade de Rolagem, Sorte, Espaços no Caminho (3 a 10) e Rolagem Automática.
-- **Prestígio** (depois de desbloquear a 3ª fase): reseta ouro, fases e ondas e dá, por nível, **+50% ouro, +25% sorte e +20% dano** permanentes.
+## ⬆️ Melhorias
+Dano do Clique, Ouro por Inimigo (depois do nível 50 cada nível dá 1,05x), Velocidade de Rolagem, Sorte, Espaços no Caminho (3 a 10) e Rolagem Automática.
+
+## 🌅 Renascimento e ⭐ Loja de Estrelas (dias)
+- Pontos da rodada = soma de (melhor onda desta rodada na fase × 3^fase). Estrelas ganhas = `floor(2 × √(pontos / 20))`. Só libera com ganho de 3 ⭐ ou mais.
+- Reseta: ouro (volta a 50), fases, ondas e as melhorias Dano do Clique, Ouro por Inimigo e Sorte.
+- Mantém: unidades, fragmentos, essência, Nível de Conta, Índice, Velocidade de Rolagem, Espaços, Auto-roll e estrelas. Cada renascimento dá +10% de ouro passivo.
+
+| Item | Efeito por nível | Custo | Máx |
+|---|---|---|---|
+| ⚔️ Força Lendária | +15% dano | 1 + nível | 50 |
+| 💰 Tesouro | +20% ouro | 1 + nível | 50 |
+| 🍀 Bênção | +5% sorte | 2 + nível | 20 |
+| 🗺️ Atalho | renasce com mais uma fase aberta | 5 × (nível+1) | 4 |
+| 🎯 Destino | piedade −10 (100 → 50) | 4 + 2×nível | 5 |
+| 💎 Caçador | +1 fragmento por chefão | 3 + 2×nível | 5 |
+| 🌙 Vigília | +2 h de limite offline e +5% de taxa | 3 + 2×nível | 4 |
+| 🛡️ Veterano | nível de campo não zera ao trocar de fase | 8 | 1 |
+| ✨ Alquimia | +25% essência | 2 + nível | 8 |
+| 👊 Mão Pesada | +50% dano de clique e de Fúria | 1 + nível | 20 |
+
+## ✨ Essência (horas)
+- Vender dá ouro **e essência**: Comum 1, Incomum 3, Raro 10, Épico 40, Lendário 200, Mítico 1000 (x3 no Desperto, x9 no Ascendido, x3 se for brilhante).
+- **Evoluir com essência:** cada cópia que falta pode ser trocada por 20 / 60 / 200 / 800 / 4.000 / 20.000 (por raridade) × (evolução+1).
+- **Invocar:** na aba Índice, qualquer personagem já descoberto pode ser comprado por 5x o custo de uma cópia.
+
+## 📖 Índice com recompensas
+- Cada personagem descoberto dá **+0,5% de dano** permanente (112 = +56%).
+- Completar um anime dá **+10% de dano** às unidades daquele anime.
+
+| Raridade completa | Recompensa (coletar uma vez) |
+|---|---|
+| Comum | 10 rolagens grátis |
+| Incomum | 5 fragmentos |
+| Raro | 10 fragmentos + Sorte x2 por 30 min |
+| Épico | +10% sorte permanente |
+| Lendário | +25% dano permanente |
+| Mítico | +50% dano e moldura arco-íris |
 
 ## 🎁 Códigos (aba Missões)
 

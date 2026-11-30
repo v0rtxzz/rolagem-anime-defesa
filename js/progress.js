@@ -49,8 +49,95 @@ G.Progress = {
     this.checkMilestone(z, w);
   },
   onRoll(def, isNew) {
+    if (isNew) this.refreshAnimeCache();
     this.addXp(G.ACC.xp.roll + (isNew ? G.ACC.xp.discover * (def.rarity + 1) : 0));
   },
+
+  /* ---------- 3.2 Renascimento e Loja de Estrelas ---------- */
+  star(id) { return G.state.starUpg[id] || 0; },
+  starVal(id) { const it = G.STAR_SHOP.find(x => x.id === id); return it.val * this.star(id); },
+  starCost(id) { const it = G.STAR_SHOP.find(x => x.id === id); return it.cost(this.star(id)); },
+  buyStar(id) {
+    const s = G.state, it = G.STAR_SHOP.find(x => x.id === id);
+    if (this.star(id) >= it.max) return;
+    const c = this.starCost(id);
+    if (s.stars < c) { G.Sfx.error(); G.UI.toast('⭐ Precisa de ' + c + ' estrelas.', '#ff4d6d'); return; }
+    s.stars -= c; s.starUpg[id] = this.star(id) + 1;
+    G.Sfx.buy(); G.UI.toast('⭐ ' + it.name + ' nível ' + s.starUpg[id] + '!', '#ffd23d');
+    G.bus.emit('upg'); G.bus.emit('inv');
+  },
+  rebirthPoints() {
+    const s = G.state;
+    return s.runBest.reduce((a, w, z) => a + (w || 0) * Math.pow(G.REBIRTH.zoneBase, z), 0);
+  },
+  rebirthGain() { return Math.floor(2 * Math.sqrt(this.rebirthPoints() / G.REBIRTH.divisor)); },
+  canRebirth() { return this.rebirthGain() >= G.REBIRTH.minStars; },
+  doRebirth() {
+    const s = G.state;
+    const gain = this.rebirthGain();
+    if (gain < G.REBIRTH.minStars) return;
+    s.stars += gain; s.prestige++;
+    s.gold = 50; s.zone = 0;
+    const shortcut = Math.min(G.ZONES.length - 1, this.star('atalho'));
+    s.maxZone = shortcut;
+    s.zoneWave = G.ZONES.map(() => 1);
+    s.zoneCleared = G.ZONES.map((_, z) => z < shortcut);
+    s.runBest = G.ZONES.map(() => 0);
+    s.upg.click = 0; s.upg.gold = 0; s.upg.luck = 0;
+    G.Battle.setZone(0);
+    G.Sfx.evolve();
+    G.FX.burst(innerWidth / 2, innerHeight / 2, 'rainbow', 150, 14);
+    G.UI.toast('🌅 <b>Renascimento ' + s.prestige + '!</b> +' + gain + ' ⭐ estrelas. Gaste na Loja de Estrelas (aba Zonas).', '#ffd23d', 6000);
+    G.bus.emit('zone'); G.bus.emit('upg'); G.bus.emit('inv');
+  },
+
+  /* ---------- 3.3 Essência ---------- */
+  essMult() { return 1 + this.starVal('essencia'); },
+  sellEssence(u) {
+    const r = G.UNITS[u.defId].rarity, E = G.ESSENCE;
+    return Math.round(E.sell[r] * E.evoMult[u.evo || 0] * (u.shiny ? E.shinyMult : 1) * this.essMult());
+  },
+  copyCost(defId, evo) { return G.ESSENCE.copy[G.UNITS[defId].rarity] * ((evo || 0) + 1); },
+  summonCost(defId) { return this.copyCost(defId, 0) * G.ESSENCE.summonMult; },
+  summon(defId) {
+    const s = G.state;
+    if (!s.discovered[defId]) return;
+    if (s.units.length >= G.INV_MAX) { G.UI.toast('🎒 Inventário cheio.', '#ff4d6d'); return; }
+    const c = this.summonCost(defId);
+    if (s.essence < c) { G.Sfx.error(); G.UI.toast('✨ Precisa de ' + G.fmt(c) + ' de essência.', '#ff4d6d'); return; }
+    s.essence -= c;
+    G.Game.addUnit(defId);
+    G.Sfx.reveal(G.UNITS[defId].rarity);
+    G.UI.toast('✨ ' + G.esc(G.UNITS[defId].name) + ' invocado com essência!', G.RARITIES[G.UNITS[defId].rarity].color);
+    G.bus.emit('inv');
+  },
+
+  /* ---------- 3.4 Índice com recompensas ---------- */
+  discoveredCount() { return Object.keys(G.state.discovered).length; },
+  rarityDone(r) { return G.UNITS.filter(u => u.rarity === r).every(u => G.state.discovered[u.id]); },
+  animeList() { return [...new Set(G.UNITS.map(u => u.anime))]; },
+  animeDone(a) { return G.UNITS.filter(u => u.anime === a).every(u => G.state.discovered[u.id]); },
+  claimIndex(r) {
+    const s = G.state;
+    if (s.indexClaimed[r] || !this.rarityDone(r)) return;
+    s.indexClaimed[r] = true;
+    const rw = G.INDEX_BONUS.rarity[r];
+    if (rw.freeRolls) s.freeRolls += rw.freeRolls;
+    if (rw.shards) s.shards += rw.shards;
+    if (rw.boost) G.Game.activateBoost(rw.boost, true);
+    G.Sfx.win(); G.FX.burst(innerWidth / 2, innerHeight / 2, [G.RARITIES[r].color, '#fff'], 80, 10);
+    G.UI.toast('📖 Índice ' + G.RARITIES[r].name + ' completo! ' + rw.text, G.RARITIES[r].color, 5000);
+    G.bus.emit('inv'); G.bus.emit('acc');
+  },
+  indexReady() { return G.RARITIES.some(r => !G.state.indexClaimed[r.id] && this.rarityDone(r.id)); },
+  indexDmg() {
+    const s = G.state; let extra = 0;
+    G.INDEX_BONUS.rarity.forEach((rw, r) => { if (s.indexClaimed[r] && rw.dmg) extra += rw.dmg; });
+    return (1 + G.INDEX_BONUS.perUnit * this.discoveredCount()) * (1 + extra);
+  },
+  indexLuck() { const rw = G.INDEX_BONUS.rarity[3]; return 1 + (G.state.indexClaimed[3] ? rw.luck : 0); },
+  animeBonus(def) { return this._animeCache && this._animeCache[def.anime] ? 1 + G.INDEX_BONUS.anime : 1; },
+  refreshAnimeCache() { this._animeCache = {}; this.animeList().forEach(a => { if (this.animeDone(a)) this._animeCache[a] = true; }); },
 
   /* ---------- 3.5 Marcos de Fase ---------- */
   checkMilestone(z, w) {

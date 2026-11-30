@@ -103,8 +103,10 @@ G.UI = {
     const w = s.zoneWave[s.zone];
     this.$('sWave').textContent = w;
     this.$('sZone').textContent = G.ZONES[s.zone].name;
-    this.$('cPrest').classList.toggle('hidden', !s.prestige);
-    this.$('sPrest').textContent = s.prestige;
+    this.$('sEss').textContent = G.fmt(s.essence);
+    this.$('cStars').classList.toggle('hidden', !s.stars && !s.prestige);
+    this.$('sStars').textContent = G.fmt(s.stars);
+    this.$('iBadge').classList.toggle('hidden', !G.Progress.indexReady());
     const rb = this.$('rollBtn');
     rb.classList.toggle('disabled', !G.Roll.canRoll());
     this.$('rollCost').textContent = s.freeRolls > 0 ? 'GRÁTIS' + (s.freeRolls > 1 ? ' (' + s.freeRolls + ')' : '') : '💰 ' + G.fmt(G.Game.rollCost());
@@ -119,8 +121,9 @@ G.UI = {
     const ba = this.$('btnAuto');
     if (!s.autoUnlocked) { ba.innerHTML = '🔒 Auto (💰' + G.fmt(G.AUTO_ROLL_COST) + ')'; ba.classList.remove('on'); }
     else { ba.innerHTML = '🤖 Auto: ' + (s.settings.autoRoll ? 'LIGADO' : 'desligado'); ba.classList.toggle('on', s.settings.autoRoll); }
-    this.$('pityFill').style.width = Math.min(100, s.pity / G.PITY * 100) + '%';
-    this.$('pityText').textContent = 'Piedade: ' + s.pity + '/' + G.PITY + ' (Épico garantido)';
+    const pm = G.Game.pityMax();
+    this.$('pityFill').style.width = Math.min(100, s.pity / pm * 100) + '%';
+    this.$('pityText').textContent = 'Piedade: ' + s.pity + '/' + pm + ' (Épico garantido)';
     const ch = G.Roll.chances(g.luck());
     this.$('odds').innerHTML = G.RARITIES.map((r, i) =>
       '<span class="odd" style="--c:' + r.color + '" title="' + r.name + '">' + r.name.slice(0, 3) + ' ' + (ch[i] >= 1 ? ch[i].toFixed(1) : ch[i] >= 0.1 ? ch[i].toFixed(2) : ch[i].toFixed(3)) + '%</span>').join('');
@@ -193,7 +196,8 @@ G.UI = {
       (placed ? '<button class="btn sm" data-act="unplace">↩ Tirar do mapa</button>' : '<button class="btn sm primary" data-act="place">📍 Posicionar</button>') +
       '<button class="btn sm" data-act="lock">' + (u.locked ? '🔓 Destravar' : '🔒 Travar') + '</button>' +
       '<button class="btn sm" data-act="sell" ' + (u.locked ? 'disabled' : '') + '>💰 Vender +' + G.fmt(G.Game.sellValue(u)) + '</button>' +
-      (u.evo < 2 ? '<button class="btn sm ' + (mats >= 2 ? 'glow' : '') + '" data-act="evolve" ' + (mats >= 2 ? '' : 'disabled') + '>🌟 Evoluir (' + Math.min(3, mats + 1) + '/3)</button>' : '<button class="btn sm" disabled>🌟 Evolução máxima</button>') +
+      (u.evo < 2 ? (() => { const ec = G.Game.evolveEssenceCost(u), ok = mats >= 2 || G.state.essence >= ec;
+        return '<button class="btn sm ' + (ok ? 'glow' : '') + '" data-act="evolve" ' + (ok ? '' : 'disabled') + '>🌟 Evoluir (' + Math.min(3, mats + 1) + '/3' + (ec > 0 ? ' + ✨' + G.fmt(ec) : '') + ')</button>'; })() : '<button class="btn sm" disabled>🌟 Evolução máxima</button>') +
       '<button class="btn sm" data-act="trait" ' + (G.state.shards < 1 ? 'disabled' : '') + '>🎲 Traço (💎1)</button>' +
       '</div>';
   },
@@ -246,7 +250,7 @@ G.UI = {
       case 'place': this.selUid = uid; G.bus.emit('select'); this.toast('Toque num espaço do mapa para posicionar.', '#7df9ff'); this.render(); break;
       case 'unplace': g.unplace(uid); break;
       case 'lock': { const u = g.unitByUid(uid); if (u) { u.locked = !u.locked; this.render(); } break; }
-      case 'sell': { const v = g.sell(uid); if (v) this.toast('Vendida por 💰' + G.fmt(v), '#ffd23d'); break; }
+      case 'sell': { const v = g.sell(uid); if (v) this.toast('Vendida por 💰' + G.fmt(v) + ' e ✨' + G.fmt(g.lastEssence || 0), '#ffd23d'); break; }
       case 'evolve': g.evolve(uid); break;
       case 'trait': {
         const u = g.unitByUid(uid);
@@ -269,9 +273,17 @@ G.UI = {
       case 'travel': g.travel(+a.dataset.z); this.toast('Viajando para ' + G.ZONES[+a.dataset.z].name + '...', '#7df9ff'); break;
       case 'unlockzone': g.unlockZone(+a.dataset.z); break;
       case 'prestige':
-        this.modal({ title: '✨ Prestígio', html: '<p>Você vai <b>perder todo o ouro, as zonas desbloqueadas e o progresso de ondas</b>.</p><p>Você mantém unidades, melhorias, fragmentos e o Índice.</p><p>Ganho permanente: <b>+50% ouro</b>, <b>+25% sorte</b> e <b>+20% dano</b> por nível de prestígio.</p>',
-          buttons: [{ text: 'Cancelar' }, { text: 'Fazer Prestígio!', cls: 'primary', onClick: () => g.doPrestige() }] });
+        this.modal({ title: '🌅 Renascer?', html: '<p>Você ganha <b>+' + G.Progress.rebirthGain() + ' ⭐ Estrelas</b> e +' + Math.round(G.REBIRTH.passiveGold * 100) + '% de ouro passivo.</p><p>Volta para a primeira fase com 50 de ouro e zera <b>Dano do Clique, Ouro por Inimigo e Sorte</b>.</p><p>Mantém unidades, fragmentos, essência, Nível de Conta, Índice, Velocidade de Rolagem, Espaços e Auto-roll.</p>',
+          buttons: [{ text: 'Cancelar' }, { text: 'Renascer!', cls: 'primary', onClick: () => g.doPrestige() }] });
         break;
+      case 'star': G.Progress.buyStar(a.dataset.id); break;
+      case 'claimidx': G.Progress.claimIndex(+a.dataset.r); break;
+      case 'summon': {
+        const id = +a.dataset.id, c = G.Progress.summonCost(id);
+        this.modal({ title: '✨ Invocar ' + G.esc(G.UNITS[id].name) + '?', html: '<p>Custa <b>✨ ' + G.fmt(c) + '</b> de essência (você tem ' + G.fmt(G.state.essence) + ').</p>',
+          buttons: [{ text: 'Cancelar' }, { text: 'Invocar', cls: 'primary', onClick: () => G.Progress.summon(id) }] });
+        break;
+      }
       case 'claim': g.claimQuest(+a.dataset.i); break;
       case 'code': g.redeemCode(this.$('codeInput').value); this.$('codeInput').value = ''; break;
       case 'sound': G.state.settings.sound = !G.state.settings.sound; this.render(); break;
@@ -389,13 +401,18 @@ G.UI = {
         '<div class="rc-desc">Inimigos: ' + z.enemy.name + ', ' + z.fast.name + ' · Chefão: <b>' + z.boss.name + '</b> (' + (G.SKILL_NAMES[z.skill] || 'Todos os poderes!') + ')</div>' +
         '<div class="rc-eff">Melhor onda: ' + s.zoneBest[i] + ' · Ouro x' + G.fmt(Math.pow(10, i)) + '</div>' + req + '</div>' + btn + '</div>';
     }).join('');
-    const can = g.canPrestige();
-    h += '<div class="sec-title">✨ Prestígio (nível ' + s.prestige + ')</div>' +
-      '<div class="row-card prest"><div class="rc-body"><div class="rc-desc">Reseta ouro e zonas em troca de multiplicadores permanentes: <b>+50% ouro, +25% sorte e +20% dano</b> por nível. ' +
-      'Requer ter desbloqueado a 3ª fase (Torneio no Planeta Verde).</div>' +
-      '<div class="rc-eff">Atual: ouro x' + (1 + 0.5 * s.prestige).toFixed(1) + ' · sorte x' + (1 + 0.25 * s.prestige).toFixed(2) + ' · dano x' + (1 + 0.2 * s.prestige).toFixed(1) +
-      ' → próximo: ouro x' + (1 + 0.5 * (s.prestige + 1)).toFixed(1) + ' · sorte x' + (1 + 0.25 * (s.prestige + 1)).toFixed(2) + ' · dano x' + (1 + 0.2 * (s.prestige + 1)).toFixed(1) + '</div></div>' +
-      '<button class="btn sm ' + (can ? 'glow' : '') + '" data-act="prestige" ' + (can ? '' : 'disabled') + '>✨ Prestígio</button></div>';
+    const P = G.Progress, gain = P.rebirthGain(), can = P.canRebirth();
+    h += '<div class="sec-title">🌅 Renascimento <small>' + s.prestige + ' feitos · +' + Math.round(G.REBIRTH.passiveGold * 100 * s.prestige) + '% ouro passivo</small></div>' +
+      '<div class="row-card prest"><div class="rc-body"><div class="rc-desc">Ganhe ⭐ <b>Estrelas</b> pelo progresso desta rodada (melhor onda em cada fase, fases mais altas valem muito mais). ' +
+      'Reseta ouro, fases, ondas e as melhorias Dano do Clique, Ouro por Inimigo e Sorte. Mantém unidades, fragmentos, essência, Nível de Conta, Índice, Velocidade de Rolagem, Espaços e Auto-roll.</div>' +
+      '<div class="rc-eff">Pontos da rodada: ' + G.fmt(P.rebirthPoints()) + ' · ganho agora: <b>' + gain + ' ⭐</b>' + (can ? '' : ' (precisa de pelo menos ' + G.REBIRTH.minStars + ')') + '</div></div>' +
+      '<button class="btn sm ' + (can ? 'glow' : '') + '" data-act="prestige" ' + (can ? '' : 'disabled') + '>🌅 Renascer: +' + gain + ' ⭐</button></div>';
+    h += '<div class="sec-title">⭐ Loja de Estrelas <small>você tem ' + s.stars + ' ⭐</small></div>';
+    h += G.STAR_SHOP.map(it => {
+      const lv = P.star(it.id), max = lv >= it.max, c = it.cost(lv);
+      return '<div class="row-card"><div class="rc-icon">' + it.icon + '</div><div class="rc-body"><div class="rc-name">' + it.name + ' <span class="lvl">Nv ' + lv + '/' + it.max + '</span></div><div class="rc-desc">' + it.desc + ' por nível</div></div>' +
+        (max ? '<button class="btn sm" disabled>MÁX</button>' : '<button class="btn sm buy' + (s.stars < c ? ' cant' : '') + '" data-act="star" data-id="' + it.id + '">⭐ ' + c + '</button>') + '</div>';
+    }).join('');
     this.content.innerHTML = h;
     this.refreshAfford();
   },
@@ -412,14 +429,26 @@ G.UI = {
       '<div>👻 <b>Furtivo</b>: só Raros+ enxergam (ou um suporte que revela) · 💚 <b>Curandeiro</b> cura inimigos · 🧬 <b>Divisor</b> se divide ao morrer</div>' +
       '<div>💚 Suportes fortalecem aliados no alcance · 💰 Unidades de ouro rendem a cada onda · ✨ Brilhantes (2%) têm +15% de dano</div>' +
       '<div>Toque num personagem no mapa para <b>melhorar o nível</b> e escolher <b>em quem mirar</b>. ⏭ Chamar a onda cedo dá bônus de ouro.</div></div>';
+    const P = G.Progress;
+    h += '<div class="sec-title">🏅 Recompensas do Índice <small>+' + (G.INDEX_BONUS.perUnit * 100) + '% de dano por personagem (agora +' + (n * G.INDEX_BONUS.perUnit * 100).toFixed(1) + '%)</small></div>';
+    h += G.RARITIES.map(r => {
+      const list = G.UNITS.filter(u => u.rarity === r.id), got = list.filter(u => s.discovered[u.id]).length;
+      const done = got === list.length, claimed = s.indexClaimed[r.id];
+      return '<div class="row-card"><div class="rc-body"><div class="rc-name" style="color:' + r.color + '">' + r.name + ' ' + got + '/' + list.length + '</div>' +
+        '<div class="qbar"><div style="width:' + (got / list.length * 100) + '%"></div></div><div class="rc-eff">Completa: ' + G.INDEX_BONUS.rarity[r.id].text + '</div></div>' +
+        (claimed ? '<button class="btn sm" disabled>✔</button>' : '<button class="btn sm ' + (done ? 'glow' : '') + '" data-act="claimidx" data-r="' + r.id + '" ' + (done ? '' : 'disabled') + '>Coletar</button>') + '</div>';
+    }).join('');
+    h += '<details class="animes"><summary>📺 Animes completos: +' + (G.INDEX_BONUS.anime * 100) + '% de dano para as unidades do anime (' + P.animeList().filter(a => P.animeDone(a)).length + '/' + P.animeList().length + ')</summary><div class="anime-grid">' +
+      P.animeList().map(a => { const l = G.UNITS.filter(u => u.anime === a), g2 = l.filter(u => s.discovered[u.id]).length; return '<div class="' + (g2 === l.length ? 'ok' : '') + '">' + (g2 === l.length ? '✔ ' : '') + G.esc(a) + ' <small>' + g2 + '/' + l.length + '</small></div>'; }).join('') + '</div></details>';
+    h += '<div class="rc-desc">Toque num personagem já descoberto para <b>invocar</b> uma cópia com ✨ essência.</div>';
     G.RARITIES.forEach(r => {
       h += '<div class="idx-rar" style="color:' + r.color + '">' + r.name + ' <small>(' + (r.chance < 1 ? r.chance.toFixed(1) : r.chance) + '%)</small></div><div class="inv-grid idx">';
       G.UNITS.filter(u => u.rarity === r.id).forEach(u => {
         const got = s.discovered[u.id];
         const owned = s.units.filter(x => x.defId === u.id).length;
-        h += '<div class="ucard r' + r.id + (got ? '' : ' unknown') + '" title="' + (got ? G.esc(u.name) : '???') + '">' +
+        h += '<div class="ucard r' + r.id + (got ? '' : ' unknown') + '" title="' + (got ? G.esc(u.name) : '???') + '"' + (got ? ' data-act="summon" data-id="' + u.id + '"' : '') + '>' +
           '<img src="' + G.getUnitImg(u.id, 0, !got) + '" alt="" draggable="false"><div class="uname">' + (got ? G.esc(u.name) : '???') + '</div>' +
-          (got ? '<div class="umeta">' + G.esc(u.anime) + ' · x' + owned + '</div>' : '') + '</div>';
+          (got ? '<div class="umeta">' + G.esc(u.anime) + ' · x' + owned + '</div><div class="umeta">✨' + G.fmt(G.Progress.summonCost(u.id)) + '</div>' : '') + '</div>';
       });
       h += '</div>';
     });

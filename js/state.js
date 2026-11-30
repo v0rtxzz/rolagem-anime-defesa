@@ -29,6 +29,7 @@ G.defaultState = function () {
     stars: 0,
     starUpg: {},
     essence: 0,
+    indexClaimed: {},
     diff: 0,
     diffData: {},
     achieved: {},

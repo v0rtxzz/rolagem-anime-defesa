@@ -101,14 +101,16 @@ G.Save = {
   /* Calcula e entrega o ouro ganho enquanto o jogador esteve fora */
   offlineGain(seconds) {
     const s = G.state;
-    const secs = Math.min(this.OFFLINE_CAP, Math.max(0, seconds));
+    const vig = G.Progress.star('offline');
+    const cap = this.OFFLINE_CAP + vig * 2 * 3600, rate = this.OFFLINE_RATE + vig * 0.05;
+    const secs = Math.min(cap, Math.max(0, seconds));
     if (secs < 60) return 0;
-    const gold = Math.floor((s.gps || 0) * secs * this.OFFLINE_RATE);
+    const gold = Math.floor((s.gps || 0) * secs * rate);
     if (gold <= 0) return 0;
     G.Game.addGold(gold, true);
     G.UI.modal({
       title: '🌙 Bem-vindo de volta!',
-      html: '<p>Você ficou fora por <b>' + G.fmtTime(secs) + '</b>' + (seconds > this.OFFLINE_CAP ? ' (limite de 8h)' : '') + '.</p>' +
+      html: '<p>Você ficou fora por <b>' + G.fmtTime(secs) + '</b>' + (seconds > cap ? ' (limite de ' + Math.round(cap / 3600) + 'h)' : '') + '.</p>' +
         '<p>Suas unidades continuaram defendendo e renderam:</p><p class="big-gold">💰 ' + G.fmt(gold) + '</p>',
       buttons: [{ text: 'Coletar!', cls: 'big' }]
     });

@@ -361,3 +361,9 @@ body.shake #game, body.shake .roll-result { animation: shake .45s; }
 .acc { display: flex; align-items: center; gap: 6px; background: none; border: none; color: #d8fbff; font: 900 11px 'Nunito', sans-serif; cursor: pointer; padding: 0; }
 .accbar { display: block; width: 140px; height: 7px; border: 1px solid rgba(125,249,255,0.4); background: rgba(0,0,0,0.45); border-radius: 5px; overflow: hidden; }
 #accFill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), #ffffff); transition: width .3s; }
+.chip.ess b { color: #e8c8ff; }
+details.animes { margin: 8px 0; font-size: 12.5px; }
+details.animes summary { cursor: pointer; color: #ffd0ea; font-weight: 900; }
+.anime-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; }
+.anime-grid > div { background: rgba(0,0,0,0.25); padding: 4px 8px; border-radius: 8px; color: var(--muted); }
+.anime-grid > div.ok { color: var(--green); }

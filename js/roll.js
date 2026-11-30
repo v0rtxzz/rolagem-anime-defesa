@@ -90,7 +90,7 @@ G.Roll = {
     if (s.totalRolls === 0 && r < 1) r = 1; // primeira rolagem: pelo menos Incomum
     s.pity++;
     let pityHit = false;
-    if (r < 3 && s.pity >= G.PITY) { r = 3; pityHit = true; }
+    if (r < 3 && s.pity >= G.Game.pityMax()) { r = 3; pityHit = true; }
     if (r >= 3) s.pity = 0;
     s.totalRolls++; s.stats.rolls++;
 
@@ -103,6 +103,7 @@ G.Roll = {
     if (!isNew && !shiny && s.settings.autoSell[r] && G.Progress.unlocked('autoSell')) {
       sold = G.Game.sellValue({ defId: def.id, evo: 0 });
       G.Game.addGold(sold, true);
+      s.essence += G.Progress.sellEssence({ defId: def.id, evo: 0 });
     } else unit = G.Game.addUnit(def.id, shiny);
     // a unidade só aparece no inventário depois que o resultado é revelado (evita spoiler atrás da roleta)
     this.pendingUid = unit ? unit.uid : null;
