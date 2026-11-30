@@ -76,6 +76,8 @@ O jogo tem três ritmos de progresso, para sempre ter algo enchendo:
 | 12 | Velocidade x3 |
 | 15 | 4ª missão diária |
 | 20 | Pular animação de Épicos e acima |
+| 4 · 10 | Desafio diário · Chefão semanal e Fúria Gélida |
+| 18 · 30 | Modo Difícil · Modo Pesadelo |
 
 ### 🏁 Marcos de Fase (pagos uma vez por fase)
 | Onda | Recompensa |
@@ -87,6 +89,36 @@ O jogo tem três ritmos de progresso, para sempre ter algo enchendo:
 | 30, 40, 50... (modo infinito) | 1 fragmento + 200 XP × fase |
 
 Depois da onda 20 o ouro cresce 1,10x por onda (antes 1,07x), então vale a pena empurrar o recorde.
+
+## 🔥 Dificuldades: Normal, Difícil e Pesadelo
+Cada fase pode ser jogada em 3 modos, com progresso de ondas separado. Um modo abre fase por fase: conclua a onda 20 da mesma fase no modo anterior.
+
+| Modo | Conta | Vida dos inimigos | Ouro | Fragmentos e marcos | XP | Estrelas no Renascimento |
+|---|---|---|---|---|---|---|
+| 🟢 Normal | — | x1 | x1 | x1 | x1 | x1 |
+| 🔥 Difícil | Nv 18 | x10 (+10% velocidade, mais modificadores) | x5 | x2 | x2 | x3 |
+| 💀 Pesadelo | Nv 30 | x120 (+20% velocidade, ainda mais modificadores) | x30 | x4 | x4 | x9 |
+
+## 🎬 Animações de ataque
+- **Unidades**: cada golpe tem preparação, golpe e recuperação, e o boneco vira para o lado do alvo.
+  - **Corpo a corpo:** avança até o inimigo com rastro.
+  - **Rajadas:** tremem.
+  - **Projéteis:** recuam com o disparo.
+  - **Raios e energia:** carregam uma bola de energia na mão e dão um coice ao disparar.
+  - **Golpes de área e lanças:** pulam e batem no chão levantando poeira.
+  - **Especiais:** começam com uma aura de raios crescendo.
+- **Inimigos**: andam dando passos, se encolhem ao levar golpe e morrem girando e sumindo. A partir da onda 3 eles **atacam as unidades** (inclinam e mostram **!** antes):
+
+| Fase | Ataque | Efeito na unidade |
+|---|---|---|
+| Vila Ninja | Kunai | Atordoa 0,5 s |
+| Arquipélago | Tiro de mosquete | Atordoa 0,4 s |
+| Planeta Verde | Rajada de ki | Atordoa 0,6 s |
+| Muralha | Pisão de titã (área) | Atordoa 0,8 s quem estiver perto |
+| Distrito | Cuspe amaldiçoado | Ataca 50% mais devagar por 2,5 s |
+| Castelo | Garra (investida) | Atordoa 0,5 s |
+
+- **Chefões** mostram um círculo vermelho piscando com **!!** 1 segundo antes de usar o poder.
 
 ## 🗓️ Eventos, conquistas e recompensas diárias
 - **Desafio diário** (conta nível 4): uma fase com regra especial que troca todo dia (só Comuns atacam, inimigos 2x mais rápidos ou sem clique). Vença 10 ondas para ganhar fragmentos, essência e XP.

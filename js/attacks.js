@@ -60,7 +60,7 @@ window.G = window.G || {};
       if (si >= 0 && this.slotRt[si] && this.slotRt[si].ultReady) {
         const rt = this.slotRt[si], sp = this.slots[si];
         const tg = this.inRange(sp.x, sp.y, rt.stats.range).sort((a, b) => b.d - a.d)[0];
-        if (tg) { rt.ultReady = false; this.doUlt(si, rt, tg); } else G.UI.toast('Nenhum inimigo no alcance para o especial.', '#ff9b2f');
+        if (tg) { rt.ultReady = false; const w = this.startPose(si, rt, tg, true); this.delayed.push({ t: w, fn: () => this.doUlt(si, rt, tg.hp > 0 ? tg : (this.inRange(sp.x, sp.y, rt.stats.range)[0] || tg)) }); } else G.UI.toast('Nenhum inimigo no alcance para o especial.', '#ff9b2f');
         return;
       }
       if (this.clickAt(p)) return;
@@ -122,11 +122,13 @@ window.G = window.G || {};
         const rt = this.slotRt[i];
         if (!rt.unit) continue;
         rt.anim = Math.max(0, rt.anim - dt);
+        if (rt.pose) { rt.pose.t += dt; if (rt.pose.t > rt.pose.dur) rt.pose = null; }
         rt.cloneT = Math.max(0, rt.cloneT - dt);
         if (rt.stun > 0) { rt.stun -= dt; continue; }
         if (rt.reposT > 0) { rt.reposT -= dt; continue; }
         if (this.mode === 'challenge' && this.md.rule === 'commons' && G.UNITS[rt.unit.defId].rarity > 0) continue;
-        rt.cd -= dt;
+        if (rt.slowT > 0) rt.slowT -= dt;
+        rt.cd -= dt * (rt.slowT > 0 ? 0.5 : 1);
         if (rt.cd > 0) continue;
         const st = rt.stats, sp = this.slots[i];
         const mode = (G.state.slotTarget && G.state.slotTarget[i]) || 'first';
@@ -143,21 +145,39 @@ window.G = window.G || {};
         this.attack(i, rt, target);
       }
     },
+    /* Animação de ataque: preparação (wind-up) → golpe → recuperação. O dano sai no fim da preparação. */
+    startPose(i, rt, target, ult) {
+      const d = G.UNITS[rt.unit.defId], sp = this.slots[i];
+      const WIND = { melee: 0.11, multi: 0.09, barrage: 0.07, proj: 0.09, beam: 0.24, chain: 0.15, wave: 0.13, ground: 0.18, spikes: 0.16, note: 0.22 };
+      const wind = Math.min(ult ? 0.34 : (WIND[d.atk.k] || 0.09), 0.7 / Math.max(0.3, rt.stats.spd));
+      rt.face = target.x < sp.x ? -1 : 1;
+      rt.pose = { k: d.atk.k, t: 0, wind, dur: wind + 0.34, tx: target.x, ty: target.y, ult, color: ult ? d.ult.color : d.atk.color };
+      return wind;
+    },
     attack(i, rt, target) {
-      const d = G.UNITS[rt.unit.defId];
+      const d = G.UNITS[rt.unit.defId], uid = rt.uid;
       rt.count++;
+      let ult = false;
       if (rt.count % d.ult.every === 0) {
         // 4.9 especial manual: Lendários e Míticos guardam o especial até o jogador tocar
         if (d.rarity >= 4 && G.state.settings.manualUlt) { if (!rt.ultReady) { rt.ultReady = true; this.floater('⚡ Especial pronto! Toque', this.slots[i].x, this.slots[i].y - 60, '#ffe65a', 14, 1.2); } }
-        else { this.doUlt(i, rt, target); return; }
+        else ult = true;
       }
-      let a = d.atk;
-      if (a.alt) { rt.alt = !rt.alt; if (rt.alt) a = Object.assign({}, a, a.alt, { slow: 0 }); }
-      this.doAtk(i, rt, target, a, 1);
-      if (rt.cloneT > 0 && Math.random() < 0.7) { // clones também batem
-        const others = this.inRange(this.slots[i].x, this.slots[i].y, rt.stats.range).filter(e => e !== target);
-        if (others.length) this.doAtk(i, rt, G.pick(others), a, 0.6);
-      }
+      const wind = this.startPose(i, rt, target, ult);
+      this.delayed.push({ t: wind, fn: () => {
+        if (rt.uid !== uid || !rt.unit) return;
+        let tg = target;
+        if (tg.hp <= 0 || !this.enemies.includes(tg)) { tg = this.inRange(this.slots[i].x, this.slots[i].y, rt.stats.range).filter(e => !(e.fly && rt.stats.melee))[0]; if (!tg) return; }
+        if (ult) { this.doUlt(i, rt, tg); return; }
+        let a = d.atk;
+        if (a.alt) { rt.alt = !rt.alt; if (rt.alt) a = Object.assign({}, a, a.alt, { slow: 0 }); }
+        this.doAtk(i, rt, tg, a, 1);
+        if (rt.pose && (a.k === 'ground' || a.k === 'spikes')) this.addFx('ring', this.slots[i].x, this.slots[i].y + 12, 'rgba(255,255,255,0.7)', 30, 0.3);
+        if (rt.cloneT > 0 && Math.random() < 0.7) { // clones também batem
+          const others = this.inRange(this.slots[i].x, this.slots[i].y, rt.stats.range).filter(e => e !== tg);
+          if (others.length) this.doAtk(i, rt, G.pick(others), a, 0.6);
+        }
+      } });
     },
     hitter(rt, a, mult) {
       const st = rt.stats;

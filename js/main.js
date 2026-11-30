@@ -271,8 +271,37 @@ G.Game = {
   },
 
   /* ---------- Zonas e prestígio ---------- */
+  /* ---------- Dificuldades (Normal / Difícil / Pesadelo) ---------- */
+  diffArr(d) {
+    const s = G.state;
+    if (d === s.diff) return { zoneWave: s.zoneWave, zoneBest: s.zoneBest, zoneCleared: s.zoneCleared };
+    if (!s.diffData[d]) s.diffData[d] = { zoneWave: G.ZONES.map(() => 1), zoneBest: G.ZONES.map(() => 0), zoneCleared: G.ZONES.map(() => false) };
+    return s.diffData[d];
+  },
+  diffOk(d, z) {
+    if (d === 0) return z <= G.state.maxZone;
+    return !!this.diffArr(d - 1).zoneCleared[z] && G.Progress.unlocked(G.DIFFS[d].unlock);
+  },
+  setDiff(d) {
+    const s = G.state;
+    if (d === s.diff) return;
+    if (d > 0 && !G.Progress.unlocked(G.DIFFS[d].unlock)) { G.UI.toast(G.DIFFS[d].icon + ' ' + G.DIFFS[d].name + ' libera no nível ' + G.UNLOCKS[G.DIFFS[d].unlock].lvl + ' da conta.', '#ff9b2f'); return; }
+    let z = s.zone;
+    if (!this.diffOk(d, z)) { z = -1; for (let k = G.ZONES.length - 1; k >= 0; k--) if (this.diffOk(d, k)) { z = k; break; } }
+    if (z < 0) { G.UI.toast('Conclua a onda ' + G.WAVES_PER_ZONE + ' de uma fase no modo ' + G.DIFFS[d - 1].name + ' para abrir o ' + G.DIFFS[d].name + '.', '#ff9b2f', 4500); return; }
+    const nd = this.diffArr(d);
+    s.diffData[s.diff] = { zoneWave: s.zoneWave, zoneBest: s.zoneBest, zoneCleared: s.zoneCleared };
+    s.zoneWave = nd.zoneWave; s.zoneBest = nd.zoneBest; s.zoneCleared = nd.zoneCleared;
+    delete s.diffData[d];
+    s.diff = d; s.zone = z;
+    G.Battle.mode = 'normal'; G.Battle.md = null;
+    G.Battle.setZone(z);
+    G.UI.toast(G.DIFFS[d].icon + ' Modo ' + G.DIFFS[d].name + '! Inimigos com ' + G.DIFFS[d].hp + 'x vida, ' + G.DIFFS[d].gold + 'x ouro e ' + G.DIFFS[d].shards + 'x fragmentos.', G.DIFFS[d].color, 4500);
+    G.bus.emit('zone'); G.bus.emit('inv');
+  },
   zoneStatus(z) {
     const s = G.state;
+    if (s.diff > 0) return this.diffOk(s.diff, z) ? 'open' : 'locked';
     if (z <= s.maxZone) return 'open';
     if (z === s.maxZone + 1 && s.zoneCleared[z - 1]) return 'buyable';
     return 'locked';
@@ -286,7 +315,7 @@ G.Game = {
     this.travel(z);
   },
   travel(z) {
-    if (z > G.state.maxZone) return;
+    if (z > G.state.maxZone || !this.diffOk(G.state.diff, z)) return;
     G.Battle.mode = 'normal'; G.Battle.md = null;
     G.state.zone = z;
     G.Battle.setZone(z);

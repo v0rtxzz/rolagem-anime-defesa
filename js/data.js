@@ -245,7 +245,9 @@ G.UNLOCKS = {
   skipEpic: { lvl: 20, name: '⏭ Pular animação de Épicos e acima' },
   challenge:  { lvl: 4,  name: '🗓️ Desafio diário' },
   furyFreeze: { lvl: 10, name: '❄ Fúria Gélida (congela todos por 4 s)' },
-  raid:       { lvl: 10, name: '🐉 Chefão semanal' }
+  raid:       { lvl: 10, name: '🐉 Chefão semanal' },
+  hard:       { lvl: 18, name: '🔥 Modo Difícil' },
+  nightmare:  { lvl: 30, name: '💀 Modo Pesadelo' }
 };
 /* 3.5 Marcos de fase (pagos uma vez por fase, nunca resetam) */
 G.MILESTONES = {
@@ -260,9 +262,9 @@ G.GOLD_UPG_SOFTCAP = { lvl: 50, mult: 1.05 };       // Ouro por Inimigo: depois 
 
 /* Dificuldades de cada fase */
 G.DIFFS = [
-  { id: 0, name: 'Normal',   icon: '🟢', hp: 1,   gold: 1,  shards: 1, spd: 1,    mods: 0,    xp: 1, color: '#4dff88' },
-  { id: 1, name: 'Difícil',  icon: '🔥', hp: 10,  gold: 5,  shards: 2, spd: 1.1,  mods: 0.06, xp: 2, color: '#ff9b2f', unlock: 'hard' },
-  { id: 2, name: 'Pesadelo', icon: '💀', hp: 120, gold: 30, shards: 4, spd: 1.2,  mods: 0.12, xp: 4, color: '#ff3d5a', unlock: 'nightmare' }
+  { id: 0, name: 'Normal',   icon: '🟢', hp: 1,   gold: 1,  shards: 1, spd: 1,    mods: 0,    xp: 1, stars: 1, color: '#4dff88' },
+  { id: 1, name: 'Difícil',  icon: '🔥', hp: 10,  gold: 5,  shards: 2, spd: 1.1,  mods: 0.06, xp: 2, stars: 3, color: '#ff9b2f', unlock: 'hard' },
+  { id: 2, name: 'Pesadelo', icon: '💀', hp: 120, gold: 30, shards: 4, spd: 1.2,  mods: 0.12, xp: 4, stars: 9, color: '#ff3d5a', unlock: 'nightmare' }
 ];
 
 /* Ataques dos inimigos (atrapalham as unidades) */
@@ -409,3 +411,9 @@ G.CHALLENGE_WAVES = 10;
 G.RAID_TIME = 120;
 /* 4.12 Fúria */
 G.FURY_PER_KILL = 1.5;
+
+/* Ataques inimigos: a partir de qual onda, alcance, tempo de aviso; aviso do poder do chefão */
+G.ENEMY_ATK_FROM = 3;
+G.ENEMY_ATK_RANGE = 160;
+G.ENEMY_WIND = 0.5;
+G.BOSS_WARN = 1.0;

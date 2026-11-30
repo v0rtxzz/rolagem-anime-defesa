@@ -42,12 +42,13 @@ G.Progress = {
   accGold() { return 1 + G.ACC.goldPerLvl * (G.state.acc.lvl - 1); },
 
   /* XP de batalha */
+  diffXp() { return G.DIFFS[G.state.diff || 0].xp; },
   onKill(e, z) {
     const X = G.ACC.xp;
-    this.addXp((e.boss ? X.boss : X.kill) * (z + 1));
+    this.addXp((e.boss ? X.boss : X.kill) * (z + 1) * this.diffXp());
   },
   onWave(z, w) {
-    this.addXp(G.ACC.xp.wave * (z + 1));
+    this.addXp(G.ACC.xp.wave * (z + 1) * this.diffXp());
     this.checkMilestone(z, w);
   },
   onRoll(def, isNew) {
@@ -79,7 +80,7 @@ G.Progress = {
     const gain = this.rebirthGain();
     if (gain < G.REBIRTH.minStars) return;
     s.stars += gain; s.prestige++;
-    s.gold = 50; s.zone = 0;
+    s.gold = 50; s.zone = 0; s.diff = 0; s.diffData = {};
     const shortcut = Math.min(G.ZONES.length - 1, this.star('atalho'));
     s.maxZone = shortcut;
     s.zoneWave = G.ZONES.map(() => 1);
@@ -184,17 +185,17 @@ G.Progress = {
 
   /* ---------- 3.5 Marcos de Fase ---------- */
   checkMilestone(z, w) {
-    const s = G.state, key = z + '-' + w;
+    const s = G.state, d = s.diff || 0, key = (d ? d + ':' : '') + z + '-' + w, mult = G.DIFFS[d].shards;
     if (s.milestones[key]) return;
     let rw = G.MILESTONES[w];
     if (!rw && w > G.WAVES_PER_ZONE && w % G.INFINITE_MILESTONE.every === 0) rw = G.INFINITE_MILESTONE;
     if (!rw) return;
     s.milestones[key] = true;
     const parts = [];
-    if (rw.freeRolls) { s.freeRolls += rw.freeRolls; parts.push('🎲 ' + rw.freeRolls + ' rolagens grátis'); }
-    if (rw.shards) { s.shards += rw.shards; parts.push('💎 ' + rw.shards + ' fragmentos'); }
-    if (rw.xpZone) { const x = rw.xpZone * (z + 1); parts.push('⭐ ' + x + ' XP'); this.addXp(x); }
-    G.UI.toast('🏁 <b>Marco: ' + G.ZONES[z].name + ', onda ' + w + '!</b> ' + parts.join(' · '), '#ffd23d', 5000);
+    if (rw.freeRolls) { s.freeRolls += rw.freeRolls * mult; parts.push('🎲 ' + rw.freeRolls * mult + ' rolagens grátis'); }
+    if (rw.shards) { s.shards += rw.shards * mult; parts.push('💎 ' + rw.shards * mult + ' fragmentos'); }
+    if (rw.xpZone) { const x = rw.xpZone * (z + 1) * mult; parts.push('⭐ ' + x + ' XP'); this.addXp(x); }
+    G.UI.toast('🏁 <b>Marco' + (d ? ' ' + G.DIFFS[d].icon + ' ' + G.DIFFS[d].name : '') + ': ' + G.ZONES[z].name + ', onda ' + w + '!</b> ' + parts.join(' · '), '#ffd23d', 5000);
     G.Sfx.win();
   }
 };

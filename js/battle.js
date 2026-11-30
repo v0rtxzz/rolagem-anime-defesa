@@ -17,7 +17,7 @@ window.G = window.G || {};
 
   const B = G.Battle = {
     W, H, enemies: [], projs: [], waves: [], fx: [], floaters: [], ambient: [], slots: [], slotRt: [],
-    domains: [], tornados: [], delayed: [], time: 0, phase: 'idle', spawnQ: [], spawnT: 0, interT: 0, banner: null,
+    domains: [], tornados: [], delayed: [], eprojs: [], dying: [], time: 0, phase: 'idle', spawnQ: [], spawnT: 0, interT: 0, banner: null,
     lives: MAX_LIVES, mouse: null, hoverSlot: -1, dirty: true, scale: 1, shake: 0, eid: 1,
     timeStop: 0, cutin: null, cutinCd: 0, fury: 0, combo: 0, comboT: 0,
 
@@ -72,7 +72,7 @@ window.G = window.G || {};
     },
     clearField() {
       this.enemies = []; this.projs = []; this.waves = []; this.fx = []; this.floaters = []; this.spawnQ = [];
-      this.domains = []; this.tornados = []; this.delayed = []; this.boss = null; this.timeStop = 0; this.cutin = null; this.rallyT = 0;
+      this.domains = []; this.tornados = []; this.delayed = []; this.eprojs = []; this.dying = []; this.boss = null; this.timeStop = 0; this.cutin = null; this.rallyT = 0;
     },
     posAt(d) {
       d = Math.max(0, Math.min(this.pathLen, d));
@@ -139,11 +139,12 @@ window.G = window.G || {};
 
     /* ---------- Ondas ---------- */
     waveParams(z, w) {
+      const D = this.mode === 'normal' ? G.DIFFS[G.state.diff || 0] : G.DIFFS[0];
       return {
-        hp: 12 * Math.pow(5, z) * Math.pow(1.12, w - 1),
-        gold: 3 * Math.pow(10, z) * (w <= 20 ? Math.pow(G.GOLD_GROWTH.normal, w - 1) : Math.pow(G.GOLD_GROWTH.normal, 19) * Math.pow(G.GOLD_GROWTH.infinite, w - 20)),
+        hp: 12 * Math.pow(5, z) * Math.pow(1.12, w - 1) * D.hp,
+        gold: 3 * Math.pow(10, z) * D.gold * (w <= 20 ? Math.pow(G.GOLD_GROWTH.normal, w - 1) : Math.pow(G.GOLD_GROWTH.normal, 19) * Math.pow(G.GOLD_GROWTH.infinite, w - 20)),
         count: Math.min(22, 6 + Math.floor(w * 0.6)),
-        speed: 42 + z * 4 + Math.min(18, w * 0.5)
+        speed: (42 + z * 4 + Math.min(18, w * 0.5)) * D.spd
       };
     },
     mode: 'normal', md: null,
@@ -216,7 +217,7 @@ window.G = window.G || {};
       const p = this.waveParams(z, w), Z = G.ZONES[z], q = [];
       const pickMod = () => {
         if (w < 4) return null;
-        const r = Math.random(), pool = [];
+        const r = Math.random() * (1 - (this.mode === 'normal' ? G.DIFFS[G.state.diff || 0].mods : 0)), pool = [];
         pool.push(['armor', Math.min(0.3, 0.1 + w * 0.008)]);
         if (w >= 6 && (z >= 1 || w >= 12)) pool.push(['split', 0.08]);
         if (w >= 7) pool.push(['shield', Math.min(0.25, 0.06 + w * 0.006)]);
@@ -307,7 +308,7 @@ window.G = window.G || {};
       });
       if (this.mode !== 'normal') { G.Progress.addXp(G.ACC.xp.wave * (z + 1)); this.modeWaveCleared(w); return; }
       s.zoneBest[z] = Math.max(s.zoneBest[z], w);
-      s.runBest[z] = Math.max(s.runBest[z] || 0, w);
+      s.runBest[z] = Math.max(s.runBest[z] || 0, w * G.DIFFS[s.diff || 0].stars); // dificuldades valem mais estrelas
       G.Progress.onWave(z, w);
       this.lives = Math.min(MAX_LIVES, this.lives + 2);
       if (w % 10 === 0) this.lives = MAX_LIVES;
@@ -448,6 +449,9 @@ window.G = window.G || {};
           }
         }
         if (stopped || e.freezeT > 0) continue;
+        if (e.lungeT > 0) e.lungeT -= dt;
+        this.enemyAttackTick(e, dt);
+        if (e.atkPose) continue; // para no lugar enquanto prepara o ataque
         e.wob += dt * (e.speed / 12);
         let sp = e.speed;
         if (e.dashT > 0) { e.dashT -= dt; sp *= 3; }
@@ -468,6 +472,9 @@ window.G = window.G || {};
         }
       }
       this.updateUnits(dt);
+      this.updateEprojs(dt);
+      for (const dd of this.dying) dd.t += dt;
+      this.dying = this.dying.filter(dd => dd.t < dd.dur);
 
       // projéteis
       for (const p of this.projs) {

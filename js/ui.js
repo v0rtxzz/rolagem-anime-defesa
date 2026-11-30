@@ -354,6 +354,7 @@ G.UI = {
       case 'challenge': if (!G.Progress.unlocked('challenge')) { this.toast('Libera no nível ' + G.UNLOCKS.challenge.lvl + ' da conta.', '#ff9b2f'); break; } G.Battle.startMode('challenge'); this.toast('🗓️ Desafio diário começou!', '#ffe65a'); break;
       case 'raid': if (!G.Progress.unlocked('raid')) { this.toast('Libera no nível ' + G.UNLOCKS.raid.lvl + ' da conta.', '#ff9b2f'); break; } G.Battle.startMode('raid'); this.toast('🐉 Chefão semanal! Cause o máximo de dano em 2 minutos.', '#ff9b2f'); break;
       case 'exitmode': G.Battle.exitMode(); break;
+      case 'diff': g.setDiff(+a.dataset.d); break;
       case 'wheel': this.showWheel(); break;
       case 'profile': this.showProfile(); break;
       case 'fullscreen': this.toggleFullscreen(); break;
@@ -512,7 +513,10 @@ G.UI = {
       '<div class="row-card"><div class="rc-icon">🐉</div><div class="rc-body"><div class="rc-name">Chefão semanal: ' + ri.boss.name + ' ' + (G.Progress.unlocked('raid') ? '' : '<small>' + G.Progress.lockText('raid') + '</small>') + '</div>' +
       '<div class="rc-desc">Vida infinita por ' + G.RAID_TIME / 60 + ' minutos: cause o máximo de dano. Recompensa (1x por semana) depende do dano.</div><div class="rc-eff">Recorde: ' + G.fmt((s.raid && s.raid.best) || 0) + (raidDone ? ' · recompensa da semana coletada' : '') + '</div></div>' +
       '<button class="btn sm" data-act="raid" ' + (Bt.mode !== 'normal' ? 'disabled' : '') + '>Lutar</button></div>';
-    h += '<div class="sec-title">Zonas</div>';
+    h += '<div class="sec-title">Zonas</div><div class="filters diffs">' + G.DIFFS.map(D => {
+      const lock = D.unlock && !G.Progress.unlocked(D.unlock);
+      return '<button class="chipbtn ' + (s.diff === D.id ? 'on' : '') + '" style="--c:' + D.color + '" data-act="diff" data-d="' + D.id + '">' + D.icon + ' ' + D.name + (lock ? ' 🔒' + G.UNLOCKS[D.unlock].lvl : '') + '</button>';
+    }).join('') + '</div>' + (s.diff ? '<div class="rc-desc">' + G.DIFFS[s.diff].icon + ' <b>' + G.DIFFS[s.diff].name + '</b>: vida x' + G.DIFFS[s.diff].hp + ', ouro x' + G.DIFFS[s.diff].gold + ', fragmentos e marcos x' + G.DIFFS[s.diff].shards + ', XP x' + G.DIFFS[s.diff].xp + ', estrelas x' + G.DIFFS[s.diff].stars + '. Cada fase abre ao concluí-la no modo anterior.</div>' : '');
     h += G.ZONES.map((z, i) => {
       const st = g.zoneStatus(i), cur = s.zone === i;
       let btn;
@@ -520,7 +524,8 @@ G.UI = {
       else if (st === 'open') btn = '<button class="btn sm primary" data-act="travel" data-z="' + i + '">Viajar</button>';
       else if (st === 'buyable') btn = '<button class="btn sm buy" data-act="unlockzone" data-z="' + i + '" data-cost="' + z.unlock + '">🔓 💰' + G.fmt(z.unlock) + '</button>';
       else btn = '<button class="btn sm" disabled>🔒</button>';
-      const req = st === 'locked' ? '<div class="rc-desc">Conclua a onda ' + G.WAVES_PER_ZONE + ' de "' + G.ZONES[i - 1].name + '" e pague 💰' + G.fmt(z.unlock) + '.</div>' : '';
+      const req = st !== 'locked' ? '' : s.diff > 0 ? '<div class="rc-desc">Conclua a onda ' + G.WAVES_PER_ZONE + ' desta fase no modo ' + G.DIFFS[s.diff - 1].name + '.</div>'
+        : '<div class="rc-desc">Conclua a onda ' + G.WAVES_PER_ZONE + ' de "' + G.ZONES[i - 1].name + '" e pague 💰' + G.fmt(z.unlock) + '.</div>';
       return '<div class="row-card zone z' + i + (cur ? ' cur' : '') + (st === 'locked' ? ' locked' : '') + '"><div class="rc-icon">' + z.icon + '</div><div class="rc-body">' +
         '<div class="rc-name">' + z.name + ' <small class="danime">(' + z.anime + ')</small>' + (s.zoneCleared[i] ? ' <span class="ok">✔ concluída</span>' : '') + '</div>' +
         '<div class="rc-desc">Inimigos: ' + z.enemy.name + ', ' + z.fast.name + ' · Chefão: <b>' + z.boss.name + '</b> (' + (G.SKILL_NAMES[z.skill] || 'Todos os poderes!') + ')</div>' +
