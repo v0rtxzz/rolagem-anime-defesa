@@ -66,6 +66,7 @@ window.G = window.G || {};
       this.ambient = [];
       for (let i = 0; i < 40; i++) this.ambient.push(this.newAmbient(true));
       this.dirty = true;
+      this.prepareNext();
     },
     clearField() {
       this.enemies = []; this.projs = []; this.waves = []; this.fx = []; this.floaters = []; this.spawnQ = [];
@@ -143,15 +144,13 @@ window.G = window.G || {};
         speed: 42 + z * 4 + Math.min(18, w * 0.5)
       };
     },
-    startWave() {
-      const s = G.state, z = this.zone, w = s.zoneWave[z];
-      const p = this.waveParams(z, w), Z = G.ZONES[z];
-      const isBoss = w % 10 === 0;
-      this.spawnQ = [];
+    /* Monta a fila de uma onda sem efeitos colaterais (usada também na prévia) */
+    buildWave(z, w) {
+      const p = this.waveParams(z, w), Z = G.ZONES[z], q = [];
       const pickMod = () => {
         if (w < 4) return null;
         const r = Math.random(), pool = [];
-        if (w >= 4) pool.push(['armor', Math.min(0.3, 0.1 + w * 0.008)]);
+        pool.push(['armor', Math.min(0.3, 0.1 + w * 0.008)]);
         if (w >= 6 && (z >= 1 || w >= 12)) pool.push(['split', 0.08]);
         if (w >= 7) pool.push(['shield', Math.min(0.25, 0.06 + w * 0.006)]);
         if (w >= 9) pool.push(['camo', 0.1]);
@@ -159,35 +158,61 @@ window.G = window.G || {};
         let acc = 0; for (const [m, c] of pool) { acc += c; if (r < acc) return m; }
         return null;
       };
-      if (isBoss) {
-        this.spawnQ.push({ boss: true, mod: z >= 2 ? (z % 2 ? 'shield' : 'armor') : null, hp: p.hp * (w >= 20 ? 45 : 30), gold: p.gold * 40, speed: 24 + z * 2, def: Z.boss, r: 34 });
-        for (let i = 0; i < Math.floor(p.count / 2); i++) this.spawnQ.push({ hp: p.hp, gold: p.gold, speed: p.speed, def: Z.enemy, r: 15 });
+      if (w % 10 === 0) {
+        q.push({ boss: true, mod: z >= 2 ? (z % 2 ? 'shield' : 'armor') : null, hp: p.hp * (w >= 20 ? 45 : 30), gold: p.gold * 40, speed: 24 + z * 2, def: Z.boss, r: 34 });
+        for (let i = 0; i < Math.floor(p.count / 2); i++) q.push({ hp: p.hp, gold: p.gold, speed: p.speed, def: Z.enemy, r: 15 });
+        return q;
+      }
+      for (let i = 0; i < p.count; i++) {
+        if (w >= 5 && i % 6 === 5) { q.push({ hp: p.hp * 3, gold: p.gold * 2.5, speed: p.speed * 0.6, def: Z.enemy, r: 19, tank: true, mod: pickMod() }); continue; }
+        if (w >= 8 && i % 7 === 4) { q.push({ hp: p.hp * 0.8, gold: p.gold * 1.4, speed: p.speed * 1.2, def: Z.fast, r: 13, fly: true }); continue; }
+        const fast = w >= 3 && i % 4 === 3;
+        q.push(fast
+          ? { hp: p.hp * 0.6, gold: p.gold * 1.2, speed: p.speed * 1.55, def: Z.fast, r: 13, mod: pickMod() }
+          : { hp: p.hp, gold: p.gold, speed: p.speed, def: Z.enemy, r: 15, mod: pickMod() });
+      }
+      if (w >= 15) q.splice(Math.floor(q.length / 2), 0, { hp: p.hp * 2, gold: p.gold * 5, speed: p.speed * 0.9, def: Z.enemy, r: 17, elite: 3 });
+      if (Math.random() < 0.12) q.splice(Math.floor(Math.random() * q.length), 0,
+        { hp: p.hp * 2.5, gold: p.gold * 20, speed: p.speed * 1.5, def: { name: 'Baú Dourado', kind: 'chest', color: '#ffd23d' }, r: 14, golden: true });
+      return q;
+    },
+    /* Prévia da próxima onda (o que vem, para trocar o time antes) */
+    prepareNext() {
+      const z = this.zone, w = G.state.zoneWave[z];
+      this.nextQ = this.buildWave(z, w); this.nextKey = z + '-' + w;
+      const c = { total: this.nextQ.length };
+      this.nextQ.forEach(q => { if (q.boss) c.boss = 1; if (q.mod) c[q.mod] = (c[q.mod] || 0) + 1; if (q.tank) c.tank = (c.tank || 0) + 1; if (q.fly) c.fly = (c.fly || 0) + 1; if (q.elite) c.elite = (c.elite || 0) + 1; });
+      this.preview = c;
+      G.bus.emit('preview');
+    },
+    previewText() {
+      const c = this.preview; if (!c) return '';
+      const L = [['boss', '👑 Chefão'], ['armor', '🛡️'], ['shield', '🔮'], ['camo', '👻'], ['healer', '💚'], ['split', '🧬'], ['tank', '🐘'], ['fly', '🦇'], ['elite', '⭐']];
+      return 'Próxima onda: ' + c.total + ' inimigos ' + L.filter(([k]) => c[k]).map(([k, t]) => t + (k === 'boss' ? '' : 'x' + c[k])).join(' ');
+    },
+    startWave() {
+      const s = G.state, z = this.zone, w = s.zoneWave[z], Z = G.ZONES[z];
+      this.spawnQ = (this.nextKey === z + '-' + w && this.nextQ) ? this.nextQ : this.buildWave(z, w);
+      this.nextQ = null; this.preview = null;
+      if (w % 10 === 0) {
         this.showBanner('⚠ CHEFÃO ⚠', Z.boss.name, '#ff4d6d', 2.8);
         this.shake = 0.5;
         G.Sfx.boss();
       } else {
-        for (let i = 0; i < p.count; i++) {
-          const fast = w >= 3 && i % 4 === 3;
-          this.spawnQ.push(fast
-            ? { hp: p.hp * 0.6, gold: p.gold * 1.2, speed: p.speed * 1.55, def: Z.fast, r: 13, mod: pickMod() }
-            : { hp: p.hp, gold: p.gold, speed: p.speed, def: Z.enemy, r: 15, mod: pickMod() });
-        }
-        if (Math.random() < 0.12) {
-          this.spawnQ.splice(Math.floor(Math.random() * this.spawnQ.length), 0,
-            { hp: p.hp * 2.5, gold: p.gold * 20, speed: p.speed * 1.5, def: { name: 'Baú Dourado', kind: 'chest', color: '#ffd23d' }, r: 14, golden: true });
-        }
         this.showBanner('ONDA ' + w, Z.name, '#ffffff', 1.4);
         G.Sfx.wave();
       }
       this.spawnT = 0.3; this.phase = 'spawning';
       this.waveTotal = this.spawnQ.length; this.waveKilled = 0;
+      this.meter = {};
       G.bus.emit('wave');
     },
     spawn(q) {
       const e = {
         id: this.eid++, d: 0, hp: q.hp, max: q.hp, speed: q.speed, gold: q.gold, def: q.def, r: q.r,
         boss: !!q.boss, golden: !!q.golden, flash: 0, wob: Math.random() * 6, skillT: 5, dashT: 0, x: 0, y: 0,
-        burnT: 0, burnDps: 0, burnTick: 0, slowT: 0, freezeT: 0, healT: 2
+        burnT: 0, burnDps: 0, burnTick: 0, slowT: 0, freezeT: 0, healT: 2,
+        tank: !!q.tank, fly: !!q.fly, elite: q.elite || 0, enraged: false
       };
       if (q.mod) { e[q.mod] = true; this.introduceMod(q.mod); }
       const p = this.posAt(0); e.x = p.x; e.y = p.y;
@@ -226,8 +251,37 @@ window.G = window.G || {};
         } else G.UI.toast('👑 Você conquistou o Castelo Infinito! Continue nas ondas infinitas ou faça Prestígio.', '#ffd23d', 6000);
       }
       if (!s.settings.repeat || early) s.zoneWave[z] = w + 1;
-      this.phase = 'inter'; this.interT = 1.5;
+      this.phase = 'inter'; this.interT = 3;
+      this.showMeter();
+      this.prepareNext();
       G.bus.emit('wave');
+    },
+    showMeter() {
+      const m = this.meter || {}; this.meter = {};
+      const list = Object.keys(m).map(k => {
+        if (k === 'click') return { name: '👆 Seus toques', dmg: m[k], col: '#7df9ff' };
+        const u = G.Game.unitByUid(+k); if (!u) return null;
+        return { name: G.UNITS[u.defId].name, dmg: m[k], col: G.RARITIES[G.UNITS[u.defId].rarity].color, defId: u.defId, evo: u.evo };
+      }).filter(Boolean).sort((a, b) => b.dmg - a.dmg).slice(0, 5);
+      this.lastMeter = list;
+      if (list.length) this.meterShow = { list, t: 0, dur: 3.2, total: list.reduce((a, b) => a + b.dmg, 0) };
+    },
+    defeatSummary(w) {
+      const m = this.meter || {}; this.showMeter();
+      const top = (this.lastMeter || []).filter(x => x.defId != null)[0];
+      const hasE = this.slotRt.some(r => r.stats && r.stats.el === 'E'), hasF = this.slotRt.some(r => r.stats && r.stats.el === 'F');
+      const det = this.slotRt.some(r => r.stats && r.stats.detect);
+      const tips = [];
+      if (!hasE) tips.push('Faltou dano de ✨ energia contra 🛡️ Blindados.');
+      if (!hasF) tips.push('Faltou dano 👊 físico contra 🔮 Barreiras.');
+      if (!det) tips.push('Ninguém enxerga 👻 Furtivos: use um Raro+ ou um suporte que revela.');
+      if (!tips.length) tips.push('Evolua e melhore o nível em campo das suas melhores unidades.');
+      const consolation = this.waveParams(this.zone, w).gold * 3 * G.Game.goldMult();
+      G.Game.addGold(consolation, true);
+      G.UI.modal({ title: '💥 Defesa rompida na onda ' + w,
+        html: '<p>Recompensa parcial: <b>💰 ' + G.fmt(consolation) + '</b></p>' +
+          (top ? '<p>Quem mais causou dano: <b>' + G.esc(top.name) + '</b> (' + G.fmt(top.dmg) + ')</p>' : '') +
+          '<p>💡 ' + tips.join('<br>💡 ') + '</p>', buttons: [{ text: 'Tentar de novo', cls: 'primary' }] });
     },
     canCallEarly() { return (this.phase === 'fighting' && !this.boss) || this.phase === 'inter'; },
     callEarly() {
@@ -259,13 +313,16 @@ window.G = window.G || {};
       this.lives = MAX_LIVES;
       this.showBanner('DEFESA ROMPIDA!', 'Recuando para a onda ' + s.zoneWave[z] + '. Role unidades mais fortes!', '#ff4d6d', 3);
       G.Sfx.error();
-      this.phase = 'inter'; this.interT = 3;
+      this.phase = 'inter'; this.interT = 4;
+      this.defeatSummary(w);
+      this.prepareNext();
       G.bus.emit('wave');
     },
 
     /* ---------- Dano e status ---------- */
     damage(e, amount, crit, src, quiet) {
       if (!e || e.hp <= 0) return;
+      if (e.elite > 0 && src && !quiet) { e.elite--; this.floater('🛡 bloqueou', e.x, e.y - e.r - 14, '#ffd23d', 13, 0.6); this.addFx('ring', e.x, e.y, '#ffd23d', e.r + 10, 0.25); return; }
       let resisted = false;
       if (src && typeof src === 'object') {
         if (e.armor && src.el === 'F') { amount *= 0.4; resisted = true; }
@@ -273,11 +330,21 @@ window.G = window.G || {};
         if (e.shield && src.antiMagic) amount *= 1.5;
       }
       if (resisted && !quiet && Math.random() < 0.3) this.floater('resistiu', e.x, e.y - e.r - 20, '#9aa3b0', 12, 0.6);
-      e.hp -= amount; e.flash = 0.12;
+      const dealt = Math.min(amount, e.hp);
+      const mk = src === 'click' ? 'click' : (src && src.uid) || null;
+      if (mk && this.meter) this.meter[mk] = (this.meter[mk] || 0) + dealt;
+      e.hp -= amount; e.flash = 0.12; e.hitT = 0.12;
       if (!quiet && (this.floaters.length < 70 || crit || src === 'click'))
         this.floater(G.fmt(amount) + (crit ? '!' : ''), e.x + G.rand(-12, 12), e.y - e.r - 6,
           src === 'click' ? '#7df9ff' : crit ? '#ff9b2f' : '#ffffff', crit ? 22 : src === 'click' ? 19 : 15, 0.8);
+      if (e.boss && !e.enraged && e.hp > 0 && e.hp < e.max / 2) this.enrage(e);
       if (e.hp <= 0) this.kill(e, src);
+    },
+    enrage(e) {
+      e.enraged = true; e.speed *= 1.3; e.skillT = Math.min(e.skillT, 1.5);
+      if (this.zone >= 3 && (e.armor || e.shield)) { const a = e.armor; e.armor = !a; e.shield = a; this.floater(a ? 'Agora com 🔮 Barreira!' : 'Agora 🛡️ Blindado!', e.x, e.y - 70, '#ffd23d', 18, 1.6); }
+      this.showBanner('😡 FURIOSO!', e.def.name + ' ficou mais rápido e mais forte', '#ff4d6d', 2);
+      this.shake = 0.4; G.Sfx.boss();
     },
     status(e, a, dm) {
       if (!e || e.hp <= 0) return;
@@ -401,12 +468,19 @@ window.G = window.G || {};
           if (d.aura.detect) o.buff.detect = true;
         });
       });
+      // sinergia de anime: 2 do mesmo anime +10%, 3 +20%, 4+ +30%
+      const cnt = {};
+      this.slotRt.forEach(rt => { if (rt.unit) { const a = G.UNITS[rt.unit.defId].anime; cnt[a] = (cnt[a] || 0) + 1; } });
+      this.synergies = Object.keys(cnt).filter(a => cnt[a] >= 2).map(a => ({ anime: a, n: cnt[a], bonus: G.SYNERGY[Math.min(cnt[a], 4)] }));
       this.slotRt.forEach(rt => {
         if (!rt.unit) return;
         const b = rt.buff, st = rt.stats;
-        st.dmg *= 1 + b.dmg; st.spd *= 1 + b.spd; st.range *= 1 + b.range;
+        st.uid = rt.unit.uid;
+        const syn = cnt[G.UNITS[rt.unit.defId].anime] >= 2 ? G.SYNERGY[Math.min(cnt[G.UNITS[rt.unit.defId].anime], 4)] : 0;
+        st.dmg *= (1 + b.dmg) * (1 + syn); st.spd *= 1 + b.spd; st.range *= 1 + b.range;
         if (b.detect) st.detect = true;
       });
+      G.bus.emit('synergy');
       this.auras = this.slots.map((sp, i) => {
         const rt = this.slotRt[i];
         return rt.unit && G.UNITS[rt.unit.defId].passive === 'infinity' ? { x: sp.x, y: sp.y, r: rt.stats.range } : null;
@@ -428,7 +502,7 @@ window.G = window.G || {};
         const mode = (G.state.slotTarget && G.state.slotTarget[i]) || 'first';
         let target = null, best = -Infinity;
         for (const e of this.enemies) {
-          if (e.hp <= 0 || (e.camo && !st.detect)) continue;
+          if (e.hp <= 0 || (e.camo && !st.detect) || (e.fly && st.melee)) continue;
           const dd = Math.hypot(e.x - sp.x, e.y - sp.y);
           if (dd > st.range + e.r * 0.5) continue;
           const score = mode === 'last' ? -e.d : mode === 'strong' ? e.hp + (e.boss ? 1e15 : 0) + (e.healer ? 1e14 : 0) : mode === 'close' ? -dd : e.d;
@@ -454,7 +528,7 @@ window.G = window.G || {};
     hitter(rt, a, mult) {
       const st = rt.stats;
       return (e, extra) => {
-        if (!e || e.hp <= 0) return;
+        if (!e || e.hp <= 0 || (e.fly && st.melee)) return;
         const crit = st.crit > 0 && Math.random() < st.crit;
         let dm = st.dmg * mult * (extra || 1) * (crit ? st.critMult : 1);
         if (a.bossBonus && e.boss) dm *= a.bossBonus;
@@ -759,7 +833,8 @@ window.G = window.G || {};
         if (this.auras && this.auras.some(a => Math.hypot(a.x - e.x, a.y - e.y) < a.r)) sp *= 0.6;
         e.d += sp * dt;
         const p = this.posAt(e.d); e.x = p.x; e.y = p.y;
-        if (e.boss) { e.skillT -= dt; if (e.skillT <= 0) { e.skillT = 6; this.bossSkill(e); } }
+        if (e.boss) { e.skillT -= dt; if (e.skillT <= 0) { e.skillT = e.enraged ? 4 : 6; this.bossSkill(e); if (e.enraged && Math.random() < 0.5) this.bossSkill(e); } }
+        e.hitT = Math.max(0, (e.hitT || 0) - dt);
         if (e.d >= this.pathLen) {
           this.enemies = this.enemies.filter(x => x !== e);
           if (e.boss) this.boss = null;
@@ -827,6 +902,7 @@ window.G = window.G || {};
       for (const f of this.floaters) { f.t += realDt; f.y += f.vy * realDt; f.vy *= 0.96; }
       this.floaters = this.floaters.filter(f => f.t < f.dur);
       if (this.banner) { this.banner.t += realDt; if (this.banner.t > this.banner.dur) this.banner = null; }
+      if (this.meterShow) { this.meterShow.t += realDt; if (this.meterShow.t > this.meterShow.dur) this.meterShow = null; }
       this.shake = Math.max(0, this.shake - realDt);
       for (const a of this.ambient) {
         a.x += a.vx * dt; a.y += a.vy * dt; a.life += dt;
@@ -965,6 +1041,9 @@ window.G = window.G || {};
     drawEnemy(ctx, e) {
       const k = e.def.kind, col = e.def.color, r = e.r, t = e.wob, acc = e.def.accent || '#ff3355';
       ctx.save(); ctx.translate(e.x, e.y);
+      if (e.fly) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(0, r * 1.3, r * 0.7, r * 0.2, 0, 0, 7); ctx.fill(); ctx.translate(0, -14 + Math.sin(this.time * 6 + e.id) * 3);
+        for (const sd of [-1, 1]) { ctx.fillStyle = 'rgba(60,40,80,0.85)'; ctx.beginPath(); ctx.moveTo(sd * r * 0.4, -r * 0.2); ctx.quadraticCurveTo(sd * r * 1.6, -r * (1 + Math.sin(this.time * 14) * 0.5), sd * r * 1.5, r * 0.3); ctx.closePath(); ctx.fill(); } }
+      if (e.hitT > 0) ctx.scale(1 + e.hitT * 1.2, 1 - e.hitT * 1.2);
       if (e.camo) ctx.globalAlpha = 0.45 + 0.1 * Math.sin(this.time * 4);
       ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(0, r * 0.9, r * 0.9, r * 0.28, 0, 0, 7); ctx.fill();
       if (e.boss) {
@@ -1046,6 +1125,9 @@ window.G = window.G || {};
       if (e.armor) { ctx.strokeStyle = '#c8d0dc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -r * 0.1, r * 1.05, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); ctx.fillStyle = '#9aa3b0'; ctx.beginPath(); ctx.moveTo(-r * 0.3, -r * 1.25); ctx.lineTo(r * 0.3, -r * 1.25); ctx.lineTo(r * 0.3, -r * 0.95); ctx.lineTo(0, -r * 0.8); ctx.lineTo(-r * 0.3, -r * 0.95); ctx.fill(); }
       if (e.shield) { ctx.strokeStyle = 'rgba(120,180,255,0.9)'; ctx.fillStyle = 'rgba(120,180,255,0.18)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -r * 0.15, r * 1.2, 0, 7); ctx.fill(); ctx.stroke(); }
       if (e.healer) { ctx.fillStyle = '#4dff88'; ctx.fillRect(-2.5, -r * 1.45, 5, 12); ctx.fillRect(-6, -r * 1.45 + 3.5, 12, 5); }
+      if (e.tank) { ctx.strokeStyle = '#8a6a4a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -r * 0.1, r * 1.08, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+      if (e.elite > 0) { for (let k = 0; k < e.elite; k++) { ctx.fillStyle = '#ffd23d'; ctx.beginPath(); ctx.arc(-8 + k * 8, -r * 1.55, 3.5, 0, 7); ctx.fill(); } ctx.strokeStyle = 'rgba(255,210,61,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -r * 0.1, r * 1.25, 0, 7); ctx.stroke(); }
+      if (e.enraged) { ctx.strokeStyle = 'rgba(255,40,60,' + (0.5 + 0.4 * Math.sin(this.time * 10)) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -r * 0.1, r * 1.35, 0, 7); ctx.stroke(); }
       if (e.split) { ctx.strokeStyle = '#c86bff'; ctx.lineWidth = 2; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(0, -r * 0.1, r * 1.1, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
       // status visuais
       if (e.burnT > 0) {
@@ -1311,6 +1393,12 @@ window.G = window.G || {};
         ctx.beginPath(); ctx.arc(sp.x, sp.y, rt.stats.range, 0, 7); ctx.fill(); ctx.stroke();
       };
       if (this.hoverSlot >= 0) showRange(this.hoverSlot);
+      if (selecting && this.hoverSlot >= 0 && this.hoverSlot < nSlots) {
+        const u = G.Game.unitByUid(G.UI.selUid);
+        if (u) { const st = G.unitStats(u), sp = this.slots[this.hoverSlot], sup = G.UNITS[u.defId].role === 'support';
+          ctx.fillStyle = sup ? 'rgba(77,255,136,0.1)' : 'rgba(255,230,90,0.1)'; ctx.strokeStyle = sup ? 'rgba(77,255,136,0.7)' : 'rgba(255,230,90,0.7)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, st.range, 0, 7); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); }
+      }
       if (G.UI.infoSlot != null) showRange(G.UI.infoSlot);
 
       // unidades
@@ -1419,9 +1507,43 @@ window.G = window.G || {};
         const g = ctx.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, '#ff2d55'); g.addColorStop(1, '#ff9b2f');
         ctx.fillStyle = g; ctx.fillRect(bx, by, bw * Math.max(0, b.hp / b.max), 12);
         ctx.fillStyle = '#fff'; ctx.font = '800 10px Nunito, sans-serif'; ctx.fillText(G.fmt(Math.max(0, b.hp)) + ' / ' + G.fmt(b.max), W / 2, by + 10);
+        const sk = G.ZONES[this.zone].skill, prog = Math.min(1, b.d / this.pathLen), danger = prog > 0.75;
+        ctx.fillStyle = 'rgba(10,5,20,0.75)'; ctx.beginPath(); ctx.roundRect(bx - 8, by + 18, bw + 16, 18, 8); ctx.fill();
+        ctx.fillStyle = danger && Math.sin(this.time * 12) > 0 ? '#ff2d55' : 'rgba(255,255,255,0.25)'; ctx.fillRect(bx, by + 24, bw * prog, 6);
+        ctx.fillStyle = danger ? '#ff4d6d' : '#cfc6e8'; ctx.font = '800 10px Nunito, sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('Poder: ' + (G.SKILL_NAMES[sk] || 'Todos os poderes') + (b.enraged ? ' · 😡 Furioso' : ''), bx, by + 46);
+        ctx.textAlign = 'right'; ctx.fillText((danger ? '⚠ PERTO DA BASE! ' : 'Caminho: ') + Math.round(prog * 100) + '%', bx + bw, by + 46);
+        if (danger && Math.sin(this.time * 8) > 0) { ctx.strokeStyle = 'rgba(255,40,60,0.6)'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8); }
+      }
+      // prévia da próxima onda
+      if ((this.phase === 'inter' || this.phase === 'idle') && this.preview && this.slotRt.some(r => r.unit)) {
+        this.pill(ctx, W / 2, H - 50, this.previewText(), '#ffe65a');
+        if (this.phase === 'inter') this.pill(ctx, W / 2, H - 22, 'Próxima onda em ' + Math.max(0, this.interT).toFixed(1) + 's · ⏭ Chamar agora', '#ffffff');
+      }
+      // medidor de dano
+      if (this.meterShow) {
+        const M = this.meterShow, k = M.t / M.dur, a = k > 0.85 ? (1 - k) / 0.15 : 1;
+        ctx.save(); ctx.globalAlpha = a;
+        const mx = 12, my = H - 30 - M.list.length * 22 - 20;
+        ctx.fillStyle = 'rgba(10,5,20,0.8)'; ctx.beginPath(); ctx.roundRect(mx, my, 250, M.list.length * 22 + 26, 10); ctx.fill();
+        ctx.fillStyle = '#ffd0ea'; ctx.font = '900 12px Nunito, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('📊 Dano nesta onda', mx + 10, my + 16);
+        M.list.forEach((it, i) => {
+          const y = my + 24 + i * 22, frac = it.dmg / M.list[0].dmg;
+          ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(mx + 10, y, 230, 18);
+          ctx.fillStyle = G.rgba(it.col, 0.55); ctx.fillRect(mx + 10, y, 230 * frac, 18);
+          ctx.fillStyle = '#fff'; ctx.font = '800 11px Nunito, sans-serif'; ctx.fillText(it.name, mx + 14, y + 13);
+          ctx.textAlign = 'right'; ctx.fillText(G.fmt(it.dmg) + ' (' + Math.round(it.dmg / M.total * 100) + '%)', mx + 236, y + 13); ctx.textAlign = 'left';
+        });
+        ctx.restore();
+      }
+      if (G.paused) {
+        ctx.fillStyle = 'rgba(10,5,20,0.55)'; ctx.fillRect(0, 0, W, H);
+        ctx.textAlign = 'center'; ctx.font = '56px Bangers, Impact, sans-serif'; ctx.lineWidth = 8; ctx.strokeStyle = '#1a0a2a';
+        ctx.strokeText('⏸ PAUSADO', W / 2, H / 2); ctx.fillStyle = '#fff'; ctx.fillText('⏸ PAUSADO', W / 2, H / 2);
+        ctx.font = '800 16px Nunito, sans-serif'; ctx.fillText('Toque em ⏸ ou aperte P para continuar', W / 2, H / 2 + 34);
       }
       if (this.phase === 'idle') this.pill(ctx, W / 2, H / 2, this.slotRt.some(r => r.unit) ? 'Preparando...' : '🎲 Role e posicione uma unidade para começar!', '#ffe65a');
-      if (selecting) { const u = G.Game.unitByUid(G.UI.selUid); if (u) this.pill(ctx, W / 2, H - 22, 'Toque num espaço para posicionar: ' + G.unitName(u), '#ffe65a'); }
+      if (selecting) { const u = G.Game.unitByUid(G.UI.selUid); if (u) this.pill(ctx, W / 2, H - 78, 'Toque num espaço para posicionar: ' + G.unitName(u), '#ffe65a'); }
 
       if (this.banner) {
         const b = this.banner, k = b.t / b.dur;

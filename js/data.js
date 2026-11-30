@@ -363,3 +363,8 @@ G.INDEX_BONUS = {
     { dmg: 0.50, frame: true, text: '+50% de dano e moldura arco-íris' }
   ]
 };
+
+/* 4.1 Sinergia de anime: bônus de dano por quantidade do mesmo anime no mapa */
+G.SYNERGY = { 2: 0.10, 3: 0.20, 4: 0.30 };
+/* 5.2 Segunda piedade */
+G.PITY_LEG = 500;

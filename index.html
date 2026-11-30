@@ -29,8 +29,10 @@
 
   <main id="game">
     <section id="mapWrap">
+      <div id="synergyBar" aria-live="polite"></div>
       <canvas id="map"></canvas>
       <div class="map-ctrls">
+        <button id="btnPause" class="mini" aria-label="Pausar">⏸</button>
         <button id="btnSpeed" class="mini">⏩ x1</button>
         <button id="btnRepeat" class="mini">🔁 Repetir onda: Não</button>
         <button id="btnCall" class="mini">⏭ Chamar onda</button>
@@ -41,13 +43,18 @@
 
     <aside id="side">
       <div id="rollBox">
-        <button id="rollBtn"><span class="rb-title">ROLAR</span><span class="rb-cost" id="rollCost">GRÁTIS</span></button>
+        <div class="roll-row">
+          <button id="rollBtn"><span class="rb-title">ROLAR</span><span class="rb-cost" id="rollCost">GRÁTIS</span></button>
+          <button id="roll10Btn" aria-label="Rolar dez vezes"><span class="rb10">x10</span><span class="rb-cost" id="roll10Cost">💰</span><small>1 Raro garantido</small></button>
+        </div>
         <div class="roll-opts">
           <button id="btnAuto" class="mini">🤖 Auto</button>
           <label class="chk"><input type="checkbox" id="chkSkip"> Pular animação</label>
         </div>
         <div class="banner" id="bannerBox"></div>
         <div class="pity"><div class="pity-bar"><div id="pityFill"></div></div><span id="pityText">Piedade 0/100</span></div>
+        <div class="pity"><div class="pity-bar"><div id="pityLFill"></div></div><span id="pityLText">Lendário 0/500</span></div>
+        <div class="autostop hidden" id="autoStop"></div>
         <div class="odds" id="odds"></div>
       </div>
       <nav id="tabs">

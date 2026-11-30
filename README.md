@@ -14,7 +14,7 @@ Feito só com **HTML + CSS + JavaScript puro**: não precisa de build, servidor 
 - Online: use o link acima.
 - No computador: baixe a pasta e dê dois cliques em **`index.html`**.
 
-**Atalhos:** `Espaço` ou `R` = rolar · `F` = Fúria · `N` = chamar onda · `Esc` = cancelar seleção.
+**Atalhos:** `Espaço` ou `R` = rolar · `F` = Fúria · `N` = chamar onda · `P` = pausar · `Esc` = cancelar seleção.
 
 ---
 
@@ -44,6 +44,17 @@ Feito só com **HTML + CSS + JavaScript puro**: não precisa de build, servidor 
 | ⏭ **Chamar a onda cedo** | Kingdom Rush | Chame a próxima onda antes da hora para ganhar 60% a mais de bônus (tecla `N`). |
 | 🌟 **Banner em destaque** | Jogos de gacha de anime | A cada hora, 3 personagens (Épico, Lendário e Mítico) ficam com chance aumentada. |
 | ✨ **Brilhantes** | Anime Adventures | 2% das rolagens saem brilhantes: +15% de dano e brilho especial. |
+| 🔗 **Sinergia de anime** | Auto chess / All Star TD | 2 unidades do mesmo anime no mapa: +10% de dano; 3: +20%; 4 ou mais: +30%. As sinergias ativas aparecem acima do mapa. |
+| 👀 **Prévia da próxima onda** | Bloons TD 6 | Entre ondas aparece o que vem (🛡️ 🔮 👻 💚 🧬 🐘 tanque, 🦇 voador, ⭐ elite, 👑 chefão), para trocar o time antes. |
+| 👑 **Chefão com fases** | Kingdom Rush | Barra com poder e quanto do caminho ele já andou (pisca acima de 75%). Com 50% de vida fica **Furioso** (+30% velocidade, poderes em dobro) e, nas fases avançadas, troca de resistência. |
+| 🐘🦇⭐ **Inimigos novos** | Bloons TD 6 | Tanque (3x vida, lento), Voador (ataques corpo a corpo não acertam) e Elite (onda 15+, bloqueia os 3 primeiros golpes). |
+| 📊 **Medidor de dano** | Bloons TD 6 | No fim de cada onda mostra quanto cada unidade causou. |
+| 💥 **Derrota com resumo** | — | Ao perder: recompensa parcial, quem mais causou dano e uma dica do que faltou. |
+| ⏸ **Pausa** | — | Botão ⏸ ou tecla `P`. |
+| 🎲 **Rolar x10** | Gacha | 10 rolagens pelo preço de 9, com pelo menos um Raro garantido e resultado em grade. |
+| 🎯 **Segunda piedade** | Gacha | Lendário garantido a cada 500 rolagens sem Lendário. |
+| 🤖 **Filtros do auto** | Anime Adventures | A rolagem automática pode parar ao sair Lendário+, personagem novo ou brilhante. |
+| 🗂️ **Repetidos agrupados** | — | "Narudo x7" no inventário; um toque expande. |
 | ⏩ **Velocidade x1/x2/x3** | Bloons TD 6 | Acelere o jogo nas ondas fáceis. |
 | 🔥 **Fúria e combos** | Clicker / habilidades do jogador | Toques enchem a Fúria e fazem combo; a Fúria atinge a tela inteira. |
 

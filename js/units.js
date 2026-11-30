@@ -478,7 +478,7 @@ window.G = window.G || {};
     const gold = 1 + tr('gold');
     const ultF = 1 + (d.ult.mult || 4) / (d.ult.every || 6) * 0.6;
     const roleF = d.role ? 0.6 : 1;
-    return { dmg, spd, range, crit, critMult, gold, type: d.type, el: G.elementOf(d), antiMagic: !!d.atk.antiMagic, detect: d.rarity >= 2,
+    return { dmg, spd, range, crit, critMult, gold, type: d.type, el: G.elementOf(d), antiMagic: !!d.atk.antiMagic, detect: d.rarity >= 2, melee: ['melee', 'multi', 'barrage'].indexOf(d.atk.k) >= 0,
       dps: dmg * spd * (1 + crit * (critMult - 1)) * atkFactor(d.atk) * ultF * roleF };
   };
   G.unitName = function (u) {

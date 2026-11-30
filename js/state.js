@@ -9,6 +9,8 @@ G.defaultState = function () {
     freeRolls: 1,          // primeira rolagem grátis
     totalRolls: 0,
     pity: 0,
+    pityL: 0,
+    rollHistory: [],
     upg: { click: 0, gold: 0, speed: 0, luck: 0, slots: 0 },
     autoUnlocked: false,
     zone: 0,
@@ -39,7 +41,7 @@ G.defaultState = function () {
     codesUsed: [],
     quests: null,
     stats: { rolls: 0, kills: 0, bosses: 0, clicks: 0, evolves: 0, traits: 0, ults: 0, furies: 0, goldEarned: 0 },
-    settings: { sound: true, skipAnim: false, autoRoll: false, autoSell: [false, false, false, false, false, false], speed: 1, repeat: false },
+    settings: { sound: true, skipAnim: false, autoRoll: false, autoSell: [false, false, false, false, false, false], speed: 1, repeat: false, autoStop: { leg: true, isNew: false, shiny: true } },
     tutorial: 0,
     gps: 0,
     lastSave: Date.now(),

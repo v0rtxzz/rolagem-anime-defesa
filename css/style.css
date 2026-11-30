@@ -367,3 +367,31 @@ details.animes summary { cursor: pointer; color: #ffd0ea; font-weight: 900; }
 .anime-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; }
 .anime-grid > div { background: rgba(0,0,0,0.25); padding: 4px 8px; border-radius: 8px; color: var(--muted); }
 .anime-grid > div.ok { color: var(--green); }
+/* ---------- Etapa 4 ---------- */
+.roll-row { display: flex; gap: 8px; }
+.roll-row #rollBtn { flex: 1; }
+#roll10Btn { width: 104px; border: none; cursor: pointer; border-radius: 18px; color: #3a2200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: linear-gradient(180deg, #ffe48a, #ffb62e); box-shadow: 0 6px 0 #8a5a00, 0 0 18px rgba(255,194,61,0.4); font-weight: 900; }
+#roll10Btn .rb10 { font-family: 'Bangers', Impact, sans-serif; font-size: 30px; line-height: 1; letter-spacing: 2px; }
+#roll10Btn .rb-cost { background: rgba(0,0,0,0.15); color: #3a2200; font-size: 12px; }
+#roll10Btn small { font-size: 9.5px; }
+#roll10Btn.disabled { filter: grayscale(.6) brightness(.8); }
+#roll10Btn:active { transform: translateY(4px); }
+#pityLFill { height: 100%; width: 0; background: linear-gradient(90deg, #9c6a00, var(--r4)); transition: width .3s; }
+.autostop { margin-top: 6px; font-size: 11.5px; color: var(--muted); display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+#synergyBar { min-height: 22px; font-size: 12px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: center; margin-bottom: 6px; color: #ffd0ea; }
+.syn { background: rgba(255,95,168,0.15); border: 1px solid rgba(255,95,168,0.5); padding: 2px 8px; border-radius: 999px; }
+.syn b { color: var(--gold); }
+.multi-stage { width: min(760px, 96vw); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.multi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; }
+.multi-grid .rcard { width: auto; height: auto; margin: 0; position: relative; opacity: 0; animation: cardIn .45s cubic-bezier(.2,1.4,.4,1) forwards; }
+.multi-grid .rcard img { width: 100%; height: auto; aspect-ratio: 1; }
+.multi-grid .rcard.r3, .multi-grid .rcard.r4, .multi-grid .rcard.r5 { box-shadow: 0 0 20px var(--rc); }
+.multi-grid .newtag, .multi-grid .shinytag { position: absolute; top: 4px; left: 4px; font-size: 10px; }
+.multi-grid .shinytag { left: auto; right: 4px; font-style: normal; }
+@keyframes cardIn { from { opacity: 0; transform: rotateY(90deg) scale(.6); } to { opacity: 1; transform: none; } }
+.ucard .ucount { position: absolute; bottom: 30px; left: 4px; background: var(--pink); color: #fff; font-size: 11px; font-weight: 900; border-radius: 999px; padding: 0 6px; }
+.ucard.group { box-shadow: 4px 4px 0 -1px rgba(255,255,255,0.15), 8px 8px 0 -2px rgba(255,255,255,0.08); }
+@media (max-width: 860px) { .multi-grid { grid-template-columns: repeat(5, 1fr); gap: 4px; } .multi-grid .rcard span { font-size: 8.5px; } #roll10Btn { width: 88px; } }
+.rcard.r0 { --rc: var(--r0); } .rcard.r1 { --rc: var(--r1); } .rcard.r2 { --rc: var(--r2); }
+.rcard.r3 { --rc: var(--r3); } .rcard.r4 { --rc: var(--r4); } .rcard.r5 { --rc: var(--r5); }

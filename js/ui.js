@@ -9,6 +9,13 @@ G.UI = {
     this.content = this.$('tabContent');
     document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => this.setTab(b.dataset.tab)));
     this.$('rollBtn').addEventListener('click', () => { G.Sfx.unlock(); G.Roll.roll(false); });
+    this.$('roll10Btn').addEventListener('click', () => { G.Sfx.unlock(); G.Roll.roll10(); });
+    this.$('btnPause').addEventListener('click', () => this.togglePause());
+    this.$('autoStop').addEventListener('click', e => {
+      const b = e.target.closest('[data-stop]'); if (!b) return;
+      const f = G.state.settings.autoStop; f[b.dataset.stop] = !f[b.dataset.stop]; this.renderRollBox();
+    });
+    G.bus.on('synergy', () => this.renderSynergy());
     this.$('btnAuto').addEventListener('click', () => {
       const s = G.state;
       if (!s.autoUnlocked) { G.Game.unlockAuto(); return; }
@@ -36,6 +43,7 @@ G.UI = {
     this.$('modal').addEventListener('click', e => { if (e.target.id === 'modal' && this.modalDismiss) this.closeModal(); });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') { this.selUid = null; this.infoSlot = null; this.closeModal(); this.render(); }
+      if ((e.key === 'p' || e.key === 'P') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) this.togglePause();
       if ((e.key === 'n' || e.key === 'N') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) G.Battle.callEarly();
       if ((e.key === 'f' || e.key === 'F') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) G.Battle.furyAttack();
       if ((e.key === ' ' || e.key === 'r' || e.key === 'R') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
@@ -109,6 +117,8 @@ G.UI = {
     this.$('iBadge').classList.toggle('hidden', !G.Progress.indexReady());
     const rb = this.$('rollBtn');
     rb.classList.toggle('disabled', !G.Roll.canRoll());
+    this.$('roll10Cost').textContent = '💰 ' + G.fmt(G.Game.rollCost() * 9);
+    this.$('roll10Btn').classList.toggle('disabled', s.gold < G.Game.rollCost() * 9);
     this.$('rollCost').textContent = s.freeRolls > 0 ? 'GRÁTIS' + (s.freeRolls > 1 ? ' (' + s.freeRolls + ')' : '') : '💰 ' + G.fmt(G.Game.rollCost());
     const qb = this.$('qBadge'), qr = G.Game.questsReady();
     qb.classList.toggle('hidden', !qr && !this.marked.quests);
@@ -121,12 +131,27 @@ G.UI = {
     const ba = this.$('btnAuto');
     if (!s.autoUnlocked) { ba.innerHTML = '🔒 Auto (💰' + G.fmt(G.AUTO_ROLL_COST) + ')'; ba.classList.remove('on'); }
     else { ba.innerHTML = '🤖 Auto: ' + (s.settings.autoRoll ? 'LIGADO' : 'desligado'); ba.classList.toggle('on', s.settings.autoRoll); }
+    const pl = s.pityL || 0;
+    this.$('pityLFill').style.width = Math.min(100, pl / G.PITY_LEG * 100) + '%';
+    this.$('pityLText').textContent = 'Piedade: ' + pl + '/' + G.PITY_LEG + ' (Lendário garantido)';
+    const asb = this.$('autoStop'); asb.classList.toggle('hidden', !s.autoUnlocked);
+    const f = s.settings.autoStop || {};
+    asb.innerHTML = '🤖 Auto para em: ' + [['leg', 'Lendário+'], ['isNew', 'Novo'], ['shiny', 'Brilhante']].map(([k, t]) => '<button class="chipbtn ' + (f[k] ? 'on' : '') + '" data-stop="' + k + '">' + (f[k] ? '✔ ' : '') + t + '</button>').join('');
     const pm = G.Game.pityMax();
     this.$('pityFill').style.width = Math.min(100, s.pity / pm * 100) + '%';
     this.$('pityText').textContent = 'Piedade: ' + s.pity + '/' + pm + ' (Épico garantido)';
     const ch = G.Roll.chances(g.luck());
     this.$('odds').innerHTML = G.RARITIES.map((r, i) =>
       '<span class="odd" style="--c:' + r.color + '" title="' + r.name + '">' + r.name.slice(0, 3) + ' ' + (ch[i] >= 1 ? ch[i].toFixed(1) : ch[i] >= 0.1 ? ch[i].toFixed(2) : ch[i].toFixed(3)) + '%</span>').join('');
+  },
+  togglePause() {
+    G.paused = !G.paused;
+    this.$('btnPause').textContent = G.paused ? '▶' : '⏸';
+    this.$('btnPause').classList.toggle('on', G.paused);
+  },
+  renderSynergy() {
+    const list = G.Battle.synergies || [];
+    this.$('synergyBar').innerHTML = list.length ? '🔗 ' + list.map(x => '<span class="syn">' + G.esc(x.anime) + ' x' + x.n + ' <b>+' + Math.round(x.bonus * 100) + '%</b></span>').join('') : '';
   },
   renderBanner() {
     const f = G.Roll.featured();
@@ -156,7 +181,8 @@ G.UI = {
 
   /* ---------- Unidades ---------- */
   sortedUnits() {
-    return G.state.units.filter(u => u.uid !== G.Roll.pendingUid).sort((a, b) => {
+    const pend = G.Roll.pendingUids || [];
+    return G.state.units.filter(u => u.uid !== G.Roll.pendingUid && pend.indexOf(u.uid) < 0).sort((a, b) => {
       const ra = G.UNITS[a.defId].rarity, rb = G.UNITS[b.defId].rarity;
       return rb - ra || b.evo - a.evo || a.defId - b.defId || a.uid - b.uid;
     });
@@ -225,7 +251,18 @@ G.UI = {
       '<span class="count">' + s.units.length + '/' + G.INV_MAX + '</span></div>';
     h += '<div class="bulk"><button class="btn xs" data-act="autoplace">⚡ Auto-posicionar</button><button class="btn xs" data-act="evolveall">🌟 Evoluir tudo</button>' +
       '<button class="btn xs danger" data-act="sellr" data-r="0">Vender Comuns</button><button class="btn xs danger" data-act="sellr" data-r="1">Vender Incomuns</button></div>';
-    h += '<div class="inv-grid">' + (list.length ? list.map(u => this.unitCard(u)).join('') : '<div class="empty">Nenhuma unidade aqui.</div>') + '</div>';
+    // 5.11 agrupa repetidos "simples" (sem trava, traço, brilho e fora do mapa)
+    this.expanded = this.expanded || {};
+    const groups = {}, cards = [];
+    for (const u of list) {
+      const key = u.defId + '-' + u.evo;
+      const plain = !u.locked && !u.trait && !u.shiny && !G.Game.isPlaced(u.uid);
+      if (plain && !this.expanded[key]) { if (groups[key]) { groups[key].n++; continue; } groups[key] = { u, n: 1, key }; cards.push(groups[key]); }
+      else cards.push({ u, n: 1 });
+    }
+    const anyExp = Object.keys(this.expanded).length > 0;
+    if (anyExp) h += '<div class="bulk"><button class="btn xs" data-act="collapse">↩ Agrupar repetidos de novo</button></div>';
+    h += '<div class="inv-grid">' + (cards.length ? cards.map(c => c.n > 1 ? this.unitCard(c.u).replace('class="ucard', 'data-group="' + c.key + '" class="ucard group').replace(/<\/div>$/, '<div class="ucount">x' + c.n + '</div></div>') : this.unitCard(c.u)).join('') : '<div class="empty">Nenhuma unidade aqui.</div>') + '</div>';
     this.content.innerHTML = h;
   },
 
@@ -234,6 +271,7 @@ G.UI = {
     const card = e.target.closest('.ucard');
     if (card && this.tab === 'inv') {
       const uid = +card.dataset.uid;
+      if (card.dataset.group) { this.expanded[card.dataset.group] = true; this.detailUid = uid; G.Sfx.tick(); this.render(); return; }
       if (this.selUid === uid) { this.selUid = null; }
       else {
         this.selUid = uid; G.bus.emit('select');
@@ -247,6 +285,7 @@ G.UI = {
     const act = a.dataset.act, g = G.Game, uid = this.detailUid;
     switch (act) {
       case 'filter': this.filter = +a.dataset.r; this.render(); break;
+      case 'collapse': this.expanded = {}; this.render(); break;
       case 'place': this.selUid = uid; G.bus.emit('select'); this.toast('Toque num espaço do mapa para posicionar.', '#7df9ff'); this.render(); break;
       case 'unplace': g.unplace(uid); break;
       case 'lock': { const u = g.unitByUid(uid); if (u) { u.locked = !u.locked; this.render(); } break; }

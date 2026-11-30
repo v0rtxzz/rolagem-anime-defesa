@@ -85,26 +85,10 @@ G.Roll = {
       return false;
     }
     if (free) s.freeRolls--; else G.Game.spend(cost);
-
-    let r = this.pickRarity();
-    if (s.totalRolls === 0 && r < 1) r = 1; // primeira rolagem: pelo menos Incomum
-    s.pity++;
-    let pityHit = false;
-    if (r < 3 && s.pity >= G.Game.pityMax()) { r = 3; pityHit = true; }
-    if (r >= 3) s.pity = 0;
-    s.totalRolls++; s.stats.rolls++;
-
-    const def = this.pickDef(r, true);
-    const shiny = Math.random() < this.SHINY_CHANCE;
-    const isNew = !s.discovered[def.id];
-    s.discovered[def.id] = true;
-    G.Progress.onRoll(def, isNew);
-    let unit = null, sold = 0;
-    if (!isNew && !shiny && s.settings.autoSell[r] && G.Progress.unlocked('autoSell')) {
-      sold = G.Game.sellValue({ defId: def.id, evo: 0 });
-      G.Game.addGold(sold, true);
-      s.essence += G.Progress.sellEssence({ defId: def.id, evo: 0 });
-    } else unit = G.Game.addUnit(def.id, shiny);
+    const res = this.core(0);
+    const { r, def, shiny, isNew, pityHit } = res;
+    let unit = res.unit, sold = res.sold;
+    if (auto) this.checkAutoStop(res);
     // a unidade só aparece no inventário depois que o resultado é revelado (evita spoiler atrás da roleta)
     this.pendingUid = unit ? unit.uid : null;
     G.bus.emit('roll');
@@ -119,13 +103,84 @@ G.Roll = {
       else {
         this.pendingUid = null; G.bus.emit('inv');
         G.UI.rollToast(def, isNew, sold);
-        if (r >= 4 || pityHit) await this.showResult(def, isNew, sold, pityHit, auto, true);
+        if (r >= 4 || (pityHit && !auto)) await this.showResult(def, isNew, sold, pityHit, auto, true);
         else if (r >= 3) this.effects(r, innerWidth / 2, innerHeight / 2);
         else G.Sfx.reveal(r);
       }
     } finally { this.busy = false; this.pendingUid = null; G.bus.emit('inv'); }
     G.bus.emit('rollDone');
     return true;
+  },
+
+  /* Sorteio de uma unidade (sem animação). minR força raridade mínima (rolar x10). */
+  core(minR) {
+    const s = G.state;
+    let r = this.pickRarity();
+    if (s.totalRolls === 0 && r < 1) r = 1; // primeira rolagem: pelo menos Incomum
+    if (minR && r < minR) r = minR;
+    s.pity++; s.pityL = (s.pityL || 0) + 1;
+    let pityHit = false;
+    if (r < 4 && s.pityL >= G.PITY_LEG) { r = 4; pityHit = 'L'; }
+    if (r < 3 && s.pity >= G.Game.pityMax()) { r = 3; pityHit = true; }
+    if (r >= 3) s.pity = 0;
+    if (r >= 4) s.pityL = 0;
+    s.totalRolls++; s.stats.rolls++;
+    const def = this.pickDef(r, true);
+    const shiny = Math.random() < this.SHINY_CHANCE;
+    const isNew = !s.discovered[def.id];
+    s.discovered[def.id] = true;
+    G.Progress.onRoll(def, isNew);
+    let unit = null, sold = 0;
+    if (!isNew && !shiny && s.settings.autoSell[r] && G.Progress.unlocked('autoSell')) {
+      sold = G.Game.sellValue({ defId: def.id, evo: 0 });
+      G.Game.addGold(sold, true);
+      s.essence += G.Progress.sellEssence({ defId: def.id, evo: 0 });
+    } else unit = G.Game.addUnit(def.id, shiny);
+    s.rollHistory = s.rollHistory || [];
+    s.rollHistory.unshift({ id: def.id, r, t: Date.now(), shiny: shiny ? 1 : 0, isNew: isNew ? 1 : 0 });
+    if (s.rollHistory.length > 50) s.rollHistory.length = 50;
+    return { r, def, shiny, isNew, pityHit, unit, sold };
+  },
+  /* Filtros da rolagem automática */
+  checkAutoStop(res) {
+    const s = G.state, f = s.settings.autoStop || {};
+    let why = null;
+    if (f.leg && res.r >= 4) why = 'saiu um ' + G.RARITIES[res.r].name;
+    else if (f.isNew && res.isNew) why = 'personagem novo';
+    else if (f.shiny && res.shiny) why = 'brilhante';
+    if (why && s.settings.autoRoll) { s.settings.autoRoll = false; G.UI.toast('🤖 Rolagem automática parou: ' + why + '!', '#ffd23d', 4000); G.bus.emit('settings'); }
+  },
+  /* 5.1 Rolar x10: preço de 9, pelo menos um Raro garantido */
+  async roll10() {
+    if (this.busy) return;
+    const s = G.state, cost = G.Game.rollCost() * 9;
+    if (s.units.length > G.INV_MAX - 10) { G.UI.toast('🎒 Precisa de 10 espaços livres no inventário.', '#ff4d6d'); G.Sfx.error(); return; }
+    if (s.gold < cost) { G.UI.toast('💰 Rolar x10 custa ' + G.fmt(cost) + '.', '#ff4d6d'); G.Sfx.error(); return; }
+    G.Game.spend(cost);
+    this.busy = true;
+    const results = [];
+    for (let i = 0; i < 10; i++) results.push(this.core(i === 9 && !results.some(x => x.r >= 2) ? 2 : 0));
+    const pend = results.filter(x => x.unit).map(x => x.unit.uid);
+    this.pendingUids = pend;
+    G.bus.emit('roll');
+    try { await this.showMulti(results); }
+    finally { this.busy = false; this.pendingUids = null; G.bus.emit('inv'); }
+    G.bus.emit('rollDone');
+  },
+  showMulti(results) {
+    return new Promise(resolve => {
+      const ov = document.getElementById('rollOverlay');
+      const best = Math.max(...results.map(x => x.r));
+      ov.innerHTML = '<div class="multi-stage"><div class="roll-title">ROLAR x10</div><div class="multi-grid">' +
+        results.map((x, i) => '<div class="rcard r' + x.r + ' flip" style="animation-delay:' + (i * 0.12) + 's">' +
+          (x.isNew ? '<i class="newtag">NOVO</i>' : '') + (x.shiny ? '<i class="shinytag">✨</i>' : '') +
+          '<img src="' + G.getUnitImg(x.def.id, 0) + '" alt=""><span>' + G.esc(x.def.name) + '</span></div>').join('') +
+        '</div><button class="btn big rr-ok">Continuar</button></div>';
+      ov.classList.remove('hidden');
+      results.forEach((x, i) => setTimeout(() => G.Sfx.tick(), i * 120));
+      setTimeout(() => this.effects(best, innerWidth / 2, innerHeight / 2), 1300);
+      ov.querySelector('.rr-ok').onclick = () => { ov.classList.add('hidden'); ov.innerHTML = ''; resolve(); };
+    });
   },
 
   effects(r, x, y) {
