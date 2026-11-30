@@ -334,3 +334,14 @@ body.shake #game, body.shake .roll-result { animation: shake .45s; }
   .rcard img { width: 86px; height: 86px; }
   .inv-grid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
 }
+
+/* ---------- Fúria ---------- */
+.mini.fury { position: relative; overflow: hidden; min-width: 132px; border-color: rgba(255, 95, 168, 0.6); }
+.mini.fury .fury-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #7a1446, #ff5fa8); transition: width .2s; }
+.mini.fury .fury-txt { position: relative; }
+.mini.fury.ready { animation: glow 0.8s infinite, pulse 0.8s infinite; border-color: #ffe65a; }
+.dskill { font-size: 12px; color: #ffe9a8; margin-top: 4px; line-height: 1.35; }
+.dskill b { color: #fff; }
+.danime { font-size: 11px; color: var(--muted); }
+.rr-anime { font-size: 12px; color: var(--muted); }
+.rr-skill { font-size: 12.5px; color: #ffe9a8; margin: -6px 0 12px; }

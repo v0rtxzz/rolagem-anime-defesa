@@ -182,8 +182,10 @@ G.Roll = {
         (pityHit ? '<div class="rr-pity">✨ Piedade ativada!</div>' : '') +
         '<img class="rr-img" src="' + G.getUnitImg(def.id, 0) + '" alt="">' +
         '<div class="rr-name">' + G.esc(def.name) + '</div>' +
+        '<div class="rr-anime">Inspirado em ' + G.esc(def.anime) + '</div>' +
         '<div class="rr-stats">' + G.ATTACK_TYPES[def.type].icon + ' ' + G.ATTACK_TYPES[def.type].name +
         ' · ⚔ ' + G.fmt(st.dmg) + ' · ⚡ ' + def.spd.toFixed(1) + '/s · 🎯 ' + Math.round(st.range) + '</div>' +
+        '<div class="rr-skill">' + G.UI.skillText(def) + '</div>' +
         (sold ? '<div class="rr-sold">Vendida automaticamente por 💰' + G.fmt(sold) + '</div>' : '') +
         '<button class="btn big rr-ok">Continuar</button>';
       if (fresh) ov.innerHTML = '';

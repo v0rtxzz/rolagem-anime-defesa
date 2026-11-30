@@ -2,7 +2,7 @@
 window.G = window.G || {};
 
 G.Save = {
-  KEY: 'rolagemAnimeDefesa_save_v1',
+  KEY: 'rolagemAnimeDefesa_save_v2',
   OFFLINE_CAP: 8 * 3600,      // limite de 8 horas
   OFFLINE_RATE: 0.25,         // 25% do ouro/segundo recente
 

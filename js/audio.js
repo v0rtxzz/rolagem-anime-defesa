@@ -75,6 +75,12 @@ G.Sfx = (function () {
       tone(98, 0.9, 'square', 0.06, 0.4, 49);
     },
     win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.18, 'square', 0.07, i * 0.08)); },
+    punch() { if (throttle('punch', 45)) return; noise(0.06, 0.09, 0, 700); tone(160, 0.06, 'square', 0.05, 0, 80); },
+    slash() { if (throttle('slash', 60)) return; noise(0.12, 0.07, 0, 5000); tone(2400, 0.08, 'sawtooth', 0.02, 0, 900); },
+    shoot() { if (throttle('shoot', 50)) return; tone(900, 0.06, 'triangle', 0.05, 0, 400); },
+    beam() { if (throttle('beam', 90)) return; tone(220, 0.45, 'sawtooth', 0.06, 0, 880); noise(0.4, 0.05, 0, 2500); },
+    ult() { tone(300, 0.25, 'sawtooth', 0.08, 0, 1200); noise(0.3, 0.08, 0, 6000); [784, 988, 1319].forEach((f, i) => tone(f, 0.25, 'square', 0.06, 0.25 + i * 0.06)); },
+    timestop() { tone(1200, 0.8, 'sine', 0.1, 0, 120); tone(600, 0.8, 'sine', 0.06, 0.1, 80); },
     evolve() { [392, 523, 659, 784, 1047, 1568].forEach((f, i) => tone(f, 0.2, 'triangle', 0.13, i * 0.07)); },
     reveal(r) {
       const seqs = [

@@ -197,7 +197,7 @@ G.Game = {
     if (!this.canPrestige()) return;
     s.prestige++;
     s.gold = 50; s.zone = 0; s.maxZone = 0;
-    s.zoneWave = [1, 1, 1, 1, 1]; s.zoneCleared = [false, false, false, false, false];
+    s.zoneWave = G.ZONES.map(() => 1); s.zoneCleared = G.ZONES.map(() => false);
     G.Battle.setZone(0);
     G.Sfx.evolve();
     G.FX.burst(innerWidth / 2, innerHeight / 2, 'rainbow', 150, 14);
@@ -277,7 +277,7 @@ G.Tutorial = {
   finish() {
     G.state.tutorial = 99;
     this.el.classList.add('hidden');
-    G.UI.toast('Dica: role mais unidades, compre Melhorias e derrote o chefão da onda 10!', '#7df9ff', 5000);
+    G.UI.toast('Dica: cada unidade solta um ESPECIAL quando a barrinha enche. Encha a 🔥 Fúria tocando nos inimigos!', '#7df9ff', 5000);
   },
   update() {
     const s = G.state;
@@ -328,7 +328,7 @@ G.Tutorial = {
       autoAcc += dt;
       if (autoAcc >= G.Game.autoInterval()) { autoAcc = 0; if (G.Roll.canRoll()) G.Roll.roll(true); }
     }
-    G.UI.frame();
+    G.UI.frame(now);
     G.Tutorial.update();
     requestAnimationFrame(frame);
   }

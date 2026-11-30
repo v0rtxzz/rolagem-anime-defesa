@@ -18,9 +18,11 @@ G.UI = {
     this.$('btnSpeed').addEventListener('click', () => { const s = G.state.settings; s.speed = s.speed === 2 ? 1 : 2; this.renderMapCtrls(); });
     this.$('btnRepeat').addEventListener('click', () => { const s = G.state.settings; s.repeat = !s.repeat; this.renderMapCtrls(); });
     this.$('btnAutoPlace').addEventListener('click', () => G.Game.autoPlace());
+    this.$('btnFury').addEventListener('click', () => { G.Sfx.unlock(); G.Battle.furyAttack(); });
     this.$('modal').addEventListener('click', e => { if (e.target.id === 'modal' && this.modalDismiss) this.closeModal(); });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') { this.selUid = null; this.infoSlot = null; this.closeModal(); this.render(); }
+      if ((e.key === 'f' || e.key === 'F') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) G.Battle.furyAttack();
       if ((e.key === ' ' || e.key === 'r' || e.key === 'R') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
         e.preventDefault(); if (document.getElementById('rollOverlay').classList.contains('hidden')) G.Roll.roll(false);
       }
@@ -42,6 +44,13 @@ G.UI = {
   /* ---------- Atualização contínua ---------- */
   frame() {
     const now = performance.now();
+    const fu = Math.floor(G.Battle.fury), fb = this.$('btnFury');
+    if (fb._v !== fu) {
+      fb._v = fu;
+      fb.querySelector('.fury-fill').style.width = fu + '%';
+      fb.querySelector('.fury-txt').textContent = fu >= 100 ? '🔥 FÚRIA PRONTA! (F)' : '🔥 Fúria ' + fu + '%';
+      fb.classList.toggle('ready', fu >= 100);
+    }
     if (now - this.lastTop > 200) {
       this.lastTop = now; this.updateTop();
       if (this.tab === 'upg' || this.tab === 'zones') this.refreshAfford();
@@ -131,6 +140,8 @@ G.UI = {
       '<div class="dname">' + G.esc(G.unitName(u)) + ' ' + (u.evo ? '<span class="gold">' + '★'.repeat(u.evo) + '</span>' : '') + '</div>' +
       '<div class="drar" style="color:' + rar.color + '">' + rar.name + ' · ' + G.ATTACK_TYPES[d.type].icon + ' ' + G.ATTACK_TYPES[d.type].name + '</div>' +
       '<div class="dstats"><span>⚔ ' + G.fmt(st.dmg) + '</span><span>⚡ ' + st.spd.toFixed(2) + '/s</span><span>🎯 ' + Math.round(st.range) + '</span><span>📈 DPS ' + G.fmt(st.dps) + '</span></div>' +
+      '<div class="danime">Inspirado em: ' + G.esc(d.anime) + '</div>' +
+      '<div class="dskill">' + G.UI.skillText(d) + '</div>' +
       '<div class="dtrait">' + (t ? 'Traço: <b style="color:' + G.RARITIES[t.rarity].color + '">' + t.name + '</b> — ' + t.desc : 'Sem traço') + '</div>' +
       '</div></div>' +
       '<div class="dbtns">' +
@@ -140,6 +151,9 @@ G.UI = {
       (u.evo < 2 ? '<button class="btn sm ' + (mats >= 2 ? 'glow' : '') + '" data-act="evolve" ' + (mats >= 2 ? '' : 'disabled') + '>🌟 Evoluir (' + Math.min(3, mats + 1) + '/3)</button>' : '<button class="btn sm" disabled>🌟 Evolução máxima</button>') +
       '<button class="btn sm" data-act="trait" ' + (G.state.shards < 1 ? 'disabled' : '') + '>🎲 Traço (💎1)</button>' +
       '</div>';
+  },
+  skillText(d) {
+    return '🗡️ <b>' + G.esc(d.atk.name) + '</b> · ✨ <b>' + G.esc(d.ult.name) + '</b> <small>(a cada ' + d.ult.every + ' ataques)</small>';
   },
   renderInv() {
     const s = G.state;
@@ -308,14 +322,14 @@ G.UI = {
       else btn = '<button class="btn sm" disabled>🔒</button>';
       const req = st === 'locked' ? '<div class="rc-desc">Conclua a onda ' + G.WAVES_PER_ZONE + ' de "' + G.ZONES[i - 1].name + '" e pague 💰' + G.fmt(z.unlock) + '.</div>' : '';
       return '<div class="row-card zone z' + i + (cur ? ' cur' : '') + (st === 'locked' ? ' locked' : '') + '"><div class="rc-icon">' + z.icon + '</div><div class="rc-body">' +
-        '<div class="rc-name">' + z.name + (s.zoneCleared[i] ? ' <span class="ok">✔ concluída</span>' : '') + '</div>' +
+        '<div class="rc-name">' + z.name + ' <small class="danime">(' + z.anime + ')</small>' + (s.zoneCleared[i] ? ' <span class="ok">✔ concluída</span>' : '') + '</div>' +
         '<div class="rc-desc">Inimigos: ' + z.enemy.name + ', ' + z.fast.name + ' · Chefão: <b>' + z.boss.name + '</b> (' + (G.SKILL_NAMES[z.skill] || 'Todos os poderes!') + ')</div>' +
         '<div class="rc-eff">Melhor onda: ' + s.zoneBest[i] + ' · Ouro x' + G.fmt(Math.pow(10, i)) + '</div>' + req + '</div>' + btn + '</div>';
     }).join('');
     const can = g.canPrestige();
     h += '<div class="sec-title">✨ Prestígio (nível ' + s.prestige + ')</div>' +
       '<div class="row-card prest"><div class="rc-body"><div class="rc-desc">Reseta ouro e zonas em troca de multiplicadores permanentes: <b>+50% ouro, +25% sorte e +20% dano</b> por nível. ' +
-      'Requer ter desbloqueado a 3ª zona (Floresta Assombrada).</div>' +
+      'Requer ter desbloqueado a 3ª fase (Torneio no Planeta Verde).</div>' +
       '<div class="rc-eff">Atual: ouro x' + (1 + 0.5 * s.prestige).toFixed(1) + ' · sorte x' + (1 + 0.25 * s.prestige).toFixed(2) + ' · dano x' + (1 + 0.2 * s.prestige).toFixed(1) +
       ' → próximo: ouro x' + (1 + 0.5 * (s.prestige + 1)).toFixed(1) + ' · sorte x' + (1 + 0.25 * (s.prestige + 1)).toFixed(2) + ' · dano x' + (1 + 0.2 * (s.prestige + 1)).toFixed(1) + '</div></div>' +
       '<button class="btn sm ' + (can ? 'glow' : '') + '" data-act="prestige" ' + (can ? '' : 'disabled') + '>✨ Prestígio</button></div>';
@@ -336,7 +350,7 @@ G.UI = {
         const owned = s.units.filter(x => x.defId === u.id).length;
         h += '<div class="ucard r' + r.id + (got ? '' : ' unknown') + '" title="' + (got ? G.esc(u.name) : '???') + '">' +
           '<img src="' + G.getUnitImg(u.id, 0, !got) + '" alt="" draggable="false"><div class="uname">' + (got ? G.esc(u.name) : '???') + '</div>' +
-          (got ? '<div class="umeta">' + G.ATTACK_TYPES[u.type].icon + ' ⚔' + u.dmg + ' · x' + owned + '</div>' : '') + '</div>';
+          (got ? '<div class="umeta">' + G.esc(u.anime) + ' · x' + owned + '</div>' : '') + '</div>';
       });
       h += '</div>';
     });
