@@ -50,7 +50,21 @@ G.Roll = {
     for (let i = ch.length - 1; i >= 0; i--) { if (r < ch[i]) return i; r -= ch[i]; }
     return 0;
   },
-  pickDef(r) { return G.pick(G.UNITS.filter(u => u.rarity === r)); },
+  pickDef(r, real) {
+    if (real && r >= 3) { const f = this.featured().filter(u => u.rarity === r); if (f.length && Math.random() < 0.5) return G.pick(f); }
+    return G.pick(G.UNITS.filter(u => u.rarity === r));
+  },
+  /* Banner em destaque: muda a cada hora; os destacados têm 50% das chances da sua raridade */
+  featured() {
+    const h = Math.floor(Date.now() / 3600000);
+    if (this._fh === h) return this._f;
+    let sd = h * 7919 % 233280;
+    const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    const pickR = r => { const l = G.UNITS.filter(u => u.rarity === r); return l[Math.floor(rnd() * l.length)]; };
+    this._fh = h; this._f = [pickR(5), pickR(4), pickR(3)];
+    return this._f;
+  },
+  SHINY_CHANCE: 0.02,
 
   canRoll() {
     const s = G.state;
@@ -80,19 +94,22 @@ G.Roll = {
     if (r >= 3) s.pity = 0;
     s.totalRolls++; s.stats.rolls++;
 
-    const def = this.pickDef(r);
+    const def = this.pickDef(r, true);
+    const shiny = Math.random() < this.SHINY_CHANCE;
     const isNew = !s.discovered[def.id];
     s.discovered[def.id] = true;
     let unit = null, sold = 0;
-    if (!isNew && s.settings.autoSell[r]) {
+    if (!isNew && !shiny && s.settings.autoSell[r]) {
       sold = G.Game.sellValue({ defId: def.id, evo: 0 });
       G.Game.addGold(sold, true);
-    } else unit = G.Game.addUnit(def.id);
+    } else unit = G.Game.addUnit(def.id, shiny);
     G.bus.emit('inv'); G.bus.emit('roll');
 
     this.busy = true;
     try {
       const skip = s.settings.skipAnim || auto;
+      this.lastShiny = shiny;
+      if (shiny) setTimeout(() => G.UI.toast('✨ <b>BRILHANTE!</b> ' + G.esc(def.name) + ' brilhante (+15% de dano).', '#fff6a0', 4000), skip ? 0 : G.Game.rollTime() * 1000 + 600);
       if (!skip) await this.animate(def, isNew, sold, pityHit);
       else {
         G.UI.rollToast(def, isNew, sold);

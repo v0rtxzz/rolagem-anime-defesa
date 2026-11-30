@@ -276,11 +276,11 @@ textarea.input { margin-top: 8px; font-size: 11px; font-family: ui-monospace, mo
 #toasts { position: fixed; left: 50%; top: 58px; transform: translateX(-50%); z-index: 70; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(520px, 94vw); }
 .toast {
   --c: var(--cyan); background: rgba(20, 10, 38, 0.95); border: 2px solid var(--c); border-radius: 14px; padding: 8px 14px; font-size: 14px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 14px color-mix(in srgb, var(--c) 40%, transparent); display: flex; align-items: center; gap: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 14px color-mix(in srgb, var(--c) 40%, transparent); display: block; text-align: center;
   animation: toastIn .25s cubic-bezier(.2, 1.4, .4, 1); transition: opacity .4s, transform .4s;
 }
 .toast.out { opacity: 0; transform: translateY(-10px); }
-.t-img { width: 38px; height: 38px; }
+.t-img { width: 38px; height: 38px; vertical-align: middle; margin-right: 6px; }
 .newtag { background: var(--red); color: #fff; font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 6px; }
 
 #flash { position: fixed; inset: 0; z-index: 55; pointer-events: none; opacity: 0; }
@@ -345,3 +345,14 @@ body.shake #game, body.shake .roll-result { animation: shake .45s; }
 .danime { font-size: 11px; color: var(--muted); }
 .rr-anime { font-size: 12px; color: var(--muted); }
 .rr-skill { font-size: 12.5px; color: #ffe9a8; margin: -6px 0 12px; }
+.banner { margin-top: 8px; font-size: 11.5px; background: linear-gradient(90deg, rgba(255,95,168,0.2), rgba(255,194,61,0.15)); border: 1px solid rgba(255,194,61,0.4); border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.banner img { width: 30px; height: 30px; border-radius: 8px; background: rgba(0,0,0,0.3); }
+.banner b { color: #ffd23d; }
+.ucard .ushiny { position: absolute; bottom: 30px; left: 4px; font-size: 12px; animation: pulse 1s infinite; }
+.ucard .urole { position: absolute; top: 2px; right: 20px; font-size: 11px; }
+.ucard.shiny { box-shadow: 0 0 12px rgba(255,246,160,0.7); }
+.slotbox { margin-top: 10px; padding: 10px; border-radius: 12px; background: rgba(0,0,0,0.25); }
+.slotbox .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.mod-legend { display: grid; grid-template-columns: 1fr; gap: 4px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.mod-legend b { color: #fff; }
+.mini.dim { opacity: .5; }

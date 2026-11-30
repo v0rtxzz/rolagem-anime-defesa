@@ -29,6 +29,7 @@
       <div class="map-ctrls">
         <button id="btnSpeed" class="mini">⏩ x1</button>
         <button id="btnRepeat" class="mini">🔁 Repetir onda: Não</button>
+        <button id="btnCall" class="mini">⏭ Chamar onda</button>
         <button id="btnAutoPlace" class="mini">⚡ Auto-posicionar</button>
         <button id="btnFury" class="mini fury"><span class="fury-fill"></span><span class="fury-txt">🔥 Fúria 0%</span></button>
       </div>
@@ -41,6 +42,7 @@
           <button id="btnAuto" class="mini">🤖 Auto</button>
           <label class="chk"><input type="checkbox" id="chkSkip"> Pular animação</label>
         </div>
+        <div class="banner" id="bannerBox"></div>
         <div class="pity"><div class="pity-bar"><div id="pityFill"></div></div><span id="pityText">Piedade 0/100</span></div>
         <div class="odds" id="odds"></div>
       </div>
@@ -65,6 +67,7 @@
   <img id="dragGhost" class="hidden" alt="">
 
   <script src="js/data.js"></script>
+  <script src="js/roster.js"></script>
   <script src="js/state.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/units.js"></script>

@@ -36,6 +36,8 @@ G.Save = {
     while (s.placed.length < 10) s.placed.push(null);
     const seen = new Set();
     s.placed = s.placed.map(uid => (uid != null && uids.has(uid) && !seen.has(uid) && seen.add(uid)) ? uid : null);
+    s.slotLvl = (s.slotLvl || []).slice(0, 10).map(v => Math.max(0, Math.min(G.MAX_SLOT_LVL || 5, v | 0))); while (s.slotLvl.length < 10) s.slotLvl.push(0);
+    s.slotTarget = (s.slotTarget || []).slice(0, 10); while (s.slotTarget.length < 10) s.slotTarget.push('first');
     s.zone = Math.max(0, Math.min(G.ZONES.length - 1, s.zone | 0));
     s.maxZone = Math.max(s.zone, Math.min(G.ZONES.length - 1, s.maxZone | 0));
     s.zoneWave = s.zoneWave.map(w => Math.max(1, w | 0));

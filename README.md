@@ -14,7 +14,7 @@ Feito só com **HTML + CSS + JavaScript puro**: não precisa de build, servidor 
 - Online: use o link acima.
 - No computador: baixe a pasta e dê dois cliques em **`index.html`**.
 
-**Atalhos:** `Espaço` ou `R` = rolar · `F` = Fúria · `Esc` = cancelar seleção.
+**Atalhos:** `Espaço` ou `R` = rolar · `F` = Fúria · `N` = chamar onda · `Esc` = cancelar seleção.
 
 ---
 
@@ -30,6 +30,22 @@ Feito só com **HTML + CSS + JavaScript puro**: não precisa de build, servidor 
 8. Se 20 inimigos passarem, a defesa é rompida e você recua algumas ondas.
 
 ---
+
+## 🏰 Mecânicas inspiradas nos tower defense de sucesso
+
+| Mecânica | Inspiração | Como funciona aqui |
+|---|---|---|
+| ⬆ **Melhorar unidade em campo** | Bloons TD 6, All Star Tower Defense | Toque no personagem no mapa e pague ouro para subir até o nível 5 (+30% dano por nível). Os níveis zeram ao trocar de fase. |
+| 🎯 **Prioridade de mira** | Bloons TD 6 | Escolha mirar no Primeiro, Último, Mais forte ou Mais perto. |
+| 👊✨ **Dano físico × energia** | Kingdom Rush | 🛡️ Blindados resistem a físico e 🔮 Barreiras resistem a energia: monte um time misto. |
+| 👻 **Inimigos especiais** | Bloons TD 6 (camuflados, que se dividem) | Furtivos (só Raros+ enxergam), Curandeiros e Divisores aparecem conforme as ondas avançam. |
+| 💚 **Suportes** | All Star Tower Defense | Aumentam dano, velocidade e alcance dos aliados por perto, revelam furtivos e restauram vidas. |
+| 💰 **Unidades de ouro** | Anime Adventures | Personagens como Nammi e Bulmah rendem ouro a cada onda concluída. |
+| ⏭ **Chamar a onda cedo** | Kingdom Rush | Chame a próxima onda antes da hora para ganhar 60% a mais de bônus (tecla `N`). |
+| 🌟 **Banner em destaque** | Jogos de gacha de anime | A cada hora, 3 personagens (Épico, Lendário e Mítico) ficam com chance aumentada. |
+| ✨ **Brilhantes** | Anime Adventures | 2% das rolagens saem brilhantes: +15% de dano e brilho especial. |
+| ⏩ **Velocidade x1/x2/x3** | Bloons TD 6 | Acelere o jogo nas ondas fáceis. |
+| 🔥 **Fúria e combos** | Clicker / habilidades do jogador | Toques enchem a Fúria e fazem combo; a Fúria atinge a tela inteira. |
 
 ## 🗺️ Fases (cada uma baseada num anime)
 
@@ -61,34 +77,124 @@ Cada fase tem 20 ondas (chefões nas ondas 10 e 20) e depois continua em **modo 
 - **Piedade:** a 100ª rolagem seguida sem Épico garante um **Épico**.
 - **Impulso de Sorte x2:** vem do primeiro chefão (5 min), tem 30% de chance nos chefões seguintes e sai de missões e códigos.
 
-## 🧑‍🎤 Personagens (24) e seus golpes
+## 🧑‍🎤 Personagens (112) e seus golpes
 
-| Raridade | Personagem | Inspirado em | Ataque | Especial |
-|---|---|---|---|---|
-| Comum | Narudo | Naruto | Soco Ninja | Multiclones das Sombras (clones ajudam a atacar) |
-| Comum | Sakurinha | Naruto | Soco Rachador (área) | Soco Sísmico (racha o chão em área grande) |
-| Comum | Usoppu | One Piece | Estilingue | Chuva de Estrelas de Fogo (vários tiros que queimam) |
-| Comum | Kurilim | Dragon Ball | Disco Destruidor (atravessa inimigos) | Disco Destruidor Duplo |
-| Incomum | Zoroh | One Piece | Estilo Três Espadas (3 alvos) | Santoryu: Onigiri (onda cortante) |
-| Incomum | Sanjo | One Piece | Chute Flamejante (queima) | Perna do Diabo (explosão de fogo) |
-| Incomum | Tanjirou | Demon Slayer | Respiração da Água (área) | Dança do Deus do Fogo |
-| Incomum | Zenitsuu | Demon Slayer | Respiração do Trovão (investida em linha) | Trovão: Golpe Divino |
-| Raro | Sasuky | Naruto | Lâmina Relâmpago (raio em cadeia) | Kirin: Trovão do Céu (raios no mapa todo) |
-| Raro | Bakugon | My Hero Academia | Explosão | Impacto Obus (explosão gigante) |
-| Raro | Kilua | Hunter x Hunter | Garras de Assassino (2 alvos) | Velocidade Divina (relâmpagos) |
-| Raro | Mikaza | Attack on Titan | Lâminas Duplas (bônus contra chefões) | Corte Giratório na Nuca |
-| Épico | Itachy | Naruto | Bola de Fogo (explode e queima) | Chamas Negras Eternas (queima todos ao redor) |
-| Épico | Edo Alquimista | Fullmetal Alchemist | Transmutação (lanças brotam do chão) | Muralha de Lanças |
-| Épico | Todorokki | My Hero Academia | Gelo e Fogo (alterna: desacelera / queima) | Geleira Colossal (congela todos) |
-| Épico | Gon Pedra | Hunter x Hunter | Soco Carregado | Jajanken: PEDRA! (golpe enorme no mais forte) |
-| Lendário | Luffo | One Piece | Metralhadora de Borracha (4 socos) | Punho do Gigante |
-| Lendário | Ichigu | Bleach | Corte de Lua (onda) | Getsuga Tenshou (onda gigante) |
-| Lendário | Jotaru | JoJo | Rajada ORA ORA (5 socos) | O tempo parou! (congela todos os inimigos) |
-| Lendário | Levii | Attack on Titan | Golpe Relâmpago (3 alvos, bônus contra chefões) | Rodopio Ackerman (tornado que percorre o caminho) |
-| Mítico | Gokku | Dragon Ball | Onda Kamehame (raio que atravessa) | Genki Dama (esfera gigante) |
-| Mítico | Gojou | Jujutsu Kaisen | Vazio: Roxo (atravessa) + Infinito (desacelera quem chega perto) | Expansão de Domínio: Vazio Infinito |
-| Mítico | Saitamo | One Punch Man | Soco Normal (derrota qualquer inimigo comum de uma vez) | Soco Sério (atinge a tela inteira) |
-| Mítico | Sukunã | Jujutsu Kaisen | Desmantelar (4 alvos) | Santuário Malevolente (domínio de cortes) |
+São **112 personagens de 23 animes**. 💚 = suporte (fortalece aliados) · 💰 = unidade de ouro (rende ouro a cada onda).
+
+| # | Raridade | Personagem | Inspirado em | Ataque | Especial |
+|---|---|---|---|---|---|
+| 1 | Comum | Narudo | Naruto | Soco Ninja | Multiclones das Sombras! |
+| 2 | Comum | Sakurinha | Naruto | Soco Rachador | Soco Sísmico! |
+| 3 | Comum | Usoppu | One Piece | Estilingue | Chuva de Estrelas de Fogo! |
+| 4 | Comum | Kurilim | Dragon Ball | Disco Destruidor | Disco Destruidor Duplo! |
+| 25 | Comum | Rock Ly | Naruto | Furacão da Folha | Lótus Primária! |
+| 26 | Comum | Hinatta | Naruto | Punho Gentil | Proteção das 64 Palmas! |
+| 27 | Comum | Shikamarru | Naruto | Imitação de Sombra | Possessão de Sombra em Massa! |
+| 28 | Comum | Choujii | Naruto | Tanque de Carne | Bola Expansiva! |
+| 29 | Comum | Choppah 💚 | One Piece | Chifrada | Ponto de Chifre! |
+| 30 | Comum | Yamchá | Dragon Ball | Punho do Lobo | Bola Sokidan! |
+| 31 | Comum | Tenshin | Dragon Ball | Kikoho | Kikoho Máximo! |
+| 32 | Comum | Inossuke | Demon Slayer | Presas da Fera | Garra Giratória! |
+| 33 | Comum | Kanaoh | Demon Slayer | Respiração da Flor | Olho Carmesim! |
+| 34 | Comum | Nobarah | Jujutsu Kaisen | Pregos Amaldiçoados | Ressonância! |
+| 35 | Comum | Megumy | Jujutsu Kaisen | Cães Divinos | Elefante Máximo! |
+| 36 | Comum | Armim 💚 | Attack on Titan | Sinalizador | Explosão Colossal! |
+| 37 | Comum | Jeann | Attack on Titan | Lâminas Duplas | Investida de Equipamento 3D! |
+| 38 | Comum | Kirishimma | My Hero Academia | Endurecer | Inquebrável! |
+| 39 | Comum | Urarakka | My Hero Academia | Gravidade Zero | Chuva de Meteoros! |
+| 40 | Comum | Tokoyamy | My Hero Academia | Sombra Negra | Abismo Negro! |
+| 41 | Comum | Leório | Hunter x Hunter | Soco Portal | Soco Teletransportado! |
+| 42 | Comum | Anyah 💚 | Spy x Family | Peanuts! | Telepatia: Waku Waku! |
+| 43 | Comum | Graay | Fairy Tail | Lança de Gelo | Criação de Gelo: Prisão! |
+| 5 | Incomum | Zoroh | One Piece | Estilo Três Espadas | Santoryu: Onigiri! |
+| 6 | Incomum | Sanjo | One Piece | Chute Flamejante | Perna do Diabo! |
+| 7 | Incomum | Tanjirou | Demon Slayer | Respiração da Água | Dança do Deus do Fogo! |
+| 8 | Incomum | Zenitsuu | Demon Slayer | Respiração do Trovão | Trovão: Golpe Divino! |
+| 44 | Incomum | Kakashy | Naruto | Lâmina Relâmpago | Kamui! |
+| 45 | Incomum | Gaarah | Naruto | Shuriken de Areia | Funeral do Deserto! |
+| 46 | Incomum | Nejii | Naruto | Rotação Celestial | Oito Trigramas: 64 Palmas! |
+| 47 | Incomum | Nammi 💰 | One Piece | Clima-Tact | Tempo de Trovão! |
+| 48 | Incomum | Robinn | One Piece | Mil Flores | Clutch! |
+| 49 | Incomum | Gohann | Dragon Ball | Masenko | Kamehameha Pai e Filho! |
+| 50 | Incomum | Piccollo | Dragon Ball | Makankosappo | Explosão Infernal! |
+| 51 | Incomum | Trunkz | Dragon Ball | Corte Veloz | Ataque Ardente! |
+| 52 | Incomum | Shinobou | Demon Slayer | Ferrão Venenoso | Dança da Libélula! |
+| 53 | Incomum | Guiyu | Demon Slayer | Corte da Superfície | Calmaria Absoluta! |
+| 54 | Incomum | Yujii | Jujutsu Kaisen | Punho Divergente | Clarão Negro! |
+| 55 | Incomum | Todou | Jujutsu Kaisen | Soco Bruto | Boogie Woogie! |
+| 56 | Incomum | Hanjii | Attack on Titan | Lança Relâmpago | Rajada de Lanças! |
+| 57 | Incomum | Dekku | My Hero Academia | Smash | Smash Delaware! |
+| 58 | Incomum | Denkii | My Hero Academia | Descarga Elétrica | Indiscriminado Shock! |
+| 59 | Incomum | Lucyy | Fairy Tail | Chicote Estelar | Urano Metria! |
+| 60 | Incomum | Yunno | Black Clover | Lâmina de Vento | Tempestade Celestial! |
+| 61 | Incomum | Loide | Spy x Family | Tiro de Precisão | Operação Strix! |
+| 9 | Raro | Sasuky | Naruto | Lâmina Relâmpago | Kirin: Trovão do Céu! |
+| 10 | Raro | Bakugon | My Hero Academia | Explosão | Impacto Obus! |
+| 11 | Raro | Kilua | Hunter x Hunter | Garras de Assassino | Velocidade Divina! |
+| 12 | Raro | Mikaza | Attack on Titan | Lâminas Duplas | Corte Giratório na Nuca! |
+| 62 | Raro | Aice | One Piece | Punho de Fogo | Imperador das Chamas! |
+| 63 | Raro | Lawh | One Piece | ROOM: Amputar | Shambles! |
+| 64 | Raro | Vegetta | Dragon Ball | Galick Gun | Final Flash! |
+| 65 | Raro | Rengokku | Demon Slayer | Respiração das Chamas | Nona Forma: Purgatório! |
+| 66 | Raro | Nezukko | Demon Slayer | Chute Demoníaco | Sangue Explosivo! |
+| 67 | Raro | Muichiru | Demon Slayer | Respiração da Névoa | Névoa Obscura! |
+| 68 | Raro | Nanamy | Jujutsu Kaisen | Proporção 7:3 | Colapso! |
+| 69 | Raro | Hawkz | My Hero Academia | Penas Afiadas | Tempestade de Penas! |
+| 70 | Raro | Kurapikka | Hunter x Hunter | Corrente | Corrente do Julgamento! |
+| 71 | Raro | Rukya | Bleach | Dança da Lua | Dança da Lua Branca! |
+| 72 | Raro | Toushirou | Bleach | Dragão de Gelo | Hyourinmaru! |
+| 73 | Raro | Genus | One Punch Man | Incinerar | Canhão Máximo! |
+| 74 | Raro | Powa | Chainsaw Man | Martelo de Sangue | Super Martelo! |
+| 75 | Raro | Astah | Black Clover | Espada Anti-Magia | Divisor Negro! |
+| 76 | Raro | Natsuh | Fairy Tail | Rugido do Dragão de Fogo | Lótus Explosiva! |
+| 77 | Raro | Erzah | Fairy Tail | Troca de Armadura | Céu das Mil Espadas! |
+| 78 | Raro | Kiritto | Sword Art Online | Lâminas Gêmeas | Starburst Stream! |
+| 79 | Raro | Orihimme 💚 | Bleach | Tsubaki | Rejeição Escudo! |
+| 80 | Raro | Bulmah 💰 | Dragon Ball | Pistola de Raios | Cápsula de Robôs! |
+| 13 | Épico | Itachy | Naruto | Bola de Fogo | Chamas Negras Eternas! |
+| 14 | Épico | Edo Alquimista | Fullmetal Alchemist | Transmutação | Muralha de Lanças! |
+| 15 | Épico | Todorokki | My Hero Academia | Gelo e Fogo | Geleira Colossal! |
+| 16 | Épico | Gon Pedra | Hunter x Hunter | Soco Carregado | Jajanken: PEDRA! |
+| 81 | Épico | Minatu | Naruto | Deus do Trovão Voador | Teleporte Relâmpago Amarelo! |
+| 82 | Épico | Jiraya 💚 | Naruto | Rasengan Gigante | Modo Sábio: Óleo em Chamas! |
+| 83 | Épico | Erwinn 💚 | Attack on Titan | Sinalizador de Comando | Dediquem seus Corações! |
+| 84 | Épico | Dezoito | Dragon Ball | Disco de Energia | Rajada Infinita! |
+| 85 | Épico | Tengem | Demon Slayer | Respiração do Som | Partitura Completa! |
+| 86 | Épico | Gyomê | Demon Slayer | Mangual de Pedra | Chuva de Pedras! |
+| 87 | Épico | Yutah | Jujutsu Kaisen | Katana Amaldiçoada | Rika, venha! |
+| 88 | Épico | Hissoka | Hunter x Hunter | Cartas Afiadas | Chiclete Elástico! |
+| 89 | Épico | Byakuyah | Bleach | Senbonzakura | Senbonzakura Kageyoshi! |
+| 90 | Épico | Kempachi | Bleach | Corte Selvagem | Golpe Kendo! |
+| 91 | Épico | Giornno | JoJo | MUDA MUDA | Requiem: Volta ao Zero! |
+| 92 | Épico | Tatsumakki | One Punch Man | Telecinese | Tornado do Terror! |
+| 93 | Épico | Denjy | Chainsaw Man | Motosserra | Rodopio da Motosserra! |
+| 94 | Épico | Mobb | Mob Psycho 100 | Poder Psíquico | ???% |
+| 95 | Épico | Lightt | Death Note | Caderno da Morte | Escrever Nomes... |
+| 17 | Lendário | Luffo | One Piece | Metralhadora de Borracha | Punho do Gigante! |
+| 18 | Lendário | Ichigu | Bleach | Corte de Lua | Getsuga Tenshou! |
+| 19 | Lendário | Jotaru | JoJo | Rajada ORA ORA | O tempo parou! |
+| 20 | Lendário | Levii | Attack on Titan | Golpe Relâmpago | Rodopio Ackerman! |
+| 96 | Lendário | Madarah | Naruto | Grande Chama Destruidora | Meteoro Celestial! |
+| 97 | Lendário | Paín | Naruto | Shinra Tensei | Chibaku Tensei! |
+| 98 | Lendário | Shankz | One Piece | Corte do Imperador | Haki do Rei! |
+| 99 | Lendário | Barba-Alva | One Piece | Tremor | Terremoto! |
+| 100 | Lendário | Diô | JoJo | Facas Douradas | ZA WARUDO! |
+| 101 | Lendário | Brolly | Dragon Ball | Esfera Esmagadora | Meteoro Gigântico! |
+| 102 | Lendário | Aizem | Bleach | Kyoka Suigetsu | Hado 90: Caixão Negro! |
+| 103 | Lendário | Netteru | Hunter x Hunter | Cem Mãos do Guanyin | Mão Zero! |
+| 104 | Lendário | Garouh | One Punch Man | Punho da Água Corrente | Soco Cósmico do Medo! |
+| 105 | Lendário | Jinwu | Solo Leveling | Adagas Sombrias | Levantem-se! |
+| 106 | Lendário | Megumim | Konosuba | Faísca Mágica | EXPLOSÃO!! |
+| 21 | Mítico | Gokku | Dragon Ball | Onda Kamehame | Genki Dama! |
+| 22 | Mítico | Gojou | Jujutsu Kaisen | Vazio: Roxo | Expansão de Domínio: Vazio Infinito! |
+| 23 | Mítico | Saitamo | One Punch Man | Soco Normal | Soco Sério! |
+| 24 | Mítico | Sukunã | Jujutsu Kaisen | Desmantelar | Santuário Malevolente! |
+| 107 | Mítico | All Mighty | My Hero Academia | Smash do Texas | United States of Smash! |
+| 108 | Mítico | Frierem | Frieren | Zoltraak | Chuva de Zoltraak! |
+| 109 | Mítico | Rimurru | Tensei Slime | Lâmina de Água | Predador: Devorar! |
+| 110 | Mítico | Muzam | Demon Slayer | Chicotes de Carne | Biomassa Absoluta! |
+| 111 | Mítico | Birus | Dragon Ball | Esfera da Destruição | HAKAI! |
+| 112 | Mítico | Yamamotto | Bleach | Ryujin Jakka | Zanka no Tachi! |
 
 ### 🌟 Evolução
 Junte **3 iguais do mesmo nível** (destravados): ★ **Desperto** (dano x2,5) e ★★ **Ascendido** (dano x6). O visual muda (aura e, em alguns, transformação: o cabelo do Gokku fica dourado, o Luffo fica branco, o Ichigu ganha máscara e o Gojou tira a venda).
@@ -126,7 +232,8 @@ Gaste **1 💎** para rolar um traço numa unidade: Afiado, Ágil, Visão Aguça
 ```
 index.html
 css/style.css
-js/data.js     # raridades, personagens, golpes, traços, fases, melhorias, missões, códigos
+js/data.js     # raridades, 24 personagens base, traços, fases, melhorias, missões, códigos
+js/roster.js   # mais 88 personagens (total 112) com golpes, especiais, suportes e unidades de ouro
 js/state.js    # estado padrão, eventos e formatação
 js/audio.js    # sons gerados com Web Audio API
 js/units.js    # desenho chibi dos personagens em Canvas e atributos

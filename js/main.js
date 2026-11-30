@@ -33,8 +33,8 @@ G.Game = {
 
   /* ---------- Unidades ---------- */
   unitByUid(uid) { return G.state.units.find(u => u.uid === uid) || null; },
-  addUnit(defId) {
-    const u = { uid: G.state.nextUid++, defId, evo: 0, trait: null, locked: false };
+  addUnit(defId, shiny) {
+    const u = { uid: G.state.nextUid++, defId, evo: 0, trait: null, locked: false, shiny: !!shiny };
     G.state.units.push(u); return u;
   },
   isPlaced(uid) { return G.state.placed.indexOf(uid) >= 0 && G.state.placed.indexOf(uid) < this.slotCount(); },
@@ -43,7 +43,8 @@ G.Game = {
     if (si < 0 || si >= this.slotCount()) { G.UI.toast('🔒 Espaço bloqueado. Compre mais espaços em Melhorias.', '#ff9b2f'); G.Sfx.error(); return; }
     const u = this.unitByUid(uid); if (!u) return;
     const old = s.placed.indexOf(uid);
-    if (old >= 0) s.placed[old] = null;
+    if (old >= 0) { s.placed[old] = null; s.slotLvl[si] = s.slotLvl[old]; s.slotLvl[old] = 0; }
+    else if (s.placed[si] !== uid) s.slotLvl[si] = 0;
     s.placed[si] = uid;
     G.UI.selUid = null;
     G.Sfx.place();
@@ -52,15 +53,40 @@ G.Game = {
   },
   unplace(uid) {
     const i = G.state.placed.indexOf(uid);
-    if (i >= 0) { G.state.placed[i] = null; G.bus.emit('inv'); }
+    if (i >= 0) { G.state.placed[i] = null; G.state.slotLvl[i] = 0; G.bus.emit('inv'); }
   },
   autoPlace() {
     const s = G.state, n = this.slotCount();
-    const ranked = s.units.slice().sort((a, b) => G.unitStats(b).dps - G.unitStats(a).dps).slice(0, n);
+    const byDps = (a, b) => G.unitStats(b).dps - G.unitStats(a).dps;
+    const role = r => s.units.filter(u => G.UNITS[u.defId].role === r).sort((a, b) => G.UNITS[b.defId].rarity - G.UNITS[a.defId].rarity || b.evo - a.evo)[0];
+    const picks = [];
+    if (n >= 4) { const f = role('farm'); if (f) picks.push(f); }
+    if (n >= 5) { const sp = role('support'); if (sp) picks.push(sp); }
+    const ranked = picks.concat(s.units.filter(u => picks.indexOf(u) < 0 && !G.UNITS[u.defId].role).sort(byDps)).slice(0, n);
     if (!ranked.length) { G.UI.toast('Você ainda não tem unidades. Role primeiro!', '#ff9b2f'); return; }
-    for (let i = 0; i < 10; i++) s.placed[i] = i < n ? (ranked[i] ? ranked[i].uid : null) : null;
+    const prev = s.placed.slice();
+    for (let i = 0; i < 10; i++) { s.placed[i] = i < n ? (ranked[i] ? ranked[i].uid : null) : null; if (s.placed[i] !== prev[i]) s.slotLvl[i] = 0; }
     G.Sfx.place(); G.UI.toast('⚡ Melhores unidades posicionadas!', '#7df9ff');
     G.bus.emit('inv'); G.bus.emit('placed');
+  },
+  slotUpgradeCost(i) {
+    const s = G.state, u = this.unitByUid(s.placed[i]);
+    if (!u) return Infinity;
+    const r = G.UNITS[u.defId].rarity;
+    return Math.round(this.rollCost() * 1.5 * (1 + r) * Math.pow(1.75, s.slotLvl[i] || 0));
+  },
+  upgradeSlot(i) {
+    const s = G.state;
+    if ((s.slotLvl[i] || 0) >= G.MAX_SLOT_LVL) return false;
+    const c = this.slotUpgradeCost(i);
+    if (!this.spend(c)) { G.Sfx.error(); G.UI.toast('💰 Precisa de ' + G.fmt(c) + ' de ouro.', '#ff4d6d'); return false; }
+    s.slotLvl[i] = (s.slotLvl[i] || 0) + 1;
+    G.Sfx.buy();
+    const sp = G.Battle.slots[i];
+    G.Battle.addFx('nova', sp.x, sp.y, '#3d8bff', 60, 0.5);
+    G.Battle.floater('NÍVEL ' + s.slotLvl[i] + '!', sp.x, sp.y - 50, '#7df9ff', 18, 1.2);
+    G.bus.emit('inv');
+    return true;
   },
   sellValue(u) {
     const r = G.UNITS[u.defId].rarity;
@@ -99,6 +125,7 @@ G.Game = {
     const s = G.state;
     mats.slice(0, 2).forEach(m => {
       if (!u.trait && m.trait) u.trait = m.trait;
+      if (m.shiny) u.shiny = true;
       const pi = s.placed.indexOf(m.uid);
       if (pi >= 0) s.placed[pi] = this.isPlaced(u.uid) ? null : u.uid;
       s.units = s.units.filter(x => x !== m);
@@ -317,7 +344,7 @@ G.Tutorial = {
   function frame(now) {
     let dt = Math.min(0.05, (now - last) / 1000); last = now;
     const s = G.state;
-    const steps = s.settings.speed === 2 ? 2 : 1;
+    const steps = s.settings.speed || 1;
     for (let i = 0; i < steps; i++) G.Battle.update(dt);
     G.Battle.render();
 
