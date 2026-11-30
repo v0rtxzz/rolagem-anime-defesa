@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#140a26">
+  <title>Rolagem Anime: Defesa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="logo">Rolagem Anime<span>: Defesa</span></div>
+    <div class="stats">
+      <div class="chip gold" title="Ouro">💰 <b id="sGold">0</b></div>
+      <div class="chip shard" title="Fragmentos de Traço">💎 <b id="sShards">0</b></div>
+      <div class="chip luck" id="cLuck" title="Sorte atual">🍀 <b id="sLuck">x1</b><span id="sBoost"></span></div>
+      <div class="chip wave" title="Onda atual">🌊 <b id="sWave">1</b></div>
+      <div class="chip zone" title="Zona">🗺️ <b id="sZone"></b></div>
+      <div class="chip prest hidden" id="cPrest" title="Prestígio">✨ <b id="sPrest">0</b></div>
+    </div>
+  </header>
+
+  <main id="game">
+    <section id="mapWrap">
+      <canvas id="map"></canvas>
+      <div class="map-ctrls">
+        <button id="btnSpeed" class="mini">⏩ x1</button>
+        <button id="btnRepeat" class="mini">🔁 Repetir onda: Não</button>
+        <button id="btnAutoPlace" class="mini">⚡ Auto-posicionar</button>
+      </div>
+    </section>
+
+    <aside id="side">
+      <div id="rollBox">
+        <button id="rollBtn"><span class="rb-title">ROLAR</span><span class="rb-cost" id="rollCost">GRÁTIS</span></button>
+        <div class="roll-opts">
+          <button id="btnAuto" class="mini">🤖 Auto</button>
+          <label class="chk"><input type="checkbox" id="chkSkip"> Pular animação</label>
+        </div>
+        <div class="pity"><div class="pity-bar"><div id="pityFill"></div></div><span id="pityText">Piedade 0/100</span></div>
+        <div class="odds" id="odds"></div>
+      </div>
+      <nav id="tabs">
+        <button data-tab="inv" class="active">🎒<span>Unidades</span></button>
+        <button data-tab="upg">⬆️<span>Melhorias</span></button>
+        <button data-tab="zones">🗺️<span>Zonas</span><i class="badge hidden" id="zBadge">!</i></button>
+        <button data-tab="index">📖<span>Índice</span></button>
+        <button data-tab="quests">📜<span>Missões</span><i class="badge hidden" id="qBadge">!</i></button>
+        <button data-tab="cfg">⚙️<span>Config</span></button>
+      </nav>
+      <div id="tabContent"></div>
+    </aside>
+  </main>
+
+  <div id="rollOverlay" class="hidden"></div>
+  <div id="modal" class="hidden"><div class="modal-box"><h2 id="mTitle"></h2><div id="mBody"></div><div id="mBtns"></div></div></div>
+  <div id="toasts"></div>
+  <div id="flash"></div>
+  <canvas id="fx"></canvas>
+  <div id="tutorial" class="hidden"><div class="tut-bubble"></div><div class="tut-arrow">▼</div></div>
+  <img id="dragGhost" class="hidden" alt="">
+
+  <script src="js/data.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/units.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/battle.js"></script>
+  <script src="js/roll.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

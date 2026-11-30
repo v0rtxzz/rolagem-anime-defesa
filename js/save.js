@@ -1,0 +1,109 @@
+/* Salvamento: localStorage, exportar/importar, resetar e ganho offline */
+window.G = window.G || {};
+
+G.Save = {
+  KEY: 'rolagemAnimeDefesa_save_v1',
+  OFFLINE_CAP: 8 * 3600,      // limite de 8 horas
+  OFFLINE_RATE: 0.25,         // 25% do ouro/segundo recente
+
+  merge(def, saved) {
+    if (saved == null || typeof saved !== 'object' || Array.isArray(def) !== Array.isArray(saved)) return def;
+    if (Array.isArray(def)) {
+      // mantém o tamanho mínimo do padrão (ex.: listas por zona)
+      const out = saved.slice();
+      for (let i = out.length; i < def.length; i++) out.push(def[i]);
+      return out;
+    }
+    const out = {};
+    for (const k in def) {
+      if (!(k in saved)) { out[k] = def[k]; continue; }
+      const dv = def[k], sv = saved[k];
+      if (dv && typeof dv === 'object' && !Array.isArray(dv) && Object.keys(dv).length) out[k] = this.merge(dv, sv);
+      else if (Array.isArray(dv)) out[k] = Array.isArray(sv) ? this.merge(dv, sv) : dv;
+      else out[k] = sv;
+    }
+    // mantém chaves extras de objetos livres (ex.: discovered)
+    for (const k in saved) if (!(k in out)) out[k] = saved[k];
+    return out;
+  },
+
+  sanitize(s) {
+    s.units = (Array.isArray(s.units) ? s.units : []).filter(u => u && G.UNITS[u.defId] && typeof u.uid === 'number');
+    s.units.forEach(u => { u.evo = Math.max(0, Math.min(2, u.evo | 0)); if (u.trait && !G.TRAIT_BY_ID[u.trait]) u.trait = null; u.locked = !!u.locked; });
+    const uids = new Set(s.units.map(u => u.uid));
+    s.nextUid = Math.max(s.nextUid | 0, ...s.units.map(u => u.uid + 1), 1);
+    s.placed = (s.placed || []).slice(0, 10);
+    while (s.placed.length < 10) s.placed.push(null);
+    const seen = new Set();
+    s.placed = s.placed.map(uid => (uid != null && uids.has(uid) && !seen.has(uid) && seen.add(uid)) ? uid : null);
+    s.zone = Math.max(0, Math.min(G.ZONES.length - 1, s.zone | 0));
+    s.maxZone = Math.max(s.zone, Math.min(G.ZONES.length - 1, s.maxZone | 0));
+    s.zoneWave = s.zoneWave.map(w => Math.max(1, w | 0));
+    if (!isFinite(s.gold) || s.gold < 0) s.gold = 0;
+    return s;
+  },
+
+  load() {
+    let saved = null;
+    try { const raw = localStorage.getItem(this.KEY); if (raw) saved = JSON.parse(raw); } catch (e) { console.warn('Save inválido', e); }
+    G.state = this.sanitize(this.merge(G.defaultState(), saved || {}));
+    return !!saved;
+  },
+
+  save() {
+    if (G.noSave || !G.state) return;
+    G.state.lastSave = Date.now();
+    try { localStorage.setItem(this.KEY, JSON.stringify(G.state)); } catch (e) { console.warn('Falha ao salvar', e); }
+  },
+
+  exportStr() {
+    this.save();
+    return btoa(unescape(encodeURIComponent(JSON.stringify(G.state))));
+  },
+
+  importStr(str) {
+    try {
+      const json = decodeURIComponent(escape(atob(String(str).trim())));
+      const data = JSON.parse(json);
+      if (!data || typeof data !== 'object' || !Array.isArray(data.units)) throw new Error('formato');
+      const st = this.sanitize(this.merge(G.defaultState(), data));
+      st.lastSave = Date.now();
+      localStorage.setItem(this.KEY, JSON.stringify(st));
+      G.noSave = true;
+      location.reload();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  reset() {
+    G.noSave = true;
+    try { localStorage.removeItem(this.KEY); } catch (e) { }
+    location.reload();
+  },
+
+  /* Calcula e entrega o ouro ganho enquanto o jogador esteve fora */
+  offlineGain(seconds) {
+    const s = G.state;
+    const secs = Math.min(this.OFFLINE_CAP, Math.max(0, seconds));
+    if (secs < 60) return 0;
+    const gold = Math.floor((s.gps || 0) * secs * this.OFFLINE_RATE);
+    if (gold <= 0) return 0;
+    G.Game.addGold(gold, true);
+    G.UI.modal({
+      title: '🌙 Bem-vindo de volta!',
+      html: '<p>Você ficou fora por <b>' + G.fmtTime(secs) + '</b>' + (seconds > this.OFFLINE_CAP ? ' (limite de 8h)' : '') + '.</p>' +
+        '<p>Suas unidades continuaram defendendo e renderam:</p><p class="big-gold">💰 ' + G.fmt(gold) + '</p>',
+      buttons: [{ text: 'Coletar!', cls: 'big' }]
+    });
+    G.Sfx.win();
+    return gold;
+  },
+
+  startAuto() {
+    setInterval(() => this.save(), 10000);
+    window.addEventListener('beforeunload', () => this.save());
+    window.addEventListener('pagehide', () => this.save());
+  }
+};

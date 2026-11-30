@@ -1,0 +1,69 @@
+/* Estado do jogador, barramento de eventos e utilitários */
+window.G = window.G || {};
+
+G.defaultState = function () {
+  return {
+    v: 1,
+    gold: 50,
+    shards: 0,
+    freeRolls: 1,          // primeira rolagem grátis
+    totalRolls: 0,
+    pity: 0,
+    upg: { click: 0, gold: 0, speed: 0, luck: 0, slots: 0 },
+    autoUnlocked: false,
+    zone: 0,
+    maxZone: 0,
+    zoneWave: [1, 1, 1, 1, 1],
+    zoneBest: [0, 0, 0, 0, 0],
+    zoneCleared: [false, false, false, false, false],
+    prestige: 0,
+    units: [],
+    nextUid: 1,
+    placed: [null, null, null, null, null, null, null, null, null, null],
+    discovered: {},
+    boostUntil: 0,
+    firstBossBoost: false,
+    codesUsed: [],
+    quests: null,
+    stats: { rolls: 0, kills: 0, bosses: 0, clicks: 0, evolves: 0, traits: 0, goldEarned: 0 },
+    settings: { sound: true, skipAnim: false, autoRoll: false, autoSell: [false, false, false, false, false, false], speed: 1, repeat: false },
+    tutorial: 0,
+    gps: 0,
+    lastSave: Date.now(),
+    created: Date.now()
+  };
+};
+
+G.bus = {
+  h: {},
+  on(e, f) { (this.h[e] = this.h[e] || []).push(f); },
+  emit(e, d) { (this.h[e] || []).forEach(f => { try { f(d); } catch (err) { console.error(err); } }); }
+};
+
+G.fmt = function (n) {
+  if (!isFinite(n)) return '∞';
+  n = Math.floor(n);
+  if (Math.abs(n) < 1000) return String(n);
+  const units = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc'];
+  let i = 0, v = n;
+  while (Math.abs(v) >= 1000 && i < units.length - 1) { v /= 1000; i++; }
+  return (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)).replace(/\.0+$/, '') + units[i];
+};
+
+G.fmtTime = function (sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  if (h > 0) return h + 'h ' + String(m).padStart(2, '0') + 'm';
+  return m + ':' + String(s).padStart(2, '0');
+};
+
+G.esc = function (s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+};
+
+G.rand = (a, b) => a + Math.random() * (b - a);
+G.pick = arr => arr[Math.floor(Math.random() * arr.length)];
+G.today = function () {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+};

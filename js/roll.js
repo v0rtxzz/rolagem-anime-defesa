@@ -1,0 +1,206 @@
+/* Rolagem (RNG): sorte, piedade, animação de cartas e efeitos especiais */
+window.G = window.G || {};
+
+/* ---------- Partículas em tela cheia ---------- */
+G.FX = {
+  parts: [], running: false,
+  init() {
+    this.c = document.getElementById('fx'); this.ctx = this.c.getContext('2d');
+    const rs = () => { this.c.width = innerWidth; this.c.height = innerHeight; };
+    rs(); addEventListener('resize', rs);
+  },
+  burst(x, y, colors, n, power) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, sp = (power || 8) * (0.3 + Math.random());
+      this.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2, life: 0, max: G.rand(0.8, 1.8),
+        color: colors === 'rainbow' ? 'hsl(' + (Math.random() * 360 | 0) + ',100%,62%)' : G.pick(colors),
+        s: G.rand(3, 8), rot: Math.random() * 6, star: Math.random() < 0.4 });
+    }
+    if (!this.running) { this.running = true; this.last = performance.now(); requestAnimationFrame(t => this.loop(t)); }
+  },
+  loop(t) {
+    const dt = Math.min(0.05, (t - this.last) / 1000); this.last = t;
+    const ctx = this.ctx; ctx.clearRect(0, 0, this.c.width, this.c.height);
+    for (const p of this.parts) {
+      p.life += dt; p.x += p.vx * dt * 60; p.y += p.vy * dt * 60; p.vy += 0.18 * dt * 60; p.vx *= 0.99; p.rot += dt * 5;
+      ctx.globalAlpha = Math.max(0, 1 - p.life / p.max);
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      if (p.star) G.drawStar(ctx, 0, 0, p.s, p.color);
+      else { ctx.fillStyle = p.color; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); }
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    this.parts = this.parts.filter(p => p.life < p.max);
+    if (this.parts.length) requestAnimationFrame(tt => this.loop(tt));
+    else { this.running = false; ctx.clearRect(0, 0, this.c.width, this.c.height); }
+  }
+};
+
+G.Roll = {
+  busy: false,
+
+  chances(luck) {
+    const w = G.RARITIES.map((r, i) => i === 0 ? r.chance : i === 1 ? r.chance * Math.sqrt(luck) : r.chance * luck);
+    const sum = w.reduce((a, b) => a + b, 0);
+    return w.map(x => x / sum * 100);
+  },
+  pickRarity(luck) {
+    const ch = this.chances(luck == null ? G.Game.luck() : luck);
+    let r = Math.random() * 100;
+    for (let i = ch.length - 1; i >= 0; i--) { if (r < ch[i]) return i; r -= ch[i]; }
+    return 0;
+  },
+  pickDef(r) { return G.pick(G.UNITS.filter(u => u.rarity === r)); },
+
+  canRoll() {
+    const s = G.state;
+    return s.units.length < G.INV_MAX && (s.freeRolls > 0 || s.gold >= G.Game.rollCost());
+  },
+
+  async roll(auto) {
+    if (this.busy) return false;
+    const s = G.state;
+    if (s.units.length >= G.INV_MAX) {
+      if (!auto) { G.UI.toast('🎒 Inventário cheio! Venda unidades (ou ative a venda automática).', '#ff4d6d'); G.Sfx.error(); }
+      else { s.settings.autoRoll = false; G.UI.toast('Rolagem automática pausada: inventário cheio.', '#ff4d6d'); G.bus.emit('settings'); }
+      return false;
+    }
+    const free = s.freeRolls > 0, cost = G.Game.rollCost();
+    if (!free && s.gold < cost) {
+      if (!auto) { G.UI.toast('💰 Ouro insuficiente para rolar (' + G.fmt(cost) + ').', '#ff4d6d'); G.Sfx.error(); }
+      return false;
+    }
+    if (free) s.freeRolls--; else G.Game.spend(cost);
+
+    let r = this.pickRarity();
+    if (s.totalRolls === 0 && r < 1) r = 1; // primeira rolagem: pelo menos Incomum
+    s.pity++;
+    let pityHit = false;
+    if (r < 3 && s.pity >= G.PITY) { r = 3; pityHit = true; }
+    if (r >= 3) s.pity = 0;
+    s.totalRolls++; s.stats.rolls++;
+
+    const def = this.pickDef(r);
+    const isNew = !s.discovered[def.id];
+    s.discovered[def.id] = true;
+    let unit = null, sold = 0;
+    if (!isNew && s.settings.autoSell[r]) {
+      sold = G.Game.sellValue({ defId: def.id, evo: 0 });
+      G.Game.addGold(sold, true);
+    } else unit = G.Game.addUnit(def.id);
+    G.bus.emit('inv'); G.bus.emit('roll');
+
+    this.busy = true;
+    try {
+      const skip = s.settings.skipAnim || auto;
+      if (!skip) await this.animate(def, isNew, sold, pityHit);
+      else {
+        G.UI.rollToast(def, isNew, sold);
+        if (r >= 4 || pityHit) await this.showResult(def, isNew, sold, pityHit, auto, true);
+        else if (r >= 3) this.effects(r, innerWidth / 2, innerHeight / 2);
+        else G.Sfx.reveal(r);
+      }
+    } finally { this.busy = false; }
+    G.bus.emit('rollDone');
+    return true;
+  },
+
+  effects(r, x, y) {
+    const rar = G.RARITIES[r];
+    G.Sfx.reveal(r);
+    const flash = document.getElementById('flash');
+    if (r >= 2) {
+      flash.style.background = r === 5 ? 'linear-gradient(90deg,#ff4d6d,#ffb13d,#fff35c,#4dff88,#4dc9ff,#9b5cff)' : rar.color;
+      flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+      if (r === 5) setTimeout(() => { flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go'); }, 450);
+    }
+    if (r >= 3) {
+      document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake');
+      G.FX.burst(x, y, r === 5 ? 'rainbow' : [rar.color, '#ffffff', G.shade(rar.color, 0.4)], 40 + r * 25, 6 + r * 2);
+      if (r >= 4) setTimeout(() => G.FX.burst(x, y, r === 5 ? 'rainbow' : [rar.color, '#fff8c4'], 60, 12), 300);
+    }
+  },
+
+  cardHTML(def, extra) {
+    return '<div class="rcard r' + def.rarity + ' ' + (extra || '') + '"><img src="' + G.getUnitImg(def.id, 0) + '" alt=""><span>' + G.esc(def.name) + '</span></div>';
+  },
+
+  animate(def, isNew, sold, pityHit) {
+    return new Promise(resolve => {
+      const ov = document.getElementById('rollOverlay');
+      const N = 46, FINAL = 40;
+      const cards = [];
+      for (let i = 0; i < N; i++) {
+        if (i === FINAL) { cards.push(def); continue; }
+        let r = this.pickRarity(G.Game.luck() * 1.5);
+        if (i === FINAL + 1 && Math.random() < 0.5) r = Math.min(5, def.rarity + 1 + Math.floor(Math.random() * 2)); // "quase!"
+        cards.push(this.pickDef(r));
+      }
+      ov.innerHTML = '<div class="roll-stage"><div class="roll-title">Rolando...</div>' +
+        '<div class="roll-window"><div class="roll-strip">' + cards.map(c => this.cardHTML(c)).join('') + '</div><div class="roll-marker"></div></div>' +
+        '<button class="btn ghost roll-skip">Pular ▶▶</button></div>';
+      ov.classList.remove('hidden');
+      const win = ov.querySelector('.roll-window'), strip = ov.querySelector('.roll-strip');
+      const ww = win.clientWidth;
+      const CW = strip.children[0].offsetWidth + 8;
+      const target = -(FINAL * CW + CW / 2 - ww / 2) + G.rand(-35, 35);
+      const D = G.Game.rollTime() * 1000;
+      const t0 = performance.now();
+      let lastIdx = -1, done = false;
+      const ease = p => 1 - Math.pow(1 - p, 4);
+      const finish = () => {
+        if (done) return; done = true;
+        strip.style.transform = 'translateX(' + (-(FINAL * CW + CW / 2 - ww / 2)) + 'px)';
+        strip.children[FINAL].classList.add('win');
+        setTimeout(() => this.showResult(def, isNew, sold, pityHit, false, false).then(resolve), 380);
+      };
+      ov.querySelector('.roll-skip').onclick = finish;
+      const step = now => {
+        if (done) return;
+        const p = Math.min(1, (now - t0) / D);
+        const x = target * ease(p);
+        strip.style.transform = 'translateX(' + x + 'px)';
+        const idx = Math.floor((-x + ww / 2) / CW);
+        if (idx !== lastIdx) { lastIdx = idx; G.Sfx.tick(); }
+        if (p < 1) requestAnimationFrame(step); else finish();
+      };
+      requestAnimationFrame(step);
+    });
+  },
+
+  showResult(def, isNew, sold, pityHit, auto, fresh) {
+    return new Promise(resolve => {
+      const ov = document.getElementById('rollOverlay');
+      const rar = G.RARITIES[def.rarity];
+      const st = G.unitStats({ defId: def.id, evo: 0 });
+      const box = document.createElement('div');
+      box.className = 'roll-result r' + def.rarity;
+      box.innerHTML =
+        '<div class="rr-rays"></div>' +
+        '<div class="rr-rarity" style="color:' + rar.color + '">' + rar.name.toUpperCase() + '</div>' +
+        (isNew ? '<div class="rr-new">NOVO!</div>' : '') +
+        (pityHit ? '<div class="rr-pity">✨ Piedade ativada!</div>' : '') +
+        '<img class="rr-img" src="' + G.getUnitImg(def.id, 0) + '" alt="">' +
+        '<div class="rr-name">' + G.esc(def.name) + '</div>' +
+        '<div class="rr-stats">' + G.ATTACK_TYPES[def.type].icon + ' ' + G.ATTACK_TYPES[def.type].name +
+        ' · ⚔ ' + G.fmt(st.dmg) + ' · ⚡ ' + def.spd.toFixed(1) + '/s · 🎯 ' + Math.round(st.range) + '</div>' +
+        (sold ? '<div class="rr-sold">Vendida automaticamente por 💰' + G.fmt(sold) + '</div>' : '') +
+        '<button class="btn big rr-ok">Continuar</button>';
+      if (fresh) ov.innerHTML = '';
+      const stage = ov.querySelector('.roll-stage');
+      if (stage) stage.remove();
+      ov.appendChild(box);
+      ov.classList.remove('hidden');
+      const rect = box.getBoundingClientRect();
+      this.effects(def.rarity, rect.left + rect.width / 2, rect.top + rect.height / 2.6);
+      let closed = false;
+      const close = () => {
+        if (closed) return; closed = true;
+        ov.classList.add('hidden'); ov.innerHTML = '';
+        resolve();
+      };
+      box.querySelector('.rr-ok').onclick = close;
+      if (auto) setTimeout(close, 2600);
+    });
+  }
+};

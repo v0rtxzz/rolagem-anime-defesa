@@ -1,0 +1,423 @@
+/* Interface: barra superior, botão de rolar, abas (unidades, melhorias, zonas, índice, missões, config), modais e avisos */
+window.G = window.G || {};
+
+G.UI = {
+  tab: 'inv', selUid: null, detailUid: null, infoSlot: null, filter: -1, lastTop: 0, marked: {},
+
+  init() {
+    this.$ = id => document.getElementById(id);
+    this.content = this.$('tabContent');
+    document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => this.setTab(b.dataset.tab)));
+    this.$('rollBtn').addEventListener('click', () => { G.Sfx.unlock(); G.Roll.roll(false); });
+    this.$('btnAuto').addEventListener('click', () => {
+      const s = G.state;
+      if (!s.autoUnlocked) { G.Game.unlockAuto(); return; }
+      s.settings.autoRoll = !s.settings.autoRoll; this.renderRollBox();
+    });
+    this.$('chkSkip').addEventListener('change', e => { G.state.settings.skipAnim = e.target.checked; });
+    this.$('btnSpeed').addEventListener('click', () => { const s = G.state.settings; s.speed = s.speed === 2 ? 1 : 2; this.renderMapCtrls(); });
+    this.$('btnRepeat').addEventListener('click', () => { const s = G.state.settings; s.repeat = !s.repeat; this.renderMapCtrls(); });
+    this.$('btnAutoPlace').addEventListener('click', () => G.Game.autoPlace());
+    this.$('modal').addEventListener('click', e => { if (e.target.id === 'modal' && this.modalDismiss) this.closeModal(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { this.selUid = null; this.infoSlot = null; this.closeModal(); this.render(); }
+      if ((e.key === ' ' || e.key === 'r' || e.key === 'R') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
+        e.preventDefault(); if (document.getElementById('rollOverlay').classList.contains('hidden')) G.Roll.roll(false);
+      }
+    });
+    this.content.addEventListener('click', e => this.onContentClick(e));
+    this.content.addEventListener('pointerdown', e => this.onPointerDown(e));
+
+    G.bus.on('inv', () => { if (this.tab === 'inv' || this.tab === 'index') this.render(); this.renderRollBox(); });
+    G.bus.on('upg', () => { this.renderRollBox(); if (this.tab === 'upg' || this.tab === 'zones') this.render(); });
+    G.bus.on('zone', () => { this.renderRollBox(); if (this.tab === 'zones') this.render(); });
+    G.bus.on('quests', () => { if (this.tab === 'quests') this.render(); });
+    G.bus.on('settings', () => this.renderRollBox());
+    G.bus.on('roll', () => this.renderRollBox());
+
+    this.$('chkSkip').checked = G.state.settings.skipAnim;
+    this.renderRollBox(); this.renderMapCtrls(); this.render(); this.updateTop();
+  },
+
+  /* ---------- Atualização contínua ---------- */
+  frame() {
+    const now = performance.now();
+    if (now - this.lastTop > 200) {
+      this.lastTop = now; this.updateTop();
+      if (this.tab === 'upg' || this.tab === 'zones') this.refreshAfford();
+      if (this.tab === 'quests') this.refreshQuests();
+    }
+  },
+  updateTop() {
+    const s = G.state, g = G.Game;
+    this.$('sGold').textContent = G.fmt(s.gold);
+    this.$('sShards').textContent = G.fmt(s.shards);
+    this.$('sLuck').textContent = 'x' + g.luck().toFixed(2).replace(/\.?0+$/, '');
+    const b = s.boostUntil - Date.now();
+    const sb = this.$('sBoost');
+    sb.textContent = b > 0 ? ' 🔥x2 ' + G.fmtTime(b / 1000) : '';
+    this.$('cLuck').classList.toggle('boosted', b > 0);
+    const w = s.zoneWave[s.zone];
+    this.$('sWave').textContent = w;
+    this.$('sZone').textContent = G.ZONES[s.zone].name;
+    this.$('cPrest').classList.toggle('hidden', !s.prestige);
+    this.$('sPrest').textContent = s.prestige;
+    const rb = this.$('rollBtn');
+    rb.classList.toggle('disabled', !G.Roll.canRoll());
+    this.$('rollCost').textContent = s.freeRolls > 0 ? 'GRÁTIS' + (s.freeRolls > 1 ? ' (' + s.freeRolls + ')' : '') : '💰 ' + G.fmt(G.Game.rollCost());
+    const qb = this.$('qBadge'), qr = G.Game.questsReady();
+    qb.classList.toggle('hidden', !qr && !this.marked.quests);
+    const zb = this.$('zBadge'); zb.classList.toggle('hidden', !this.marked.zones);
+  },
+  markTab(t) { this.marked[t] = true; },
+
+  renderRollBox() {
+    const s = G.state, g = G.Game;
+    const ba = this.$('btnAuto');
+    if (!s.autoUnlocked) { ba.innerHTML = '🔒 Auto (💰' + G.fmt(G.AUTO_ROLL_COST) + ')'; ba.classList.remove('on'); }
+    else { ba.innerHTML = '🤖 Auto: ' + (s.settings.autoRoll ? 'LIGADO' : 'desligado'); ba.classList.toggle('on', s.settings.autoRoll); }
+    this.$('pityFill').style.width = Math.min(100, s.pity / G.PITY * 100) + '%';
+    this.$('pityText').textContent = 'Piedade: ' + s.pity + '/' + G.PITY + ' (Épico garantido)';
+    const ch = G.Roll.chances(g.luck());
+    this.$('odds').innerHTML = G.RARITIES.map((r, i) =>
+      '<span class="odd" style="--c:' + r.color + '" title="' + r.name + '">' + r.name.slice(0, 3) + ' ' + (ch[i] >= 1 ? ch[i].toFixed(1) : ch[i] >= 0.1 ? ch[i].toFixed(2) : ch[i].toFixed(3)) + '%</span>').join('');
+  },
+  renderMapCtrls() {
+    const s = G.state.settings;
+    this.$('btnSpeed').textContent = '⏩ x' + s.speed;
+    this.$('btnSpeed').classList.toggle('on', s.speed === 2);
+    this.$('btnRepeat').textContent = '🔁 Repetir onda: ' + (s.repeat ? 'Sim' : 'Não');
+    this.$('btnRepeat').classList.toggle('on', s.repeat);
+  },
+
+  setTab(t) {
+    this.tab = t; this.marked[t] = false;
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+    this.render();
+  },
+
+  render() {
+    const m = { inv: 'renderInv', upg: 'renderUpg', zones: 'renderZones', index: 'renderIndex', quests: 'renderQuests', cfg: 'renderCfg' }[this.tab];
+    this[m]();
+  },
+
+  /* ---------- Unidades ---------- */
+  sortedUnits() {
+    return G.state.units.slice().sort((a, b) => {
+      const ra = G.UNITS[a.defId].rarity, rb = G.UNITS[b.defId].rarity;
+      return rb - ra || b.evo - a.evo || a.defId - b.defId || a.uid - b.uid;
+    });
+  },
+  unitCard(u) {
+    const d = G.UNITS[u.defId], placed = G.Game.isPlaced(u.uid);
+    const t = u.trait ? G.TRAIT_BY_ID[u.trait] : null;
+    return '<div class="ucard r' + d.rarity + (this.selUid === u.uid ? ' sel' : '') + (this.detailUid === u.uid ? ' det' : '') + '" data-uid="' + u.uid + '">' +
+      '<img src="' + G.getUnitImg(u.defId, u.evo) + '" alt="" draggable="false">' +
+      '<div class="uname">' + G.esc(d.name) + '</div>' +
+      (u.evo ? '<div class="ustars">' + '★'.repeat(u.evo) + '</div>' : '') +
+      (t ? '<div class="utrait" style="--c:' + G.RARITIES[t.rarity].color + '">' + G.esc(t.name) + '</div>' : '') +
+      (u.locked ? '<div class="ulock">🔒</div>' : '') +
+      (placed ? '<div class="uplaced" title="No mapa">📍</div>' : '') +
+      '</div>';
+  },
+  detailHTML(u) {
+    const d = G.UNITS[u.defId], rar = G.RARITIES[d.rarity], st = G.unitStats(u);
+    const t = u.trait ? G.TRAIT_BY_ID[u.trait] : null;
+    const mats = G.Game.evolveMaterials(u).length;
+    const placed = G.Game.isPlaced(u.uid);
+    return '<div class="detail r' + d.rarity + '">' +
+      '<img src="' + G.getUnitImg(u.defId, u.evo) + '" alt="">' +
+      '<div class="dinfo">' +
+      '<div class="dname">' + G.esc(G.unitName(u)) + ' ' + (u.evo ? '<span class="gold">' + '★'.repeat(u.evo) + '</span>' : '') + '</div>' +
+      '<div class="drar" style="color:' + rar.color + '">' + rar.name + ' · ' + G.ATTACK_TYPES[d.type].icon + ' ' + G.ATTACK_TYPES[d.type].name + '</div>' +
+      '<div class="dstats"><span>⚔ ' + G.fmt(st.dmg) + '</span><span>⚡ ' + st.spd.toFixed(2) + '/s</span><span>🎯 ' + Math.round(st.range) + '</span><span>📈 DPS ' + G.fmt(st.dps) + '</span></div>' +
+      '<div class="dtrait">' + (t ? 'Traço: <b style="color:' + G.RARITIES[t.rarity].color + '">' + t.name + '</b> — ' + t.desc : 'Sem traço') + '</div>' +
+      '</div></div>' +
+      '<div class="dbtns">' +
+      (placed ? '<button class="btn sm" data-act="unplace">↩ Tirar do mapa</button>' : '<button class="btn sm primary" data-act="place">📍 Posicionar</button>') +
+      '<button class="btn sm" data-act="lock">' + (u.locked ? '🔓 Destravar' : '🔒 Travar') + '</button>' +
+      '<button class="btn sm" data-act="sell" ' + (u.locked ? 'disabled' : '') + '>💰 Vender +' + G.fmt(G.Game.sellValue(u)) + '</button>' +
+      (u.evo < 2 ? '<button class="btn sm ' + (mats >= 2 ? 'glow' : '') + '" data-act="evolve" ' + (mats >= 2 ? '' : 'disabled') + '>🌟 Evoluir (' + Math.min(3, mats + 1) + '/3)</button>' : '<button class="btn sm" disabled>🌟 Evolução máxima</button>') +
+      '<button class="btn sm" data-act="trait" ' + (G.state.shards < 1 ? 'disabled' : '') + '>🎲 Traço (💎1)</button>' +
+      '</div>';
+  },
+  renderInv() {
+    const s = G.state;
+    const list = this.sortedUnits().filter(u => this.filter < 0 || G.UNITS[u.defId].rarity === this.filter);
+    const det = this.detailUid != null ? G.Game.unitByUid(this.detailUid) : null;
+    if (!det) this.detailUid = null;
+    let h = '';
+    h += det ? this.detailHTML(det) : '<div class="hint">' + (s.units.length ? 'Toque numa unidade para ver detalhes e selecioná-la. No computador você também pode <b>arrastá-la</b> até um espaço do mapa.' : 'Seu inventário está vazio. Toque em <b>ROLAR</b>!') + '</div>';
+    h += '<div class="filters"><button class="chipbtn ' + (this.filter < 0 ? 'on' : '') + '" data-act="filter" data-r="-1">Todas</button>' +
+      G.RARITIES.map(r => '<button class="chipbtn ' + (this.filter === r.id ? 'on' : '') + '" style="--c:' + r.color + '" data-act="filter" data-r="' + r.id + '">' + r.name + '</button>').join('') +
+      '<span class="count">' + s.units.length + '/' + G.INV_MAX + '</span></div>';
+    h += '<div class="bulk"><button class="btn xs" data-act="autoplace">⚡ Auto-posicionar</button><button class="btn xs" data-act="evolveall">🌟 Evoluir tudo</button>' +
+      '<button class="btn xs danger" data-act="sellr" data-r="0">Vender Comuns</button><button class="btn xs danger" data-act="sellr" data-r="1">Vender Incomuns</button></div>';
+    h += '<div class="inv-grid">' + (list.length ? list.map(u => this.unitCard(u)).join('') : '<div class="empty">Nenhuma unidade aqui.</div>') + '</div>';
+    this.content.innerHTML = h;
+  },
+
+  onContentClick(e) {
+    if (this.dragJustEnded) { this.dragJustEnded = false; return; }
+    const card = e.target.closest('.ucard');
+    if (card && this.tab === 'inv') {
+      const uid = +card.dataset.uid;
+      if (this.selUid === uid) { this.selUid = null; }
+      else {
+        this.selUid = uid; G.bus.emit('select');
+        if (innerWidth <= 860) document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      this.detailUid = uid;
+      G.Sfx.tick();
+      this.render(); return;
+    }
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    const act = a.dataset.act, g = G.Game, uid = this.detailUid;
+    switch (act) {
+      case 'filter': this.filter = +a.dataset.r; this.render(); break;
+      case 'place': this.selUid = uid; G.bus.emit('select'); this.toast('Toque num espaço do mapa para posicionar.', '#7df9ff'); this.render(); break;
+      case 'unplace': g.unplace(uid); break;
+      case 'lock': { const u = g.unitByUid(uid); if (u) { u.locked = !u.locked; this.render(); } break; }
+      case 'sell': { const v = g.sell(uid); if (v) this.toast('Vendida por 💰' + G.fmt(v), '#ffd23d'); break; }
+      case 'evolve': g.evolve(uid); break;
+      case 'trait': {
+        const u = g.unitByUid(uid);
+        if (u && u.trait && G.TRAIT_BY_ID[u.trait].rarity >= 3) {
+          this.modal({ title: 'Substituir traço?', html: '<p>Esta unidade tem o traço <b>' + G.TRAIT_BY_ID[u.trait].name + '</b>. Rolar um novo traço vai substituí-lo.</p>',
+            buttons: [{ text: 'Cancelar' }, { text: 'Rolar mesmo assim', cls: 'danger', onClick: () => g.rollTrait(uid) }] });
+        } else g.rollTrait(uid);
+        break;
+      }
+      case 'autoplace': g.autoPlace(); break;
+      case 'evolveall': g.evolveAll(); break;
+      case 'sellr': {
+        const r = +a.dataset.r;
+        this.modal({ title: 'Vender ' + G.RARITIES[r].name + 's?', html: '<p>Vende todas as unidades ' + G.RARITIES[r].name + ' que não estão travadas nem posicionadas no mapa.</p>',
+          buttons: [{ text: 'Cancelar' }, { text: 'Vender', cls: 'danger', onClick: () => g.sellRarity(r) }] });
+        break;
+      }
+      case 'upg': g.buyUpgrade(a.dataset.id); break;
+      case 'auto': g.unlockAuto(); break;
+      case 'travel': g.travel(+a.dataset.z); this.toast('Viajando para ' + G.ZONES[+a.dataset.z].name + '...', '#7df9ff'); break;
+      case 'unlockzone': g.unlockZone(+a.dataset.z); break;
+      case 'prestige':
+        this.modal({ title: '✨ Prestígio', html: '<p>Você vai <b>perder todo o ouro, as zonas desbloqueadas e o progresso de ondas</b>.</p><p>Você mantém unidades, melhorias, fragmentos e o Índice.</p><p>Ganho permanente: <b>+50% ouro</b>, <b>+25% sorte</b> e <b>+20% dano</b> por nível de prestígio.</p>',
+          buttons: [{ text: 'Cancelar' }, { text: 'Fazer Prestígio!', cls: 'primary', onClick: () => g.doPrestige() }] });
+        break;
+      case 'claim': g.claimQuest(+a.dataset.i); break;
+      case 'code': g.redeemCode(this.$('codeInput').value); this.$('codeInput').value = ''; break;
+      case 'sound': G.state.settings.sound = !G.state.settings.sound; this.render(); break;
+      case 'autosell': { const r = +a.dataset.r; G.state.settings.autoSell[r] = !G.state.settings.autoSell[r]; this.render(); break; }
+      case 'export': { const ta = this.$('saveText'); ta.value = G.Save.exportStr(); ta.select(); try { navigator.clipboard && navigator.clipboard.writeText(ta.value); this.toast('📋 Save copiado!', '#4dff88'); } catch (err) { } break; }
+      case 'import': {
+        const v = this.$('saveText').value;
+        if (!v.trim()) { this.toast('Cole o texto do save na caixa primeiro.', '#ff9b2f'); break; }
+        this.modal({ title: 'Importar save?', html: '<p>O progresso atual será substituído.</p>', buttons: [{ text: 'Cancelar' }, { text: 'Importar', cls: 'danger', onClick: () => { if (!G.Save.importStr(v)) this.toast('❌ Texto de save inválido.', '#ff4d6d'); } }] });
+        break;
+      }
+      case 'save': G.Save.save(); this.toast('💾 Jogo salvo!', '#4dff88'); break;
+      case 'reset':
+        this.modal({ title: '⚠️ Resetar progresso', html: '<p>Isso apaga <b>TODO</b> o seu progresso e não pode ser desfeito.</p><p>Digite <b>RESETAR</b> para confirmar:</p><input id="resetConfirm" class="input" autocomplete="off">',
+          buttons: [{ text: 'Cancelar' }, { text: 'Apagar tudo', cls: 'danger', keep: true, onClick: () => {
+            if ((this.$('resetConfirm').value || '').trim().toUpperCase() === 'RESETAR') G.Save.reset();
+            else { this.toast('Digite RESETAR para confirmar.', '#ff9b2f'); return false; }
+          } }] });
+        break;
+    }
+  },
+
+  /* Arrastar unidade do inventário para o mapa (mouse/caneta) */
+  onPointerDown(e) {
+    const card = e.target.closest('.ucard');
+    if (!card || e.pointerType === 'touch' || e.button !== 0) return;
+    const uid = +card.dataset.uid, sx = e.clientX, sy = e.clientY;
+    let dragging = false;
+    const ghost = this.$('dragGhost');
+    const move = ev => {
+      if (!dragging && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) {
+        dragging = true;
+        const u = G.Game.unitByUid(uid);
+        ghost.src = G.getUnitImg(u.defId, u.evo); ghost.classList.remove('hidden');
+        this.selUid = uid; G.bus.emit('select');
+      }
+      if (dragging) { ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; }
+    };
+    const up = ev => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      if (!dragging) return;
+      ghost.classList.add('hidden');
+      this.dragJustEnded = true; setTimeout(() => { this.dragJustEnded = false; }, 50);
+      const si = G.Battle.slotAtClient(ev.clientX, ev.clientY);
+      if (si >= 0) G.Game.placeUnit(uid, si);
+      else { this.selUid = null; this.render(); }
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  },
+
+  showSlotInfo(si) {
+    const uid = G.state.placed[si], u = G.Game.unitByUid(uid); if (!u) return;
+    this.infoSlot = si;
+    this.modal({
+      title: '📍 Espaço ' + (si + 1), html: this.detailHTML(u).replace(/<div class="dbtns">[\s\S]*$/, ''),
+      buttons: [{ text: 'Fechar' }, { text: '↩ Tirar do mapa', cls: 'danger', onClick: () => G.Game.unplace(uid) },
+        { text: '🎒 Ver no inventário', cls: 'primary', onClick: () => { this.detailUid = uid; this.setTab('inv'); } }],
+      onClose: () => { this.infoSlot = null; }
+    });
+  },
+
+  /* ---------- Melhorias ---------- */
+  renderUpg() {
+    const s = G.state, g = G.Game;
+    const eff = {
+      click: l => G.fmt((5 + 4 * l) * Math.pow(1.12, l) * g.dmgMult()) + ' dano',
+      gold: l => 'x' + (Math.pow(1.15, l) * (1 + 0.5 * s.prestige)).toFixed(2) + ' ouro',
+      speed: l => Math.max(0.6, 3 * Math.pow(0.84, l)).toFixed(2) + 's por giro',
+      luck: l => '+' + (l * 10) + '% sorte',
+      slots: l => Math.min(10, 3 + l) + ' espaços'
+    };
+    let h = '<div class="sec-title">Melhorias</div>';
+    h += G.UPGRADES.map(u => {
+      const l = s.upg[u.id], max = l >= u.max, c = g.upgradeCost(u.id);
+      return '<div class="row-card"><div class="rc-icon">' + u.icon + '</div><div class="rc-body"><div class="rc-name">' + u.name + ' <span class="lvl">Nv ' + l + (u.max < 100 ? '/' + u.max : '') + '</span></div>' +
+        '<div class="rc-desc">' + u.desc + '</div><div class="rc-eff">' + eff[u.id](l) + (max ? '' : ' → <b>' + eff[u.id](l + 1) + '</b>') + '</div></div>' +
+        (max ? '<button class="btn sm" disabled>MÁX</button>' : '<button class="btn sm buy" data-act="upg" data-id="' + u.id + '" data-cost="' + c + '">💰 ' + G.fmt(c) + '</button>') + '</div>';
+    }).join('');
+    h += '<div class="row-card"><div class="rc-icon">🤖</div><div class="rc-body"><div class="rc-name">Rolagem Automática</div><div class="rc-desc">Rola sozinho sempre que houver ouro. Liga/desliga no botão Auto.</div></div>' +
+      (s.autoUnlocked ? '<button class="btn sm" disabled>✔ Comprado</button>' : '<button class="btn sm buy" data-act="auto" data-cost="' + G.AUTO_ROLL_COST + '">💰 ' + G.fmt(G.AUTO_ROLL_COST) + '</button>') + '</div>';
+    h += '<div class="sec-title">Bônus atuais</div><div class="bonus-grid">' +
+      '<div>🍀 Sorte total <b>x' + g.luck().toFixed(2) + '</b></div><div>💰 Ouro <b>x' + g.goldMult().toFixed(2) + '</b></div>' +
+      '<div>⚔ Dano <b>x' + g.dmgMult().toFixed(2) + '</b></div><div>👆 Clique <b>' + G.fmt(g.clickDmg()) + '</b></div>' +
+      '<div>📈 Ouro/s <b>' + G.fmt(s.gps) + '</b></div><div>🎲 Rolagem <b>' + G.fmt(g.rollCost()) + '</b></div></div>';
+    this.content.innerHTML = h;
+    this.refreshAfford();
+  },
+  refreshAfford() {
+    this.content.querySelectorAll('[data-cost]').forEach(b => b.classList.toggle('cant', G.state.gold < +b.dataset.cost));
+  },
+
+  /* ---------- Zonas ---------- */
+  renderZones() {
+    const s = G.state, g = G.Game;
+    let h = '<div class="sec-title">Zonas</div>';
+    h += G.ZONES.map((z, i) => {
+      const st = g.zoneStatus(i), cur = s.zone === i;
+      let btn;
+      if (cur) btn = '<button class="btn sm" disabled>Aqui</button>';
+      else if (st === 'open') btn = '<button class="btn sm primary" data-act="travel" data-z="' + i + '">Viajar</button>';
+      else if (st === 'buyable') btn = '<button class="btn sm buy" data-act="unlockzone" data-z="' + i + '" data-cost="' + z.unlock + '">🔓 💰' + G.fmt(z.unlock) + '</button>';
+      else btn = '<button class="btn sm" disabled>🔒</button>';
+      const req = st === 'locked' ? '<div class="rc-desc">Conclua a onda ' + G.WAVES_PER_ZONE + ' de "' + G.ZONES[i - 1].name + '" e pague 💰' + G.fmt(z.unlock) + '.</div>' : '';
+      return '<div class="row-card zone z' + i + (cur ? ' cur' : '') + (st === 'locked' ? ' locked' : '') + '"><div class="rc-icon">' + z.icon + '</div><div class="rc-body">' +
+        '<div class="rc-name">' + z.name + (s.zoneCleared[i] ? ' <span class="ok">✔ concluída</span>' : '') + '</div>' +
+        '<div class="rc-desc">Inimigos: ' + z.enemy.name + ', ' + z.fast.name + ' · Chefão: <b>' + z.boss.name + '</b> (' + (G.SKILL_NAMES[z.skill] || 'Todos os poderes!') + ')</div>' +
+        '<div class="rc-eff">Melhor onda: ' + s.zoneBest[i] + ' · Ouro x' + G.fmt(Math.pow(10, i)) + '</div>' + req + '</div>' + btn + '</div>';
+    }).join('');
+    const can = g.canPrestige();
+    h += '<div class="sec-title">✨ Prestígio (nível ' + s.prestige + ')</div>' +
+      '<div class="row-card prest"><div class="rc-body"><div class="rc-desc">Reseta ouro e zonas em troca de multiplicadores permanentes: <b>+50% ouro, +25% sorte e +20% dano</b> por nível. ' +
+      'Requer ter desbloqueado a 3ª zona (Floresta Assombrada).</div>' +
+      '<div class="rc-eff">Atual: ouro x' + (1 + 0.5 * s.prestige).toFixed(1) + ' · sorte x' + (1 + 0.25 * s.prestige).toFixed(2) + ' · dano x' + (1 + 0.2 * s.prestige).toFixed(1) +
+      ' → próximo: ouro x' + (1 + 0.5 * (s.prestige + 1)).toFixed(1) + ' · sorte x' + (1 + 0.25 * (s.prestige + 1)).toFixed(2) + ' · dano x' + (1 + 0.2 * (s.prestige + 1)).toFixed(1) + '</div></div>' +
+      '<button class="btn sm ' + (can ? 'glow' : '') + '" data-act="prestige" ' + (can ? '' : 'disabled') + '>✨ Prestígio</button></div>';
+    this.content.innerHTML = h;
+    this.refreshAfford();
+  },
+
+  /* ---------- Índice ---------- */
+  renderIndex() {
+    const s = G.state;
+    const n = Object.keys(s.discovered).length;
+    let h = '<div class="sec-title">Índice — ' + n + '/' + G.UNITS.length + ' descobertas</div>';
+    h += '<div class="idx-bar"><div style="width:' + (n / G.UNITS.length * 100) + '%"></div></div>';
+    G.RARITIES.forEach(r => {
+      h += '<div class="idx-rar" style="color:' + r.color + '">' + r.name + ' <small>(' + (r.chance < 1 ? r.chance.toFixed(1) : r.chance) + '%)</small></div><div class="inv-grid idx">';
+      G.UNITS.filter(u => u.rarity === r.id).forEach(u => {
+        const got = s.discovered[u.id];
+        const owned = s.units.filter(x => x.defId === u.id).length;
+        h += '<div class="ucard r' + r.id + (got ? '' : ' unknown') + '" title="' + (got ? G.esc(u.name) : '???') + '">' +
+          '<img src="' + G.getUnitImg(u.id, 0, !got) + '" alt="" draggable="false"><div class="uname">' + (got ? G.esc(u.name) : '???') + '</div>' +
+          (got ? '<div class="umeta">' + G.ATTACK_TYPES[u.type].icon + ' ⚔' + u.dmg + ' · x' + owned + '</div>' : '') + '</div>';
+      });
+      h += '</div>';
+    });
+    this.content.innerHTML = h;
+  },
+
+  /* ---------- Missões e códigos ---------- */
+  renderQuests() {
+    const s = G.state, g = G.Game;
+    g.ensureQuests(); this.marked.quests = false;
+    const tomorrow = new Date(); tomorrow.setHours(24, 0, 0, 0);
+    let h = '<div class="sec-title">📜 Missões diárias <small id="qReset">renovam em ' + G.fmtTime((tomorrow - Date.now()) / 1000) + '</small></div>';
+    h += s.quests.list.map((q, i) => {
+      const inf = g.questInfo(q), rw = inf.def.reward;
+      const rtxt = [rw.goldRolls ? '💰' + G.fmt(g.rollCost() * rw.goldRolls) : '', rw.shards ? '💎' + rw.shards : '', rw.boost ? '🍀x2 ' + rw.boost + 'min' : ''].filter(Boolean).join(' · ');
+      return '<div class="row-card quest' + (q.claimed ? ' done' : '') + '"><div class="rc-body"><div class="rc-name">' + inf.def.text + '</div>' +
+        '<div class="qbar"><div style="width:' + (inf.prog / inf.def.target * 100) + '%"></div><span data-q="' + i + '">' + inf.prog + '/' + inf.def.target + '</span></div>' +
+        '<div class="rc-eff">Recompensa: ' + rtxt + '</div></div>' +
+        (q.claimed ? '<button class="btn sm" disabled>✔</button>' : '<button class="btn sm ' + (inf.done ? 'glow' : '') + '" data-act="claim" data-i="' + i + '" ' + (inf.done ? '' : 'disabled') + '>Coletar</button>') + '</div>';
+    }).join('');
+    h += '<div class="sec-title">🎁 Códigos</div><div class="code-row"><input id="codeInput" class="input" placeholder="Digite um código" autocomplete="off"><button class="btn sm primary" data-act="code">Resgatar</button></div>' +
+      '<div class="rc-desc">Dica: o README traz alguns códigos. Comece com <b>BEMVINDO</b>!</div>';
+    this.content.innerHTML = h;
+    const inp = this.$('codeInput');
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { g.redeemCode(inp.value); inp.value = ''; } });
+    this.questSig = this.questSignature();
+  },
+  questSignature() { const s = G.state; return s.quests ? s.quests.day + s.quests.list.map(q => G.Game.questInfo(q).prog + (q.claimed ? 'c' : '')).join(',') : ''; },
+  refreshQuests() {
+    if (document.activeElement && document.activeElement.id === 'codeInput') return;
+    if (this.questSignature() !== this.questSig) this.render();
+  },
+
+  /* ---------- Configurações ---------- */
+  renderCfg() {
+    const s = G.state;
+    let h = '<div class="sec-title">⚙️ Configurações</div>';
+    h += '<div class="row-card"><div class="rc-body"><div class="rc-name">Som</div><div class="rc-desc">Efeitos gerados por Web Audio.</div></div><button class="btn sm ' + (s.settings.sound ? 'on' : '') + '" data-act="sound">' + (s.settings.sound ? '🔊 Ligado' : '🔇 Desligado') + '</button></div>';
+    h += '<div class="row-card"><div class="rc-body"><div class="rc-name">Venda automática</div><div class="rc-desc">Unidades repetidas destas raridades são vendidas na hora (unidades novas nunca são vendidas).</div>' +
+      '<div class="filters">' + G.RARITIES.slice(0, 4).map(r => '<button class="chipbtn ' + (s.settings.autoSell[r.id] ? 'on' : '') + '" style="--c:' + r.color + '" data-act="autosell" data-r="' + r.id + '">' + (s.settings.autoSell[r.id] ? '✔ ' : '') + r.name + '</button>').join('') + '</div></div></div>';
+    h += '<div class="sec-title">💾 Salvamento</div><div class="rc-desc">O jogo salva sozinho a cada 10 segundos e ao fechar.</div>' +
+      '<textarea id="saveText" class="input" rows="4" placeholder="Clique em Exportar para gerar o texto do save, ou cole aqui um save para importar."></textarea>' +
+      '<div class="bulk"><button class="btn sm" data-act="save">💾 Salvar agora</button><button class="btn sm" data-act="export">📤 Exportar</button><button class="btn sm" data-act="import">📥 Importar</button><button class="btn sm danger" data-act="reset">🗑️ Resetar</button></div>';
+    const st = s.stats;
+    h += '<div class="sec-title">📊 Estatísticas</div><div class="bonus-grid">' +
+      '<div>Rolagens <b>' + G.fmt(st.rolls) + '</b></div><div>Inimigos <b>' + G.fmt(st.kills) + '</b></div><div>Chefões <b>' + G.fmt(st.bosses) + '</b></div>' +
+      '<div>Cliques <b>' + G.fmt(st.clicks) + '</b></div><div>Evoluções <b>' + G.fmt(st.evolves) + '</b></div><div>Ouro total <b>' + G.fmt(st.goldEarned) + '</b></div></div>';
+    h += '<div class="rc-desc" style="margin-top:10px">Atalhos: <b>Espaço</b> ou <b>R</b> = rolar · <b>Esc</b> = cancelar seleção.</div>';
+    this.content.innerHTML = h;
+  },
+
+  /* ---------- Modal e avisos ---------- */
+  modal(o) {
+    this.$('mTitle').innerHTML = o.title || '';
+    this.$('mBody').innerHTML = o.html || '';
+    const bx = this.$('mBtns'); bx.innerHTML = '';
+    (o.buttons || [{ text: 'OK' }]).forEach(b => {
+      const el = document.createElement('button');
+      el.className = 'btn ' + (b.cls || ''); el.textContent = b.text;
+      el.onclick = () => { const r = b.onClick ? b.onClick() : undefined; if (r !== false) this.closeModal(); };
+      bx.appendChild(el);
+    });
+    this.modalOnClose = o.onClose;
+    this.modalDismiss = o.dismiss !== false;
+    this.$('modal').classList.remove('hidden');
+  },
+  closeModal() {
+    const m = this.$('modal'); if (m.classList.contains('hidden')) return;
+    m.classList.add('hidden');
+    if (this.modalOnClose) { const f = this.modalOnClose; this.modalOnClose = null; f(); }
+  },
+  toast(html, color, ms) {
+    const t = document.createElement('div');
+    t.className = 'toast'; t.style.setProperty('--c', color || '#7df9ff'); t.innerHTML = html;
+    const box = this.$('toasts'); box.appendChild(t);
+    while (box.children.length > 5) box.firstChild.remove();
+    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, ms || 2600);
+  },
+  rollToast(def, isNew, sold) {
+    const r = G.RARITIES[def.rarity];
+    this.toast('<img src="' + G.getUnitImg(def.id, 0) + '" class="t-img"><span><b style="color:' + r.color + '">' + r.name + '</b> ' + G.esc(def.name) + (isNew ? ' <i class="newtag">NOVO</i>' : '') +
+      (sold ? ' <small>(vendida +' + G.fmt(sold) + ')</small>' : '') + '</span>', r.color, 1800);
+  }
+};
