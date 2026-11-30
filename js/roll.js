@@ -98,8 +98,9 @@ G.Roll = {
     const shiny = Math.random() < this.SHINY_CHANCE;
     const isNew = !s.discovered[def.id];
     s.discovered[def.id] = true;
+    G.Progress.onRoll(def, isNew);
     let unit = null, sold = 0;
-    if (!isNew && !shiny && s.settings.autoSell[r]) {
+    if (!isNew && !shiny && s.settings.autoSell[r] && G.Progress.unlocked('autoSell')) {
       sold = G.Game.sellValue({ defId: def.id, evo: 0 });
       G.Game.addGold(sold, true);
     } else unit = G.Game.addUnit(def.id, shiny);
@@ -109,7 +110,8 @@ G.Roll = {
 
     this.busy = true;
     try {
-      const skip = s.settings.skipAnim || auto;
+      // até o nível 20, Épicos e acima sempre mostram a animação
+      const skip = auto || (s.settings.skipAnim && (r < 3 || G.Progress.unlocked('skipEpic')));
       this.lastShiny = shiny;
       if (shiny) setTimeout(() => G.UI.toast('✨ <b>BRILHANTE!</b> ' + G.esc(def.name) + ' brilhante (+15% de dano).', '#fff6a0', 4000), skip ? 0 : G.Game.rollTime() * 1000 + 600);
       if (!skip) await this.animate(def, isNew, sold, pityHit);

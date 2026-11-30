@@ -171,22 +171,22 @@ G.ZONES = [
     fast:  { name: 'Pirata Saqueador', kind: 'marine', color: '#c4182c' },
     boss:  { name: 'Almirante Magma', kind: 'marine', color: '#ff5a1a', accent: '#8a1a0a' },
     skill: 'stun', ambient: 'bubbles' },
-  { name: 'Torneio no Planeta Verde', anime: 'Dragon Ball', icon: '🐉', unlock: 150000,
+  { name: 'Torneio no Planeta Verde', anime: 'Dragon Ball', icon: '🐉', unlock: 50000,
     enemy: { name: 'Brotinho Alienígena', kind: 'alien', color: '#6fd36f' },
     fast:  { name: 'Soldado de Elite', kind: 'alien', color: '#c86bff' },
     boss:  { name: 'Imperador Gélido', kind: 'alien', color: '#f4f0ff', accent: '#a855ff' },
     skill: 'heal', ambient: 'ki' },
-  { name: 'Muralha dos Titãs', anime: 'Attack on Titan', icon: '🧱', unlock: 6e6,
+  { name: 'Muralha dos Titãs', anime: 'Attack on Titan', icon: '🧱', unlock: 600000,
     enemy: { name: 'Titã Puro', kind: 'titan', color: '#e8b89a' },
     fast:  { name: 'Titã Anormal', kind: 'titan', color: '#d49a80' },
     boss:  { name: 'Titã Colossal', kind: 'titan', color: '#c8463a', accent: '#ffe0c8' },
     skill: 'stun', ambient: 'steam' },
-  { name: 'Distrito Amaldiçoado', anime: 'Jujutsu Kaisen', icon: '🌃', unlock: 2.5e8,
+  { name: 'Distrito Amaldiçoado', anime: 'Jujutsu Kaisen', icon: '🌃', unlock: 7e6,
     enemy: { name: 'Maldição Menor', kind: 'curse', color: '#6a7a5a' },
     fast:  { name: 'Maldição Veloz', kind: 'curse', color: '#8a5aa8' },
     boss:  { name: 'Rei das Maldições', kind: 'curse', color: '#3a0a1a', accent: '#ff3355' },
     skill: 'summon', ambient: 'neon' },
-  { name: 'Castelo Infinito', anime: 'Demon Slayer', icon: '🏯', unlock: 1e10,
+  { name: 'Castelo Infinito', anime: 'Demon Slayer', icon: '🏯', unlock: 8e7,
     enemy: { name: 'Oni Faminto', kind: 'oni', color: '#8a3a5a' },
     fast:  { name: 'Oni da Lua Inferior', kind: 'oni', color: '#3a4a8a' },
     boss:  { name: 'Lorde dos Demônios', kind: 'oni', color: '#1a0a14', accent: '#ff2a55' },
@@ -229,20 +229,31 @@ G.CODES = {
 /* =========================================================
    Progressão gradual
    ========================================================= */
+/* 3.1 Nível de Conta: nunca reseta */
+G.ACC = {
+  xpBase: 100, xpGrowth: 1.18,          // XP do próximo nível = round(xpBase * xpGrowth^(nível-1))
+  dmgPerLvl: 0.01, goldPerLvl: 0.01,    // +1% de dano e +1% de ouro por nível
+  xp: { kill: 1, boss: 50, wave: 10, roll: 2, discover: 25, quest: 150 }  // kill/boss/wave × (fase+1); discover × (raridade+1)
+};
 /* Recursos liberados pelo nível da conta */
 G.UNLOCKS = {
-  call:      { lvl: 2,  name: '⏭ Chamar onda cedo' },
-  speed2:    { lvl: 3,  name: '⏩ Velocidade x2' },
-  evolve:    { lvl: 4,  name: '🌟 Evolução de personagens' },
-  quests:    { lvl: 5,  name: '📜 Missões diárias' },
-  auto:      { lvl: 5,  name: '🤖 Rolagem automática' },
-  slotUp:    { lvl: 6,  name: '⬆ Melhorar unidade em campo' },
-  traits:    { lvl: 8,  name: '✨ Traços' },
-  hard:      { lvl: 10, name: '🔥 Modo Difícil' },
-  speed3:    { lvl: 12, name: '⏩ Velocidade x3' },
-  prestige:  { lvl: 15, name: '✨ Prestígio' },
-  nightmare: { lvl: 20, name: '💀 Modo Pesadelo' }
+  autoSell: { lvl: 3,  name: '💰 Venda automática' },
+  speed2:   { lvl: 5,  name: '⏩ Velocidade x2' },
+  target:   { lvl: 8,  name: '🎯 Prioridade de mira' },
+  speed3:   { lvl: 12, name: '⏩ Velocidade x3' },
+  quest4:   { lvl: 15, name: '📜 4ª missão diária' },
+  skipEpic: { lvl: 20, name: '⏭ Pular animação de Épicos e acima' }
 };
+/* 3.5 Marcos de fase (pagos uma vez por fase, nunca resetam) */
+G.MILESTONES = {
+  5:  { freeRolls: 3 },
+  10: { shards: 2 },
+  15: { freeRolls: 5 },
+  20: { shards: 5, xpZone: 500 }      // xpZone × (fase+1)
+};
+G.INFINITE_MILESTONE = { every: 10, shards: 1, xpZone: 200 };
+G.GOLD_GROWTH = { normal: 1.07, infinite: 1.10 };   // crescimento do ouro por onda (até a 20 / depois da 20)
+G.GOLD_UPG_SOFTCAP = { lvl: 50, mult: 1.05 };       // Ouro por Inimigo: depois do nível 50 cada nível dá 1,05x
 
 /* Dificuldades de cada fase */
 G.DIFFS = [
@@ -301,9 +312,9 @@ G.ENEMY_ATK = {
     { id: 'hard6',  name: 'Veterano',              desc: 'Conclua o Castelo no Difícil', get: zc(1, 5),   n: 1,      rw: { shards: 25 } },
     { id: 'night1', name: 'Sobrevivente',          desc: 'Conclua uma fase no Pesadelo', get: anyD(2),    n: 1,      rw: { shards: 25 } },
     { id: 'night6', name: 'Deus da Defesa',        desc: 'Conclua o Castelo no Pesadelo', get: zc(2, 5),  n: 1,      rw: { shards: 80, boost: 120 } },
-    { id: 'lv10',   name: 'Aprendiz',              desc: 'Conta nível 10',            get: s => s.acct.lvl, n: 10,   rw: { shards: 5 } },
-    { id: 'lv25',   name: 'Mestre',                desc: 'Conta nível 25',            get: s => s.acct.lvl, n: 25,   rw: { shards: 15 } },
-    { id: 'lv50',   name: 'Grão-Mestre',           desc: 'Conta nível 50',            get: s => s.acct.lvl, n: 50,   rw: { shards: 40 } },
+    { id: 'lv10',   name: 'Aprendiz',              desc: 'Conta nível 10',            get: s => s.acc.lvl, n: 10,   rw: { shards: 5 } },
+    { id: 'lv25',   name: 'Mestre',                desc: 'Conta nível 25',            get: s => s.acc.lvl, n: 25,   rw: { shards: 15 } },
+    { id: 'lv50',   name: 'Grão-Mestre',           desc: 'Conta nível 50',            get: s => s.acc.lvl, n: 50,   rw: { shards: 40 } },
     { id: 'ul60',   name: 'Treinamento Completo',  desc: 'Leve um personagem ao nível 60', get: s => Math.max(0, ...s.units.map(u => u.lvl || 1)), n: 60, rw: { shards: 20 } },
     { id: 'p1',     name: 'Renascido',             desc: 'Faça 1 Prestígio',          get: s => s.prestige, n: 1,    rw: { shards: 10 } },
     { id: 'p5',     name: 'Ciclo Eterno',          desc: 'Faça 5 Prestígios',         get: s => s.prestige, n: 5,    rw: { shards: 30 } }

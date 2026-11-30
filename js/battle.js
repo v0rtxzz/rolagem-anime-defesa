@@ -138,7 +138,7 @@ window.G = window.G || {};
     waveParams(z, w) {
       return {
         hp: 12 * Math.pow(5, z) * Math.pow(1.12, w - 1),
-        gold: 3 * Math.pow(10, z) * Math.pow(1.07, w - 1),
+        gold: 3 * Math.pow(10, z) * (w <= 20 ? Math.pow(G.GOLD_GROWTH.normal, w - 1) : Math.pow(G.GOLD_GROWTH.normal, 19) * Math.pow(G.GOLD_GROWTH.infinite, w - 20)),
         count: Math.min(22, 6 + Math.floor(w * 0.6)),
         speed: 42 + z * 4 + Math.min(18, w * 0.5)
       };
@@ -214,6 +214,8 @@ window.G = window.G || {};
         if (d.aura && d.aura.lives) { this.lives = Math.min(MAX_LIVES, this.lives + d.aura.lives); this.floater('❤+' + d.aura.lives, sp.x, sp.y - 34, '#ff7ab8', 14, 1.2, true); }
       });
       s.zoneBest[z] = Math.max(s.zoneBest[z], w);
+      s.runBest[z] = Math.max(s.runBest[z] || 0, w);
+      G.Progress.onWave(z, w);
       this.lives = Math.min(MAX_LIVES, this.lives + 2);
       if (w % 10 === 0) this.lives = MAX_LIVES;
       if (w === G.WAVES_PER_ZONE && !s.zoneCleared[z]) {
@@ -291,6 +293,7 @@ window.G = window.G || {};
       G.Game.addGold(gold);
       s.stats.kills++;
       this.waveKilled = (this.waveKilled || 0) + 1;
+      G.Progress.onKill(e, this.zone);
       this.fury = Math.min(100, this.fury + (e.boss ? 25 : 0.6));
       this.floater('+' + G.fmt(gold), e.x, e.y - 10, '#ffd23d', e.boss || e.golden ? 28 : 16, 1.1, true);
       this.addFx('puff', e.x, e.y, e.def.color, e.r * 1.8, 0.4);

@@ -3,7 +3,7 @@ window.G = window.G || {};
 
 G.defaultState = function () {
   return {
-    v: 1,
+    v: 2,
     gold: 50,
     shards: 0,
     freeRolls: 1,          // primeira rolagem grátis
@@ -23,7 +23,12 @@ G.defaultState = function () {
     slotLvl: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     slotTarget: ['first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first'],
     seenMods: {},
-    acct: { lvl: 1, xp: 0 },
+    acc: { lvl: 1, xp: 0 },
+    milestones: {},
+    runBest: [0, 0, 0, 0, 0, 0],
+    stars: 0,
+    starUpg: {},
+    essence: 0,
     diff: 0,
     diffData: {},
     achieved: {},

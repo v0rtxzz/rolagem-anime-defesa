@@ -47,6 +47,36 @@ Feito só com **HTML + CSS + JavaScript puro**: não precisa de build, servidor 
 | ⏩ **Velocidade x1/x2/x3** | Bloons TD 6 | Acelere o jogo nas ondas fáceis. |
 | 🔥 **Fúria e combos** | Clicker / habilidades do jogador | Toques enchem a Fúria e fazem combo; a Fúria atinge a tela inteira. |
 
+## 📈 Progressão
+
+O jogo tem três ritmos de progresso, para sempre ter algo enchendo:
+
+### ⭐ Nível de Conta (minutos) — nunca reseta
+- XP necessário: `100 × 1,18^(nível-1)`.
+- Fontes de XP: inimigo 1 × fase · chefão 50 × fase · onda concluída 10 × fase · rolagem 2 · personagem novo 25 × raridade · missão 150.
+- Bônus permanente: **+1% de dano e +1% de ouro por nível**.
+- Recompensas: 1 rolagem grátis por nível, 2 fragmentos a cada 5 níveis e Sorte x2 por 10 min a cada 10.
+
+| Nível | Desbloqueia |
+|---|---|
+| 3 | Venda automática |
+| 5 | Velocidade x2 |
+| 8 | Prioridade de mira |
+| 12 | Velocidade x3 |
+| 15 | 4ª missão diária |
+| 20 | Pular animação de Épicos e acima |
+
+### 🏁 Marcos de Fase (pagos uma vez por fase)
+| Onda | Recompensa |
+|---|---|
+| 5 | 3 rolagens grátis |
+| 10 | 2 fragmentos |
+| 15 | 5 rolagens grátis |
+| 20 | 5 fragmentos + 500 XP × fase |
+| 30, 40, 50... (modo infinito) | 1 fragmento + 200 XP × fase |
+
+Depois da onda 20 o ouro cresce 1,10x por onda (antes 1,07x), então vale a pena empurrar o recorde.
+
 ## 🗺️ Fases (cada uma baseada num anime)
 
 Cada fase tem 20 ondas (chefões nas ondas 10 e 20) e depois continua em **modo infinito**. Concluir a onda 20 libera a compra da próxima.
@@ -55,10 +85,10 @@ Cada fase tem 20 ondas (chefões nas ondas 10 e 20) e depois continua em **modo 
 |---|---|---|---|---|---|
 | 1 | 🍃 Vila Ninja da Folha | Naruto | — | Ninja Renegado, Ninja Mensageiro | Serpente Sannin (invoca lacaios) |
 | 2 | 🏴‍☠️ Arquipélago Pirata | One Piece | 4K | Marinheiro Recruta, Pirata Saqueador | Almirante Magma (atordoa unidades) |
-| 3 | 🐉 Torneio no Planeta Verde | Dragon Ball | 150K | Brotinho Alienígena, Soldado de Elite | Imperador Gélido (regenera vida) |
-| 4 | 🧱 Muralha dos Titãs | Attack on Titan | 6M | Titã Puro, Titã Anormal | Titã Colossal (atordoa com vapor) |
-| 5 | 🌃 Distrito Amaldiçoado | Jujutsu Kaisen | 250M | Maldição Menor, Maldição Veloz | Rei das Maldições (invoca maldições) |
-| 6 | 🏯 Castelo Infinito | Demon Slayer | 10B | Oni Faminto, Oni da Lua Inferior | Lorde dos Demônios (todos os poderes) |
+| 3 | 🐉 Torneio no Planeta Verde | Dragon Ball | 50K | Brotinho Alienígena, Soldado de Elite | Imperador Gélido (regenera vida) |
+| 4 | 🧱 Muralha dos Titãs | Attack on Titan | 600K | Titã Puro, Titã Anormal | Titã Colossal (atordoa com vapor) |
+| 5 | 🌃 Distrito Amaldiçoado | Jujutsu Kaisen | 7M | Maldição Menor, Maldição Veloz | Rei das Maldições (invoca maldições) |
+| 6 | 🏯 Castelo Infinito | Demon Slayer | 80M | Oni Faminto, Oni da Lua Inferior | Lorde dos Demônios (todos os poderes) |
 
 ---
 

@@ -15,13 +15,19 @@ G.UI = {
       s.settings.autoRoll = !s.settings.autoRoll; this.renderRollBox();
     });
     this.$('chkSkip').addEventListener('change', e => { G.state.settings.skipAnim = e.target.checked; });
-    this.$('btnSpeed').addEventListener('click', () => { const s = G.state.settings; s.speed = s.speed >= 3 ? 1 : (s.speed || 1) + 1; this.renderMapCtrls(); });
+    this.$('btnSpeed').addEventListener('click', () => {
+      const s = G.state.settings, max = G.Progress.unlocked('speed3') ? 3 : G.Progress.unlocked('speed2') ? 2 : 1;
+      if (max === 1) { this.toast('⏩ Velocidade x2 libera no ' + G.Progress.lockText('speed2').replace('🔒 ', '') + ' da conta.', '#ff9b2f'); return; }
+      s.speed = (s.speed || 1) >= max ? 1 : (s.speed || 1) + 1; this.renderMapCtrls();
+    });
+    this.$('accBox').addEventListener('click', () => this.showAccount());
+    G.bus.on('acc', () => this.updateAcc());
     this.$('btnCall').addEventListener('click', () => G.Battle.callEarly());
     this.$('mBody').addEventListener('click', e => {
       const b = e.target.closest('[data-mact]'); if (!b || this.infoSlot == null) return;
       const si = this.infoSlot;
       if (b.dataset.mact === 'up') G.Game.upgradeSlot(si);
-      if (b.dataset.mact === 'tgt') { G.state.slotTarget[si] = b.dataset.v; G.Sfx.tick(); }
+      if (b.dataset.mact === 'tgt') { if (!G.Progress.unlocked('target')) { this.toast('🎯 Prioridade de mira libera no nível ' + G.UNLOCKS.target.lvl + ' da conta.', '#ff9b2f'); return; } G.state.slotTarget[si] = b.dataset.v; G.Sfx.tick(); }
       this.showSlotInfo(si);
     });
     this.$('btnRepeat').addEventListener('click', () => { const s = G.state.settings; s.repeat = !s.repeat; this.renderMapCtrls(); });
@@ -47,7 +53,7 @@ G.UI = {
     G.bus.on('roll', () => this.renderRollBox());
 
     this.$('chkSkip').checked = G.state.settings.skipAnim;
-    this.renderRollBox(); this.renderMapCtrls(); this.render(); this.updateTop();
+    this.renderRollBox(); this.renderMapCtrls(); this.render(); this.updateTop(); this.updateAcc();
   },
 
   /* ---------- Atualização contínua ---------- */
@@ -68,6 +74,22 @@ G.UI = {
       if (this.tab === 'upg' || this.tab === 'zones') this.refreshAfford();
       if (this.tab === 'quests') this.refreshQuests();
     }
+  },
+  updateAcc() {
+    const a = G.state.acc, need = G.Progress.xpNeed(a.lvl);
+    this.$('accLvl').textContent = 'Nv ' + a.lvl;
+    this.$('accFill').style.width = Math.min(100, a.xp / need * 100) + '%';
+    this.$('accBox').title = 'Nível de conta ' + a.lvl + ' — ' + G.fmt(a.xp) + '/' + G.fmt(need) + ' XP (toque para ver)';
+  },
+  showAccount() {
+    const a = G.state.acc, need = G.Progress.xpNeed(a.lvl), X = G.ACC.xp;
+    const rows = Object.keys(G.UNLOCKS).map(k => { const u = G.UNLOCKS[k]; return '<div>' + (a.lvl >= u.lvl ? '✅' : '🔒') + ' <b>Nv ' + u.lvl + '</b> — ' + u.name + '</div>'; }).join('');
+    this.modal({ title: '⭐ Nível de Conta ' + a.lvl,
+      html: '<div class="qbar"><div style="width:' + (a.xp / need * 100) + '%"></div><span>' + G.fmt(a.xp) + ' / ' + G.fmt(need) + ' XP</span></div>' +
+        '<p>Bônus permanente: <b>+' + (a.lvl - 1) + '% dano</b> e <b>+' + (a.lvl - 1) + '% ouro</b>.</p>' +
+        '<p>A cada nível: 🎲 1 rolagem grátis · a cada 5: 💎 2 fragmentos · a cada 10: 🍀 Sorte x2 por 10 min.</p>' +
+        '<p><b>Como ganhar XP:</b> inimigo ' + X.kill + ' × fase · chefão ' + X.boss + ' × fase · onda ' + X.wave + ' × fase · rolagem ' + X.roll + ' · personagem novo ' + X.discover + ' × raridade · missão ' + X.quest + '</p>' +
+        '<div class="mod-legend">' + rows + '</div>' });
   },
   updateTop() {
     const s = G.state, g = G.Game;
@@ -253,7 +275,7 @@ G.UI = {
       case 'claim': g.claimQuest(+a.dataset.i); break;
       case 'code': g.redeemCode(this.$('codeInput').value); this.$('codeInput').value = ''; break;
       case 'sound': G.state.settings.sound = !G.state.settings.sound; this.render(); break;
-      case 'autosell': { const r = +a.dataset.r; G.state.settings.autoSell[r] = !G.state.settings.autoSell[r]; this.render(); break; }
+      case 'autosell': { if (!G.Progress.unlocked('autoSell')) { this.toast('Venda automática libera no nível ' + G.UNLOCKS.autoSell.lvl + ' da conta.', '#ff9b2f'); break; } const r = +a.dataset.r; G.state.settings.autoSell[r] = !G.state.settings.autoSell[r]; this.render(); break; }
       case 'export': { const ta = this.$('saveText'); ta.value = G.Save.exportStr(); ta.select(); try { navigator.clipboard && navigator.clipboard.writeText(ta.value); this.toast('📋 Save copiado!', '#4dff88'); } catch (err) { } break; }
       case 'import': {
         const v = this.$('saveText').value;
@@ -311,7 +333,7 @@ G.UI = {
       '<div class="slotbox"><b>⬆ Nível em campo: ' + lv + '/' + G.MAX_SLOT_LVL + '</b> <small>(+30% dano, +4% alcance e +3% velocidade por nível; volta a 0 ao trocar de fase)</small>' +
       (st ? '<div class="rc-eff">Agora no mapa: ⚔ ' + G.fmt(st.dmg) + ' · ⚡ ' + st.spd.toFixed(2) + '/s · 🎯 ' + Math.round(st.range) + '</div>' : '') +
       '<div class="row">' + (max ? '<button class="btn sm" disabled>Nível máximo</button>' : '<button class="btn sm buy' + (G.state.gold < cost ? ' cant' : '') + '" data-mact="up">⬆ Melhorar 💰' + G.fmt(cost) + '</button>') + '</div>' +
-      '<div class="row"><b>🎯 Mirar em:</b> ' + Object.keys(T).map(k => '<button class="chipbtn ' + (tg === k ? 'on' : '') + '" data-mact="tgt" data-v="' + k + '">' + T[k] + '</button>').join('') + '</div></div>';
+      '<div class="row"><b>🎯 Mirar em:</b> ' + (G.Progress.unlocked('target') ? '' : '<small>' + G.Progress.lockText('target') + '</small> ') + Object.keys(T).map(k => '<button class="chipbtn ' + (tg === k ? 'on' : '') + '" data-mact="tgt" data-v="' + k + '">' + T[k] + '</button>').join('') + '</div></div>';
     this.modal({
       title: '📍 Espaço ' + (si + 1), html,
       buttons: [{ text: 'Fechar' }, { text: '↩ Tirar do mapa', cls: 'danger', onClick: () => G.Game.unplace(uid) },
@@ -325,7 +347,7 @@ G.UI = {
     const s = G.state, g = G.Game;
     const eff = {
       click: l => G.fmt((5 + 4 * l) * Math.pow(1.12, l) * g.dmgMult()) + ' dano',
-      gold: l => 'x' + (Math.pow(1.15, l) * (1 + 0.5 * s.prestige)).toFixed(2) + ' ouro',
+      gold: l => 'x' + G.fmt(g.goldUpgMult(l) * 100) / 100 + ' ouro',
       speed: l => Math.max(0.6, 3 * Math.pow(0.84, l)).toFixed(2) + 's por giro',
       luck: l => '+' + (l * 10) + '% sorte',
       slots: l => Math.min(10, 3 + l) + ' espaços'
@@ -436,7 +458,7 @@ G.UI = {
     const s = G.state;
     let h = '<div class="sec-title">⚙️ Configurações</div>';
     h += '<div class="row-card"><div class="rc-body"><div class="rc-name">Som</div><div class="rc-desc">Efeitos gerados por Web Audio.</div></div><button class="btn sm ' + (s.settings.sound ? 'on' : '') + '" data-act="sound">' + (s.settings.sound ? '🔊 Ligado' : '🔇 Desligado') + '</button></div>';
-    h += '<div class="row-card"><div class="rc-body"><div class="rc-name">Venda automática</div><div class="rc-desc">Unidades repetidas destas raridades são vendidas na hora (unidades novas nunca são vendidas).</div>' +
+    h += '<div class="row-card"><div class="rc-body"><div class="rc-name">Venda automática ' + (G.Progress.unlocked('autoSell') ? '' : '<small>' + G.Progress.lockText('autoSell') + '</small>') + '</div><div class="rc-desc">Unidades repetidas destas raridades são vendidas na hora (unidades novas nunca são vendidas).</div>' +
       '<div class="filters">' + G.RARITIES.slice(0, 4).map(r => '<button class="chipbtn ' + (s.settings.autoSell[r.id] ? 'on' : '') + '" style="--c:' + r.color + '" data-act="autosell" data-r="' + r.id + '">' + (s.settings.autoSell[r.id] ? '✔ ' : '') + r.name + '</button>').join('') + '</div></div></div>';
     h += '<div class="sec-title">💾 Salvamento</div><div class="rc-desc">O jogo salva sozinho a cada 10 segundos e ao fechar.</div>' +
       '<textarea id="saveText" class="input" rows="4" placeholder="Clique em Exportar para gerar o texto do save, ou cole aqui um save para importar."></textarea>' +

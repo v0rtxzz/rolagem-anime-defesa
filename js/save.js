@@ -48,10 +48,21 @@ G.Save = {
   load() {
     let saved = null;
     try { const raw = localStorage.getItem(this.KEY); if (raw) saved = JSON.parse(raw); } catch (e) { console.warn('Save inválido', e); }
-    // migração: saves antigos sem nível de conta recebem um nível proporcional ao progresso
-    if (saved && !saved.acct && saved.stats) saved.acct = { lvl: Math.min(20, 1 + Math.floor(Math.sqrt((saved.stats.kills || 0) / 40))), xp: 0 };
-    G.state = this.sanitize(this.merge(G.defaultState(), saved || {}));
+    G.state = this.sanitize(this.migrate(this.merge(G.defaultState(), saved || {}), saved));
     return !!saved;
+  },
+
+  /* 3.7 Compatibilidade com saves antigos */
+  migrate(s, raw) {
+    if (!raw) return s;
+    if ((raw.v || 1) < 2) {
+      s.stars = (s.stars || 0) + (raw.prestige || 0) * 6;          // prestígio antigo vira estrelas
+      s.runBest = (raw.zoneBest || []).slice();
+      while (s.runBest.length < G.ZONES.length) s.runBest.push(0);
+      s.acc = { lvl: Math.min(30, 1 + Math.floor(((raw.stats && raw.stats.kills) || 0) / 500)), xp: 0 };
+      s.v = 2;
+    }
+    return s;
   },
 
   save() {
@@ -70,7 +81,7 @@ G.Save = {
       const json = decodeURIComponent(escape(atob(String(str).trim())));
       const data = JSON.parse(json);
       if (!data || typeof data !== 'object' || !Array.isArray(data.units)) throw new Error('formato');
-      const st = this.sanitize(this.merge(G.defaultState(), data));
+      const st = this.sanitize(this.migrate(this.merge(G.defaultState(), data), data));
       st.lastSave = Date.now();
       localStorage.setItem(this.KEY, JSON.stringify(st));
       G.noSave = true;

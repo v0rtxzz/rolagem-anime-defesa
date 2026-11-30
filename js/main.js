@@ -8,8 +8,9 @@ G.Game = {
     const s = G.state;
     return (1 + 0.1 * s.upg.luck) * (1 + 0.25 * s.prestige) * (this.boostActive() ? 2 : 1);
   },
-  goldMult() { const s = G.state; return Math.pow(1.15, s.upg.gold) * (1 + 0.5 * s.prestige); },
-  dmgMult() { return 1 + 0.2 * G.state.prestige; },
+  goldUpgMult(l) { const c = G.GOLD_UPG_SOFTCAP; return l <= c.lvl ? Math.pow(1.15, l) : Math.pow(1.15, c.lvl) * Math.pow(c.mult, l - c.lvl); },
+  goldMult() { const s = G.state; return this.goldUpgMult(s.upg.gold) * (1 + 0.5 * s.prestige) * G.Progress.accGold(); },
+  dmgMult() { return (1 + 0.2 * G.state.prestige) * G.Progress.accDmg(); },
   clickDmg() { const l = G.state.upg.click; return (5 + 4 * l) * Math.pow(1.12, l) * this.dmgMult(); },
   slotCount() { return Math.min(10, 3 + G.state.upg.slots); },
   rollCost() { return this.rollCostAt(G.state.zone); },
@@ -243,9 +244,15 @@ G.Game = {
   ensureQuests() {
     const s = G.state, day = G.today();
     if (s.quests && s.quests.day === day) return;
-    const pool = G.shuffle(G.QUEST_POOL.slice()).slice(0, 3);
+    const pool = G.shuffle(G.QUEST_POOL.slice()).slice(0, G.Progress.unlocked('quest4') ? 4 : 3);
     s.quests = { day, list: pool.map(q => ({ id: q.id, base: s.stats[q.stat] || 0, claimed: false })) };
     G.bus.emit('quests');
+  },
+  addFourthQuest() {
+    const s = G.state; if (!s.quests || s.quests.list.length >= 4) return;
+    const have = s.quests.list.map(q => q.id);
+    const q = G.shuffle(G.QUEST_POOL.filter(x => have.indexOf(x.id) < 0))[0];
+    if (q) { s.quests.list.push({ id: q.id, base: s.stats[q.stat] || 0, claimed: false }); G.bus.emit('quests'); }
   },
   questInfo(q) {
     const def = G.QUEST_POOL.find(x => x.id === q.id);
@@ -265,7 +272,8 @@ G.Game = {
     const info = this.questInfo(q); if (!info.done) return;
     q.claimed = true;
     const txt = this.giveReward(info.def.reward);
-    G.Sfx.win(); G.UI.toast('📜 Missão concluída! ' + txt, '#ffd23d', 4000);
+    G.Sfx.win(); G.UI.toast('📜 Missão concluída! ' + txt + ' · ⭐ ' + G.ACC.xp.quest + ' XP', '#ffd23d', 4000);
+    G.Progress.addXp(G.ACC.xp.quest);
     G.bus.emit('quests');
   },
   questsReady() { const q = G.state.quests; return q ? q.list.filter(x => !x.claimed && this.questInfo(x).done).length : 0; },
