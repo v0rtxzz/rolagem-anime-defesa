@@ -99,22 +99,19 @@ window.G = window.G || {};
     checkNewIsland() {
       const s = G.state, g = G.Game;
       s.announced = s.announced || {};
-      if (s.tutorial < 4 || s.diff > 0 || !$('modal').classList.contains('hidden') || G.Roll.busy) return;
-      for (let i = 1; i < G.ZONES.length; i++) {
-        const Z = G.ZONES[i];
-        if (g.zoneStatus(i) === 'buyable' && s.prestige >= Z.reb && !s.announced[i]) {
-          s.announced[i] = true;
-          const [c1, c2] = THEME_COLORS[Z.theme] || ['#555', '#222'];
-          G.Sfx.win(); G.FX.burst(innerWidth / 2, innerHeight / 2, ['#ffd23d', '#ffffff', c1], 120, 11);
-          this.markTab('map');
-          this.modal({ title: '🗺️ NOVA ILHA LIBERADA!', html:
-            '<div class="newisl" style="--c1:' + c1 + ';--c2:' + c2 + '"><div class="isl-icon">' + Z.icon + '</div><div class="isl-name">' + G.esc(Z.name) + '</div><div class="isl-anime">' + G.esc(Z.anime) + '</div></div>' +
-            '<p class="center">Novos inimigos, novo chefão e um <b>banner novo</b> com personagens mais fortes!</p>' +
-            '<p class="center big-gold">💰 ' + G.fmt(Z.unlock) + '</p>',
-            buttons: [{ text: 'Depois' }, { text: s.gold >= Z.unlock ? '🔓 Abrir e ir agora!' : '🗺️ Ver no mapa', cls: 'primary big', onClick: () => { if (s.gold >= Z.unlock) { g.unlockZone(i); this.setTab('battle'); } else this.setTab('map'); } }] });
-          return;
-        }
-      }
+      if (s.tutorial < 4 || s.diff > 0 || G.Battle.mode !== 'normal' || !$('modal').classList.contains('hidden') || G.Roll.busy) return;
+      const i = s.maxZone + 1, Z = G.ZONES[i];
+      if (!Z || g.zoneStatus(i) !== 'buyable' || s.prestige < Z.reb) return;
+      const can = s.gold >= Z.unlock, lvl = can ? 2 : 1;   // 1 = liberada, 2 = já dá para pagar
+      if ((s.announced[i] | 0) >= lvl) return;
+      s.announced[i] = lvl;
+      const [c1, c2] = THEME_COLORS[Z.theme] || ['#555', '#222'];
+      G.Sfx.win(); G.FX.burst(innerWidth / 2, innerHeight / 2, ['#ffd23d', '#ffffff', c1], 120, 11);
+      this.modal({ title: can ? '🗺️ PRÓXIMA ILHA PRONTA!' : '🗺️ NOVA ILHA LIBERADA!', html:
+        '<div class="newisl" style="--c1:' + c1 + ';--c2:' + c2 + '"><div class="isl-icon">' + Z.icon + '</div><div class="isl-name">' + G.esc(Z.name) + '</div><div class="isl-anime">' + G.esc(Z.anime) + '</div></div>' +
+        '<p class="center">Novos inimigos, novo chefão e um <b>banner novo</b> com personagens mais fortes. <b>Seus personagens vão junto</b>, com os níveis.</p>' +
+        (can ? '<p class="center big-gold">💰 ' + G.fmt(Z.unlock) + '</p>' : '<p class="center">Custa <b>💰 ' + G.fmt(Z.unlock) + '</b> (faltam ' + G.fmt(Z.unlock - s.gold) + '). Quando tiver o ouro, aviso de novo, e o botão <b>➡ Próxima ilha</b> fica em cima do mapa da batalha.</p>'),
+        buttons: can ? [{ text: 'Depois' }, { text: '🔓 Abrir e ir agora!', cls: 'primary big', onClick: () => g.unlockZone(i) }] : [{ text: 'Ok!', cls: 'primary' }] });
     },
 
     /* ---------- Renascimento: fácil de achar (botão no topo e cartão no Mapa) ---------- */
@@ -145,6 +142,34 @@ window.G = window.G || {};
       this.modal({ title: '🌅 Renascimento', html: h, buttons: [{ text: 'Fechar' },
         { text: R.can ? '🌅 Renascer! +' + R.gain + ' ⭐' : '🔒 Ainda não dá', cls: R.can ? 'primary big' : 'cant', onClick: () => { if (!R.can) { setTimeout(() => this.openRebirth(), 0); return; } G.Game.doPrestige(); this.setTab('map'); } }] });
       $('mBody').querySelectorAll('[data-star]').forEach(b => b.onclick = () => { P.buyStar(b.dataset.star); this.openRebirth('shop'); });
+    },
+
+    /* ---------- Próxima ilha direto da batalha ---------- */
+    nextIslandInfo() {
+      const s = G.state, g = G.Game, i = s.zone + 1;
+      if (G.Battle.mode !== 'normal' || i >= G.ZONES.length) return null;
+      const Z = G.ZONES[i];
+      if (i <= s.maxZone && g.diffOk(s.diff, i)) return { type: 'go', i, Z };
+      if (s.diff === 0 && g.zoneStatus(i) === 'buyable') return s.prestige >= Z.reb ? { type: 'buy', i, Z, cost: Z.unlock, can: s.gold >= Z.unlock } : { type: 'reb', i, Z };
+      return null;
+    },
+    renderNextIsl() {
+      const N = this.nextIslandInfo(), el = $('nextIsl'), s = G.state;
+      let h = '';
+      if (N) {
+        const nm = N.Z.icon + ' Ilha ' + (N.i + 1) + ': ' + G.esc(N.Z.name);
+        if (N.type === 'go') h = '<button class="nextbtn go" data-next="go">➡ Ir para ' + nm + '</button>';
+        else if (N.type === 'buy') h = '<button class="nextbtn ' + (N.can ? 'go glow' : 'wait') + '" data-next="buy">' + (N.can ? '🔓 Abrir e ir para ' + nm + ' · 💰' + G.fmt(N.cost) : '🔒 Próxima: ' + nm + ' · faltam 💰' + G.fmt(N.cost - s.gold)) + '</button>';
+        else h = '<button class="nextbtn wait" data-next="reb">🌅 ' + nm + ' precisa de ' + N.Z.reb + ' renascimento' + (N.Z.reb > 1 ? 's' : '') + '</button>';
+      }
+      if (el._h !== h) { el._h = h; el.innerHTML = h; }
+    },
+    goNextIsland() {
+      const N = this.nextIslandInfo(); if (!N) return;
+      if (N.type === 'go') { G.Game.travel(N.i); G.state.rollIsland = Math.max(G.state.rollIsland || 0, N.i); this.toast('➡ ' + G.esc(N.Z.name) + '! Seus personagens vieram junto.', '#7df9ff'); }
+      else if (N.type === 'buy') { if (!N.can) { this.toast('💰 Faltam ' + G.fmt(N.cost - G.state.gold) + ' de ouro para abrir ' + G.esc(N.Z.name) + '.', '#ff9b2f'); return; } G.Game.unlockZone(N.i); }
+      else this.openRebirth();
+      this.renderNextIsl();
     },
 
     /* ---------- Batalha: barra da equipe ---------- */
@@ -403,6 +428,8 @@ window.G = window.G || {};
       $('scrRoll').addEventListener('click', e => this.onRollScreenClick(e));
       $('btnHist').addEventListener('click', () => this.showHistory());
       $('btnReb').addEventListener('click', () => this.openRebirth());
+      $('nextIsl').addEventListener('click', e => { if (e.target.closest('[data-next]')) this.goNextIsland(); });
+      setInterval(() => { if (this.tab === 'battle') this.renderNextIsl(); }, 400);
       $('rebCard').addEventListener('click', e => { if (e.target.closest('[data-reb]')) this.openRebirth(); });
       $('islandGrid').addEventListener('click', e => {
         const b = e.target.closest('[data-mapact]'); if (!b) return;

@@ -61,12 +61,8 @@ G.Game = {
     return u;
   },
   isPlaced(uid) { return G.state.placed.indexOf(uid) >= 0 && G.state.placed.indexOf(uid) < this.slotCount(); },
-  /* Nova partida (ao trocar de ilha): tira todos do mapa (a equipe continua) */
-  newMatch() {
-    const s = G.state;
-    s.placed = s.placed.map(() => null); s.slotLvl = s.slotLvl.map(() => 0); s.slotSpent = s.slotSpent.map(() => 0);
-    G.bus.emit('team');
-  },
+  /* Trocar de ilha: os personagens continuam no mapa com os níveis que você comprou */
+  newMatch() { G.Battle.dirty = true; G.bus.emit('team'); },
   /* ---------- Equipe ---------- */
   /* equipe = quantidade de espaços liberados no caminho (3 a 10) */
   teamSize() { return this.slotCount(); },
@@ -171,7 +167,7 @@ G.Game = {
     if (!u) return Infinity;
     const r = G.UNITS[u.defId].rarity;
     const F = G.FIELD;
-    return Math.round(this.rollCostAt(s.zone) * F.costBase * (1 + r) * Math.pow(F.costGrowth, s.slotLvl[i] || 0) * (1 - G.UPG_EFF.discount * (s.upg.discount || 0)));
+    return Math.round(this.rollCostAt(s.zone) * F.costBase * (1 + r) * Math.pow(F.costGrowth, s.slotLvl[i] || 0) * (1 - G.UPG_EFF.discount * (s.upg.discount || 0)) * (1 - G.Progress.starVal('campo')));
   },
   upgradeSlot(i, quiet) {
     const s = G.state;
@@ -403,9 +399,11 @@ G.Game = {
     if (G.state.prestige < G.ZONES[z].reb) { G.Sfx.error(); G.UI.toast('🌅 Precisa de ' + G.ZONES[z].reb + ' renascimento(s) para abrir ' + G.ZONES[z].name + '.', '#ff9b2f', 4500); return; }
     const c = G.ZONES[z].unlock;
     if (!this.spend(c)) { G.Sfx.error(); G.UI.toast('💰 Precisa de ' + G.fmt(c) + ' de ouro.', '#ff4d6d'); return; }
-    G.state.maxZone = z;
-    G.Sfx.win(); G.UI.toast('🗺️ ' + G.ZONES[z].name + ' desbloqueada!', '#ffd23d');
+    G.state.maxZone = z; G.state.rollIsland = z;
+    G.Sfx.win(); G.UI.toast('🗺️ ' + G.ZONES[z].name + ' desbloqueada! Seus personagens vieram junto.', '#ffd23d');
     this.travel(z);
+    if (G.UI.tab !== 'battle') G.UI.setTab('battle');   // já leva para a batalha na ilha nova
+    return true;
   },
   travel(z) {
     if (z > G.state.maxZone || !this.diffOk(G.state.diff, z)) return;

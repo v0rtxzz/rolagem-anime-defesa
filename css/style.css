@@ -784,3 +784,11 @@ button.rchip.reb { cursor: pointer; font: inherit; color: inherit; }
 .shop-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; }
 .shop-row small { display: block; color: var(--muted); font-size: 11px; }
 @media (max-width: 860px) { .rebcard { flex-wrap: wrap; } .rebcard .btn { width: 100%; } .reb-cols { grid-template-columns: 1fr; } }
+/* botão de próxima ilha em cima do mapa */
+#nextIsl { width: 100%; display: flex; justify-content: center; }
+.nextbtn { border: none; cursor: pointer; font: 900 14px Nunito, sans-serif; color: #fff; padding: 8px 18px; border-radius: 14px; margin-bottom: 8px; background: rgba(255, 255, 255, .08); border: 1px solid var(--line); }
+.nextbtn.go { background: linear-gradient(180deg, #ffd23d, #e0a020); color: #3a2400; box-shadow: 0 3px 0 #8a5a00; }
+.nextbtn.go.glow { animation: islGlowBtn 1.2s infinite; }
+@keyframes islGlowBtn { 50% { box-shadow: 0 3px 0 #8a5a00, 0 0 22px rgba(255, 210, 61, .9); } }
+.nextbtn.wait { color: var(--muted); font-size: 12.5px; }
+@media (max-width: 860px) { .nextbtn { font-size: 12px; padding: 6px 12px; width: 100%; } }

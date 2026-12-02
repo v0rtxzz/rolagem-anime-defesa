@@ -67,7 +67,6 @@ window.G = window.G || {};
       this.meterShow = null;
       this.clearField();
       this.lives = MAX_LIVES; this.phase = 'idle'; this.banner = null;
-      if (G.state.slotLvl && !G.Progress.star('campo')) G.state.slotLvl = G.state.slotLvl.map(() => 0);
       this.ambient = [];
       for (let i = 0; i < 40; i++) this.ambient.push(this.newAmbient(true));
       this.dirty = true;
@@ -280,8 +279,12 @@ window.G = window.G || {};
       G.UI.modal({ title: '🏆 VITÓRIA em ' + G.esc(G.ZONES[z].name) + '!', dismiss: false,
         html: '<div class="victory"><div class="vstars">' + [1, 2, 3].map(k => '<span class="' + (k <= stars ? 'on' : '') + '">★</span>').join('') + '</div>' +
           '<p>' + (stars === 3 ? 'Perfeito! Nenhuma vida perdida.' : stars === 2 ? 'Muito bem! Perdeu poucas vidas.' : 'Vitória apertada! Tente com menos vidas perdidas para 3 estrelas.') + '</p>' +
-          (first && next ? '<p>🔓 Agora dá para abrir <b>' + next.icon + ' ' + G.esc(next.name) + '</b> no Mapa' + (next.reb > s.prestige ? ' (precisa de ' + next.reb + ' renascimento(s))' : '') + '.</p>' : '') + '</div>',
-        buttons: [{ text: '♾️ Continuar (modo infinito)', onClick: () => { G.paused = false; } }, { text: '🗺️ Voltar ao mapa', cls: 'primary', onClick: () => { G.paused = false; G.UI.setTab('map'); } }] });
+          (next && z === s.maxZone ? (next.reb > s.prestige ? '<p>🌅 <b>' + next.icon + ' ' + G.esc(next.name) + '</b> precisa de ' + next.reb + ' renascimento(s).</p>'
+            : '<p>🔓 Próxima: <b>' + next.icon + ' ' + G.esc(next.name) + '</b> · 💰 ' + G.fmt(next.unlock) + (s.gold >= next.unlock ? '' : ' (faltam ' + G.fmt(next.unlock - s.gold) + ')') + '. Seus personagens vão junto.</p>') : '') + '</div>',
+        buttons: [{ text: '♾️ Continuar aqui (infinito)', onClick: () => { G.paused = false; } }].concat(
+          next && z === s.maxZone && next.reb <= s.prestige && s.gold >= next.unlock ? [{ text: '🔓 Ir para ' + G.esc(next.name) + '!', cls: 'primary big', onClick: () => { G.paused = false; s.announced = s.announced || {}; s.announced[z + 1] = 2; G.Game.unlockZone(z + 1); } }]
+          : next && z < s.maxZone ? [{ text: '➡ Ir para ' + G.esc(next.name), cls: 'primary', onClick: () => { G.paused = false; G.Game.travel(z + 1); } }]
+          : [{ text: '🗺️ Ver mapa', cls: 'primary', onClick: () => { G.paused = false; G.UI.setTab('map'); } }]) });
     },
 
     /* Monta a fila de uma onda sem efeitos colaterais (usada também na prévia) */

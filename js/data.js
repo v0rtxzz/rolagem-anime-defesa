@@ -380,7 +380,7 @@ G.STAR_SHOP = [
   { id: 'piedade',   icon: '🎯', name: 'Destino',        desc: 'Piedade do Épico −10 rolagens (100 → 50)',       max: 5,  cost: n => 4 + 2 * n, val: 10 },
   { id: 'fragmento', icon: '💎', name: 'Caçador',        desc: '+1 fragmento por chefão',                         max: 5,  cost: n => 3 + 2 * n, val: 1 },
   { id: 'offline',   icon: '🌙', name: 'Vigília',        desc: '+5% de rendimento AFK (limite fixo de 10 h)',   max: 4,  cost: n => 3 + 2 * n, val: 1 },
-  { id: 'campo',     icon: '🛡️', name: 'Veterano',       desc: 'Nível de campo não zera ao trocar de fase',      max: 1,  cost: n => 8,         val: 1 },
+  { id: 'campo',     icon: '🛡️', name: 'Veterano',       desc: '−5% no custo de melhorar no mapa',               max: 5,  cost: n => 4 + 2 * n, val: 0.05 },
   { id: 'essencia',  icon: '✨', name: 'Alquimia',       desc: '+10% de essência',                                max: 8,  cost: n => 3 + n,     val: 0.10 },
   { id: 'clique',    icon: '👊', name: 'Mão Pesada',     desc: '+20% de dano de clique e de Fúria',              max: 20, cost: n => 2 + n,     val: 0.2 }
 ];

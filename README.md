@@ -357,6 +357,8 @@ As melhorias ficam com você mesmo depois de renascer. Rolagem Automática conti
 - **Mapa das ilhas**: trilha com as 16 ilhas, estrelas (1 a 3) de cada fase e botões Jogar/Rolar. Quando a próxima ilha pode ser aberta, aparece o aviso **NOVA ILHA LIBERADA!** com o botão "Abrir e ir agora".
 - **Equipe**: 1 vaga por espaço liberado no caminho (começa com 3; cada "Espaços no Caminho" comprado abre mais uma vaga e já põe o próximo maior DPS). Só ela vai para o mapa. Colocar é grátis; **melhorar no mapa custa 💰 ouro** (o ouro é a única moeda). Novos personagens entram na equipe se houver vaga.
 - **⚡ Escalar Top DPS** (botão de clique, não fica ligado): escolhe no inventário os personagens de maior DPS para preencher a equipe, coloca os mais fortes no caminho, troca o mais fraco por alguém bem mais forte e melhora quem tem mais DPS usando no máximo metade do seu ouro (o resto fica para rolar). Quem prefere escolher na mão usa **➕ Equipe** em cada card da tela Unidades e depois toca na carta e num espaço **+** na Batalha (tocar perto do espaço já encaixa no mais próximo; tocar num espaço vazio sem escolher ninguém coloca o melhor da equipe que está fora).
+- **Trocar de ilha mantém os personagens no mapa com os níveis** que você comprou.
+- **➡ Próxima ilha sem ir ao Mapa**: botão em cima do mapa da batalha ("Abrir e ir para..." quando dá para pagar), aviso automático quando você junta o ouro e opção "Ir para..." na janela de vitória. Comprar uma ilha no Mapa já leva direto para a batalha nela.
 - **Fase com fim**: vencer a onda 20 dá de 1 a 3 estrelas conforme as vidas perdidas; depois dá para continuar no modo infinito.
 - **Visual por nível em campo**: cada "Melhorar" muda o personagem no mapa (círculo no chão, runas girando, aura, partículas e coroa com chamas no MÁX).
 - **Traços** têm janela própria (🧬): mostra o que o traço atual dá, o DPS sem e com traço e a tabela de todos os traços com chances.
@@ -381,7 +383,7 @@ As melhorias ficam com você mesmo depois de renascer. Rolagem Automática conti
 | 🎯 Destino | piedade −10 (100 → 50) | 4 + 2×nível | 5 |
 | 💎 Caçador | +1 fragmento por chefão | 3 + 2×nível | 5 |
 | 🌙 Vigília | +5% de rendimento AFK (limite fixo de 10 h) | 3 + 2×nível | 4 |
-| 🛡️ Veterano | nível de campo não zera ao trocar de fase | 8 | 1 |
+| 🛡️ Veterano | −5% no custo de melhorar no mapa | 4 + 2×nível | 5 |
 | ✨ Alquimia | +10% essência | 3 + nível | 8 |
 | 👊 Mão Pesada | +20% dano de clique e de Fúria | 2 + nível | 20 |
 
