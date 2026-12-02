@@ -396,6 +396,9 @@ window.G = window.G || {};
     initTips() {
       const tip = document.createElement('div'); tip.id = 'tip'; tip.className = 'hidden'; document.body.appendChild(tip);
       document.addEventListener('mouseover', e => {
+        const hp = e.target.closest('[data-help]');   // recursos e botões: o que é, como conseguir, como usar
+        if (hp && !hp.closest('#modal')) { tip.classList.remove('maptip'); tip.classList.add('helptip'); tip.innerHTML = G.helpHTML(hp.dataset.help); tip.classList.remove('hidden'); this.placeTip(e); return; }
+        tip.classList.remove('helptip');
         const el = e.target.closest('[data-uid], [data-def]');
         if (e.target.id === 'map') return;
         if (!el || el.closest('#modal')) { tip.classList.add('hidden'); return; }
@@ -407,7 +410,7 @@ window.G = window.G || {};
         this.placeTip(e);
       });
       document.addEventListener('mousemove', e => { if (!tip.classList.contains('hidden')) this.placeTip(e); });
-      document.addEventListener('mouseout', e => { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('[data-uid], [data-def]')) tip.classList.add('hidden'); });
+      document.addEventListener('mouseout', e => { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('[data-uid], [data-def], [data-help]')) tip.classList.add('hidden'); });
       document.addEventListener('pointerdown', () => tip.classList.add('hidden'));
       // mapa da batalha: ficha curta do personagem sob o mouse, atualizada ao vivo
       const map = $('map');
@@ -442,6 +445,7 @@ window.G = window.G || {};
     },
 
     initScreens() {
+      G.initHelp();
       $('teamBar').addEventListener('click', e => { if (this.dragJustEnded) return; this.onTeamClick(e); });
       $('teamBar').addEventListener('pointerdown', e => this.onPointerDown(e));
       $('btnEditTeam').addEventListener('click', () => { this.invF = { island: -1, kind: 'all' }; this.setTab('inv'); });
