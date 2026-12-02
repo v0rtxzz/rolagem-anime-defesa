@@ -56,7 +56,7 @@ G.Game = {
   addUnit(defId, shiny) {
     const u = { uid: G.state.nextUid++, defId, evo: 0, trait: null, locked: false, shiny: !!shiny };
     G.state.units.push(u);
-    if (G.state.team.indexOf(null) >= 0) this.addToTeam(u.uid, true);   // entra na equipe se houver vaga
+    if (this.syncTeam().indexOf(null) >= 0) this.addToTeam(u.uid, true);   // entra na equipe se houver vaga
     return u;
   },
   isPlaced(uid) { return G.state.placed.indexOf(uid) >= 0 && G.state.placed.indexOf(uid) < this.slotCount(); },
@@ -66,14 +66,23 @@ G.Game = {
     s.placed = s.placed.map(() => null); s.slotLvl = s.slotLvl.map(() => 0); s.slotSpent = s.slotSpent.map(() => 0);
     G.bus.emit('team');
   },
-  /* ---------- Equipe de 6 ---------- */
-  inTeam(uid) { return G.state.team.indexOf(uid) >= 0; },
-  teamUnits() { return G.state.team.map(uid => uid != null ? this.unitByUid(uid) : null); },
+  /* ---------- Equipe ---------- */
+  /* equipe = quantidade de espaços liberados no caminho (3 a 10) */
+  teamSize() { return this.slotCount(); },
+  syncTeam() {
+    const s = G.state, n = this.teamSize();
+    if (!Array.isArray(s.team)) s.team = [];
+    if (s.team.length > n) { const cut = s.team.splice(n); cut.forEach(uid => { if (uid != null) this.unplace(uid, true); }); }
+    while (s.team.length < n) s.team.push(null);
+    return s.team;
+  },
+  inTeam(uid) { return this.syncTeam().indexOf(uid) >= 0; },
+  teamUnits() { return this.syncTeam().map(uid => uid != null ? this.unitByUid(uid) : null); },
   addToTeam(uid, quiet) {
     const s = G.state;
     if (this.inTeam(uid)) return true;
-    const i = s.team.indexOf(null);
-    if (i < 0) { if (!quiet) G.UI.toast('A equipe já tem ' + G.TEAM_SIZE + '. Toque em <b>✔ Equipe</b> de alguém para tirar e abrir vaga.', '#ff9b2f', 3500); return false; }
+    const i = this.syncTeam().indexOf(null);
+    if (i < 0) { if (!quiet) G.UI.toast('A equipe já tem ' + this.teamSize() + ' (1 por espaço liberado no caminho; compre mais em Melhorias). Toque em <b>✔ Equipe</b> de alguém para tirar e abrir vaga.', '#ff9b2f', 3500); return false; }
     s.team[i] = uid; G.bus.emit('team'); return true;
   },
   removeFromTeam(uid) {
@@ -86,7 +95,7 @@ G.Game = {
     const s = G.state, dps = u => G.unitStats(u).dps;
     const best = (list) => list.slice().sort((a, b) => dps(b) - dps(a));
     const seen = new Set(), pick = [];
-    const add = u => { if (u && pick.length < G.TEAM_SIZE && !seen.has(u.uid)) { pick.push(u); seen.add(u.uid); } };
+    const add = u => { if (u && pick.length < this.teamSize() && !seen.has(u.uid)) { pick.push(u); seen.add(u.uid); } };
     const fighters = best(s.units.filter(u => !G.UNITS[u.defId].role));
     if (!pure) {
       add(best(s.units.filter(u => G.UNITS[u.defId].role === 'farm'))[0]);
@@ -97,7 +106,7 @@ G.Game = {
     fighters.forEach(add);
     s.units.forEach(add);
     s.placed.forEach((uid, i) => { if (uid != null && !pick.some(p => p.uid === uid)) this.unplace(uid, true); });
-    s.team = pick.map(u => u.uid); while (s.team.length < G.TEAM_SIZE) s.team.push(null);
+    s.team = pick.map(u => u.uid); this.syncTeam();
     G.bus.emit('team'); G.bus.emit('inv');
     return pick.length;
   },
@@ -331,6 +340,7 @@ G.Game = {
     if (!this.spend(c)) { G.Sfx.error(); G.UI.toast('💰 Ouro insuficiente.', '#ff4d6d'); return; }
     s.upg[id]++;
     G.Sfx.buy();
+    if (id === 'slots') { this.syncTeam(); const w = s.units.filter(u => !this.inTeam(u.uid)).sort((a, b) => G.unitStats(b).dps - G.unitStats(a).dps)[0]; if (w) this.addToTeam(w.uid, true); G.UI.toast('🧩 +1 espaço no caminho e +1 vaga na equipe!', '#7df9ff'); G.bus.emit('team'); }
     G.bus.emit('upg'); G.bus.emit('inv');
   },
   unlockAuto() {

@@ -189,10 +189,10 @@ window.G = window.G || {};
       const K = { team: u => g.inTeam(u.uid), dmg: u => !G.UNITS[u.defId].role, support: u => G.UNITS[u.defId].role === 'support', farm: u => G.UNITS[u.defId].role === 'farm',
         evolve: u => g.canEvolve(u), shiny: u => u.shiny, variant: u => !!u.variant, locked: u => u.locked };
       if (K[f.kind]) list = list.filter(K[f.kind]);
-      let h = '<div class="team-strip"><div class="ts-title">⚔️ Sua equipe <small>' + s.team.filter(x => x != null).length + '/' + G.TEAM_SIZE + '</small></div><div class="ts-slots">' +
+      let h = '<div class="team-strip"><div class="ts-title">⚔️ Sua equipe <small>' + g.teamUnits().filter(Boolean).length + '/' + g.teamSize() + '</small></div><div class="ts-slots">' +
         g.teamUnits().map(u => u ? '<div class="ts r' + G.UNITS[u.defId].rarity + '" data-uid="' + u.uid + '" data-open="1"><img src="' + G.unitImg(u) + '" alt=""><button class="ts-x" data-rmteam="' + u.uid + '" aria-label="Tirar da equipe">✕</button></div>' : '<div class="ts empty">+</div>').join('') +
-        '</div><button class="btn sm primary" data-act2="autoteam">⚡ Top 6 DPS</button>' +
-        '<div class="ts-help">Escolha até ' + G.TEAM_SIZE + ' com <b>➕ Equipe</b>. Na ⚔️ Batalha, toque na carta e num espaço <b>+</b> para colocar.</div></div>';
+        '</div><button class="btn sm primary" data-act2="autoteam">⚡ Maiores DPS</button>' +
+        '<div class="ts-help">1 vaga por espaço liberado no caminho (' + g.teamSize() + ' agora; compre mais em ⬆️ Melhorias). Escolha com <b>➕ Equipe</b>. Na ⚔️ Batalha, toque na carta e num espaço <b>+</b> para colocar.</div></div>';
       h += '<div class="inv-tools"><input id="invSearch" class="input" placeholder="🔍 Nome ou anime" value="' + G.esc(this.search || '') + '" autocomplete="off">' +
         '<select id="invIsland" class="input" aria-label="Ilha"><option value="-1">🗺️ Todas as ilhas</option>' + G.ZONES.map((Z, i) => '<option value="' + i + '"' + (f.island === i ? ' selected' : '') + '>' + Z.icon + ' ' + G.esc(Z.anime) + '</option>').join('') + '</select>' +
         '<select id="invKind" class="input" aria-label="Filtro">' + [['all', 'Todos'], ['team', '⚔️ Na equipe'], ['dmg', '🗡️ Dano'], ['support', '💚 Suporte'], ['farm', '💰 Ouro'], ['evolve', '⬆ Pode evoluir'], ['shiny', '✨ Brilhantes'], ['variant', '🎨 Variantes'], ['locked', '🔒 Travados']].map(([k, t]) => '<option value="' + k + '"' + (f.kind === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +

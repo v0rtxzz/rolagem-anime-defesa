@@ -33,7 +33,7 @@ G.Save = {
     const uids = new Set(s.units.map(u => u.uid));
     // equipe: 6 vagas, sem repetidos e só com personagens que existem
     const tm = (Array.isArray(s.team) ? s.team : []).map(x => uids.has(x) ? x : null).filter((x, i, a) => x == null || a.indexOf(x) === i);
-    s.team = tm.slice(0, G.TEAM_SIZE); while (s.team.length < G.TEAM_SIZE) s.team.push(null);
+    s.team = tm.slice(0, G.TEAM_SIZE);   // o tamanho real (espaços liberados) é ajustado em G.Game.syncTeam
     s.units.forEach(u => { if (u.variant && !G.VARIANTS[u.variant]) u.variant = null; });
     s.nextUid = Math.max(s.nextUid | 0, ...s.units.map(u => u.uid + 1), 1);
     s.placed = (s.placed || []).slice(0, 10);

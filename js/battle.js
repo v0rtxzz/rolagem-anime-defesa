@@ -251,7 +251,7 @@ window.G = window.G || {};
         if (g.placeUnit(u.uid, si)) res.placed++;
       }
       // 2) sem espaço: troca o mais fraco em campo por quem tem DPS bem maior
-      for (let k = 0; k < G.TEAM_SIZE; k++) {
+      for (let k = 0; k < g.teamSize(); k++) {
         const cand = waiting().filter(u => !G.UNITS[u.defId].role)[0]; if (!cand) break;
         const weak = s.placed.slice(0, n).map((uid, i) => ({ i, u: uid != null ? g.unitByUid(uid) : null })).filter(o => o.u && !G.UNITS[o.u.defId].role)
           .sort((a, b) => dps(a.u) - dps(b.u))[0];

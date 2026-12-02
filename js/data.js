@@ -472,9 +472,9 @@ G.REB_UNLOCKS = {
 };
 
 /* =========================================================
-   Partida: equipe de 6
+   Partida: equipe (1 vaga por espaço liberado)
    ========================================================= */
-G.TEAM_SIZE = 6;
+G.TEAM_SIZE = 10;   // máximo; a equipe tem 1 vaga por espaço liberado no caminho (3 a 10)
 
 /* =========================================================
    Variantes (estilos únicos) e eventos de transformação

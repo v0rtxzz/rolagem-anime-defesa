@@ -17,7 +17,7 @@ G.defaultState = function () {
     boosts: { luck: 0, gold: 0, xp: 0, shards: 0 }, // bônus temporários 2x (até quando)
     bossPaid: {},          // chefões que já deram fragmentos nesta rodada
     introSeen: false,
-    team: [null, null, null, null, null, null], // equipe de 6 levada para a partida
+    team: [null, null, null], // equipe: 1 vaga por espaço liberado no caminho
     slotSpent: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     stageStars: {},        // estrelas (1 a 3) por ilha e dificuldade
     autoPlay: false,
