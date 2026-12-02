@@ -56,7 +56,14 @@ window.G = window.G || {};
     handleTap(p) {
       const si = this.slotAt(p.x, p.y);
       const sel = G.UI.selUid;
-      if (sel != null && si >= 0) { G.Game.placeUnit(sel, si); return; }
+      if (sel != null) {   // personagem escolhido: coloca no espaço tocado ou no livre mais perto
+        const g = G.Game, n = g.slotCount();
+        let t = si >= 0 && si < n ? si : this.nearestFreeSlot(p, 200);
+        if (t < 0 && si >= n) { G.UI.toast('🔒 Esse espaço está trancado. Compre mais em Melhorias → Espaços no Caminho.', '#ff9b2f'); G.Sfx.error(); return; }
+        if (t < 0) t = this.nearestFreeSlot(p);
+        if (t < 0) { G.UI.toast('Todos os espaços estão ocupados: toque num personagem do mapa para trocar, ou compre mais espaços.', '#ff9b2f', 3500); return; }
+        g.placeUnit(sel, t); return;
+      }
       if (si >= 0 && this.slotRt[si] && this.slotRt[si].ultReady) {
         const rt = this.slotRt[si], sp = this.slots[si];
         const tg = this.inRange(sp.x, sp.y, rt.stats.range).sort((a, b) => b.d - a.d)[0];
@@ -67,7 +74,11 @@ window.G = window.G || {};
       if (si >= 0) {
         if (si >= G.Game.slotCount()) { G.UI.toast('🔒 Compre mais espaços na aba Melhorias.', '#ff9b2f'); G.Sfx.error(); }
         else if (G.state.placed[si] != null) G.UI.showSlotInfo(si);
-        else G.UI.toast('Selecione uma unidade no inventário e depois toque aqui.', '#7df9ff');
+        else { // espaço vazio sem ninguém escolhido: coloca o melhor da equipe que está fora do mapa
+          const g = G.Game, w = g.teamUnits().filter(u => u && G.state.placed.indexOf(u.uid) < 0).sort((a, b) => G.unitStats(b).dps - G.unitStats(a).dps)[0];
+          if (w) g.placeUnit(w.uid, si);
+          else G.UI.toast(G.state.team.some(x => x != null) ? 'Toda a sua equipe já está no mapa.' : 'Sua equipe está vazia: role personagens na aba 🎲 Rolar.', '#7df9ff', 3000);
+        }
         return;
       }
       this.addFx('ring', p.x, p.y, 'rgba(255,255,255,0.6)', 18, 0.25);

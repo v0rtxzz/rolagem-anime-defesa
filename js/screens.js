@@ -123,7 +123,7 @@ window.G = window.G || {};
         if (!u) return '<div class="tcard empty" data-teamslot="' + k + '"><b>+</b><small>vazio</small></div>';
         const d = G.UNITS[u.defId], si = s.placed.indexOf(u.uid);
         const free = s.placed.slice(0, g.slotCount()).some(x => x == null);
-        const st = si >= 0 ? '<span class="tstate on">✔ em campo · Nv ' + (s.slotLvl[si] || 0) + '</span>' : !free ? '<span class="tstate no">🧩 sem espaço</span>' : '<span class="tstate ok">toque e coloque</span>';
+        const st = si >= 0 ? '<span class="tstate on">✔ Nv ' + (s.slotLvl[si] || 0) + '</span>' : !free ? '<span class="tstate no">🧩 sem espaço</span>' : '<span class="tstate ok">toque e coloque</span>';
         return '<div class="tcard r' + d.rarity + (this.selUid === u.uid ? ' sel' : '') + (si >= 0 ? ' placed' : '') + (si < 0 && free ? ' afford' : '') + '" data-uid="' + u.uid + '" data-team="1">' +
           '<img src="' + G.unitImg(u) + '" alt=""><div class="tname">' + G.esc(d.name) + '</div>' + st + '</div>';
       }).join('');
@@ -136,7 +136,12 @@ window.G = window.G || {};
       const uid = +c.dataset.uid, si = G.state.placed.indexOf(uid);
       if (si >= 0) { this.showSlotInfo(si); return; }
       this.selUid = this.selUid === uid ? null : uid;
-      if (this.selUid != null) G.bus.emit('select');
+      if (this.selUid != null) {
+        G.bus.emit('select');
+        const m = $('map'), r = m.getBoundingClientRect();   // celular: mostra o mapa para tocar no espaço
+        if (r.top < 0 || r.bottom > innerHeight) m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        this.toast('Agora toque num espaço <b>+</b> do mapa (pode ser perto, ele encaixa no mais próximo).', '#ffe65a', 2500);
+      }
       G.Sfx.tick(); this.renderTeamBar();
     },
 
@@ -184,9 +189,10 @@ window.G = window.G || {};
       const K = { team: u => g.inTeam(u.uid), dmg: u => !G.UNITS[u.defId].role, support: u => G.UNITS[u.defId].role === 'support', farm: u => G.UNITS[u.defId].role === 'farm',
         evolve: u => g.canEvolve(u), shiny: u => u.shiny, variant: u => !!u.variant, locked: u => u.locked };
       if (K[f.kind]) list = list.filter(K[f.kind]);
-      let h = '<div class="team-strip"><div class="ts-title">⚔️ Equipe <small>' + s.team.filter(x => x != null).length + '/' + G.TEAM_SIZE + '</small></div><div class="ts-slots">' +
+      let h = '<div class="team-strip"><div class="ts-title">⚔️ Sua equipe <small>' + s.team.filter(x => x != null).length + '/' + G.TEAM_SIZE + '</small></div><div class="ts-slots">' +
         g.teamUnits().map(u => u ? '<div class="ts r' + G.UNITS[u.defId].rarity + '" data-uid="' + u.uid + '" data-open="1"><img src="' + G.unitImg(u) + '" alt=""><button class="ts-x" data-rmteam="' + u.uid + '" aria-label="Tirar da equipe">✕</button></div>' : '<div class="ts empty">+</div>').join('') +
-        '</div><button class="btn sm primary" data-act2="autoteam">⚡ Top 6 DPS</button></div>';
+        '</div><button class="btn sm primary" data-act2="autoteam">⚡ Top 6 DPS</button>' +
+        '<div class="ts-help">Escolha até ' + G.TEAM_SIZE + ' com <b>➕ Equipe</b>. Na ⚔️ Batalha, toque na carta e num espaço <b>+</b> para colocar.</div></div>';
       h += '<div class="inv-tools"><input id="invSearch" class="input" placeholder="🔍 Nome ou anime" value="' + G.esc(this.search || '') + '" autocomplete="off">' +
         '<select id="invIsland" class="input" aria-label="Ilha"><option value="-1">🗺️ Todas as ilhas</option>' + G.ZONES.map((Z, i) => '<option value="' + i + '"' + (f.island === i ? ' selected' : '') + '>' + Z.icon + ' ' + G.esc(Z.anime) + '</option>').join('') + '</select>' +
         '<select id="invKind" class="input" aria-label="Filtro">' + [['all', 'Todos'], ['team', '⚔️ Na equipe'], ['dmg', '🗡️ Dano'], ['support', '💚 Suporte'], ['farm', '💰 Ouro'], ['evolve', '⬆ Pode evoluir'], ['shiny', '✨ Brilhantes'], ['variant', '🎨 Variantes'], ['locked', '🔒 Travados']].map(([k, t]) => '<option value="' + k + '"' + (f.kind === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
@@ -334,7 +340,8 @@ window.G = window.G || {};
     },
 
     initScreens() {
-      $('teamBar').addEventListener('click', e => this.onTeamClick(e));
+      $('teamBar').addEventListener('click', e => { if (this.dragJustEnded) return; this.onTeamClick(e); });
+      $('teamBar').addEventListener('pointerdown', e => this.onPointerDown(e));
       $('btnEditTeam').addEventListener('click', () => { this.invF = { island: -1, kind: 'all' }; this.setTab('inv'); });
       $('scrRoll').addEventListener('click', e => this.onRollScreenClick(e));
       $('btnHist').addEventListener('click', () => this.showHistory());
@@ -350,8 +357,15 @@ window.G = window.G || {};
       $('islandGrid').addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) this.onContentClick(e); });
       $('diffPick').addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) this.onContentClick(e); });
       $('tabContent').addEventListener('click', e => {
+        const tt = e.target.closest('[data-teamtoggle]');
+        if (tt) {
+          e.stopPropagation(); const uid = +tt.dataset.teamtoggle, g = G.Game;
+          if (g.inTeam(uid)) g.removeFromTeam(uid);
+          else if (!g.addToTeam(uid)) return;
+          G.Sfx.tick(); this.renderKeepScroll ? this.renderKeepScroll() : this.render(); return;
+        }
         const rm = e.target.closest('[data-rmteam]'); if (rm) { e.stopPropagation(); G.Game.removeFromTeam(+rm.dataset.rmteam); this.render(); return; }
-        const a2 = e.target.closest('[data-act2]'); if (a2 && a2.dataset.act2 === 'autoteam') { const n = G.Game.autoTeam(); this.toast('⚡ Equipe montada com ' + n + ' personagens!', '#7df9ff'); this.render(); return; }
+        const a2 = e.target.closest('[data-act2]'); if (a2 && a2.dataset.act2 === 'autoteam') { const n = G.Game.autoTeam(true); this.toast('⚡ Equipe montada com seus ' + n + ' maiores DPS!', '#7df9ff'); this.render(); return; }
         const op = e.target.closest('[data-open]'); if (op) { this.openUnit(+op.dataset.uid); }
       }, true);
       G.bus.on('team', () => { this.renderTeamBar(); if (this.tab === 'inv') this.scheduleRender(); });

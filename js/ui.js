@@ -282,6 +282,7 @@ G.UI = {
       (u.evo < 2 && G.Game.canEvolve(u) ? '<div class="uevo" title="Pode evoluir">⬆</div>' : '') +
       (d.role ? '<div class="urole">' + (d.role === 'farm' ? '💰' : '💚') + '</div>' : '') +
       (placed ? '<div class="uplaced" title="No mapa">📍</div>' : '') +
+      (this.tab === 'inv' ? (G.Game.inTeam(u.uid) ? '<button class="uteam on" data-teamtoggle="' + u.uid + '" title="Tirar da equipe">✔ Equipe</button>' : '<button class="uteam" data-teamtoggle="' + u.uid + '" title="Pôr na equipe">➕ Equipe</button>') : '') +
       '</div>';
   },
   detailHTML(u) {
@@ -463,7 +464,7 @@ G.UI = {
 
   /* Arrastar unidade do inventário para o mapa (mouse/caneta) */
   onPointerDown(e) {
-    const card = e.target.closest('.ucard');
+    const card = e.target.closest('.tcard[data-uid]');   // arrastar carta da equipe para o mapa (mouse)
     if (!card || e.pointerType === 'touch' || e.button !== 0) return;
     const uid = +card.dataset.uid, sx = e.clientX, sy = e.clientY;
     let dragging = false;
@@ -484,7 +485,7 @@ G.UI = {
       this.dragJustEnded = true; setTimeout(() => { this.dragJustEnded = false; }, 50);
       const si = G.Battle.slotAtClient(ev.clientX, ev.clientY);
       if (si >= 0) G.Game.placeUnit(uid, si);
-      else { this.selUid = null; this.render(); }
+      else { this.selUid = null; this.renderTeamBar(); }
     };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   },
@@ -779,7 +780,9 @@ G.UI = {
     if (this.modalOnClose) { const f = this.modalOnClose; this.modalOnClose = null; f(); }
   },
   toast(html, color, ms) {
-    const t = document.createElement('div');
+    const box0 = this.$('toasts');
+    if ([...box0.children].some(c => c._html === html)) return;   // não repete o mesmo aviso
+    const t = document.createElement('div'); t._html = html;
     t.className = 'toast'; t.style.setProperty('--c', color || '#7df9ff'); t.innerHTML = html;
     const box = this.$('toasts'); box.appendChild(t);
     while (box.children.length > 2) box.firstChild.remove();

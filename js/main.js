@@ -73,7 +73,7 @@ G.Game = {
     const s = G.state;
     if (this.inTeam(uid)) return true;
     const i = s.team.indexOf(null);
-    if (i < 0) { if (!quiet) G.UI.toast('A equipe já tem ' + G.TEAM_SIZE + ' personagens. Tire alguém primeiro.', '#ff9b2f'); return false; }
+    if (i < 0) { if (!quiet) G.UI.toast('A equipe já tem ' + G.TEAM_SIZE + '. Toque em <b>✔ Equipe</b> de alguém para tirar e abrir vaga.', '#ff9b2f', 3500); return false; }
     s.team[i] = uid; G.bus.emit('team'); return true;
   },
   removeFromTeam(uid) {
@@ -81,15 +81,17 @@ G.Game = {
     if (i < 0) return;
     s.team[i] = null; this.unplace(uid, true); G.bus.emit('team');
   },
-  /* monta a melhor equipe: os de maior DPS, com 1 suporte e 1 de ouro se valerem a pena */
-  autoTeam() {
+  /* monta a equipe com os de maior DPS do inventário (pure = só DPS, sem reservar vaga para suporte/ouro) */
+  autoTeam(pure) {
     const s = G.state, dps = u => G.unitStats(u).dps;
     const best = (list) => list.slice().sort((a, b) => dps(b) - dps(a));
     const seen = new Set(), pick = [];
     const add = u => { if (u && pick.length < G.TEAM_SIZE && !seen.has(u.uid)) { pick.push(u); seen.add(u.uid); } };
     const fighters = best(s.units.filter(u => !G.UNITS[u.defId].role));
-    add(best(s.units.filter(u => G.UNITS[u.defId].role === 'farm'))[0]);
-    add(best(s.units.filter(u => G.UNITS[u.defId].role === 'support'))[0]);
+    if (!pure) {
+      add(best(s.units.filter(u => G.UNITS[u.defId].role === 'farm'))[0]);
+      add(best(s.units.filter(u => G.UNITS[u.defId].role === 'support'))[0]);
+    }
     // evita 2 cópias do mesmo personagem quando há opções
     fighters.forEach(u => { if (!pick.some(p => p.defId === u.defId)) add(u); });
     fighters.forEach(add);
@@ -137,10 +139,13 @@ G.Game = {
   /* Escalar Top DPS: um clique coloca, troca e melhora (com até metade do ouro) os personagens de maior DPS da equipe */
   toggleTopDps() {
     const s = G.state;
-    if (!s.team.some(x => x != null)) this.autoTeam();
+    if (!s.units.length) { G.UI.toast('Você ainda não tem personagens: role na aba 🎲 Rolar.', '#ff9b2f'); return; }
+    const before = s.team.join(',');
+    this.autoTeam(true);   // escolhe no inventário os de maior DPS
     s.autoPlay = false;
     const r = G.Battle.autoPlayStep();
     const parts = [];
+    if (s.team.join(',') !== before) parts.push('equipe = seus ' + s.team.filter(x => x != null).length + ' maiores DPS');
     if (r.placed) parts.push(r.placed + ' em campo');
     if (r.swapped) parts.push(r.swapped + ' trocado(s)');
     if (r.upgraded) parts.push(r.upgraded + ' melhoria(s)');

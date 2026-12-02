@@ -128,16 +128,24 @@ window.G = window.G || {};
       this.slotRt = slots.map(() => ({ cd: 0, anim: 0, stun: 0, stats: null, uid: null, count: 0, cloneT: 0 }));
     },
     slotAt(x, y) {
-      for (let i = 0; i < this.slots.length; i++) if (Math.hypot(this.slots[i].x - x, this.slots[i].y - y) < 34) return i;
-      return -1;
+      // área de toque maior no celular (o mapa fica pequeno)
+      const r = this.canvas.getBoundingClientRect(), rad = r.width && r.width < 600 ? 60 : 42;
+      let best = -1, bd = rad;
+      for (let i = 0; i < this.slots.length; i++) { const d = Math.hypot(this.slots[i].x - x, this.slots[i].y - y); if (d < bd) { bd = d; best = i; } }
+      return best;
+    },
+    /* espaço livre (e liberado) mais perto do toque */
+    nearestFreeSlot(p, maxD) {
+      const s = G.state, n = G.Game.slotCount(); let best = -1, bd = maxD || 9999;
+      for (let i = 0; i < n; i++) { if (s.placed[i] != null) continue; const d = Math.hypot(this.slots[i].x - p.x, this.slots[i].y - p.y); if (d < bd) { bd = d; best = i; } }
+      return best;
     },
     slotAtClient(cx, cy) {
       const r = this.canvas.getBoundingClientRect();
       if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return -1;
       const p = { x: (cx - r.left) / r.width * W, y: (cy - r.top) / r.height * H };
-      let best = -1, bd = 60;
-      this.slots.forEach((s, i) => { const d = Math.hypot(s.x - p.x, s.y - p.y); if (d < bd) { bd = d; best = i; } });
-      return best;
+      const si = this.slotAt(p.x, p.y);
+      return si >= 0 && si < G.Game.slotCount() ? si : this.nearestFreeSlot(p, 160);
     },
 
     /* ---------- Ondas ---------- */
