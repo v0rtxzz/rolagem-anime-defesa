@@ -50,8 +50,6 @@ window.G = window.G || {};
       G.Game.addGold(gold);
       s.stats.kills++;
       this.waveKilled = (this.waveKilled || 0) + 1;
-      // ienes da partida
-      if (this.mode !== 'raid') { const y = Math.round((e.boss ? G.YEN.boss : G.YEN.kill + Math.floor(this.wave() / 2)) * (1 + 0.06 * (s.upg.yenKill || 0))); s.yen += y; }
       // pulinho de comemoração de quem derrotou
       if (src && src.uid) { const rt = this.slotRt.find(r => r.uid === src.uid); if (rt) rt.hopT = 0.35; }
       G.Progress.onKill(e, this.zone);

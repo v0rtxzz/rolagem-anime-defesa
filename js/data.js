@@ -211,9 +211,9 @@ G.UPGRADES = [
   { id: 'range',   br: 'atk',  icon: '🎯', name: 'Olhar de Águia',    base: 2000, mult: 2.1,  max: 10, req: ['power', 4],  desc: '+3% de alcance para todos.' },
   { id: 'crit',    br: 'atk',  icon: '💥', name: 'Golpe Certeiro',    base: 8000, mult: 2.3,  max: 10, req: ['range', 3],  desc: '+2% de chance de crítico (x2) para todos.' },
   { id: 'slots',   br: 'camp', icon: '🧩', name: 'Espaços no Caminho', base: 150, mult: 3.2,  max: 7,  desc: '+1 espaço para posicionar (máx. 10).' },
-  { id: 'yen',     br: 'camp', icon: '💴', name: 'Cofre Inicial',     base: 400,  mult: 1.9,  max: 10, req: ['slots', 1],  desc: '+60 ienes no começo de cada partida.' },
-  { id: 'yenKill', br: 'camp', icon: '🪙', name: 'Recompensa',        base: 1500, mult: 2.0,  max: 10, req: ['yen', 3],    desc: '+6% de ienes por inimigo derrotado.' },
-  { id: 'afk',     br: 'camp', icon: '🌙', name: 'Turno da Noite',    base: 5000, mult: 2.2,  max: 10, req: ['yenKill', 3], desc: '+3% de rendimento AFK (limite de 10 h).' },
+  { id: 'discount', br: 'camp', icon: '🏷️', name: 'Treinador',        base: 400,  mult: 1.9,  max: 10, req: ['slots', 1],  desc: '−4% no custo de melhorar personagens no mapa.' },
+  { id: 'bounty',  br: 'camp', icon: '🪙', name: 'Recompensa',        base: 1500, mult: 2.0,  max: 10, req: ['discount', 3], desc: '+5% de ouro por inimigo derrotado.' },
+  { id: 'afk',     br: 'camp', icon: '🌙', name: 'Turno da Noite',    base: 5000, mult: 2.2,  max: 10, req: ['bounty', 3], desc: '+3% de rendimento AFK (limite de 10 h).' },
   { id: 'gold',    br: 'luck', icon: '💰', name: 'Ouro por Inimigo',  base: 50,   mult: 1.7,  max: 25, desc: '+15% de ouro por inimigo (multiplicativo).' },
   { id: 'luck',    br: 'luck', icon: '🍀', name: 'Sorte',             base: 200,  mult: 1.9,  max: 30, req: ['gold', 2],   desc: '+10% de Sorte (mais chance de raridades altas).' },
   { id: 'speed',   br: 'luck', icon: '⚡', name: 'Velocidade de Rolagem', base: 100, mult: 2.2, max: 10, req: ['luck', 2], desc: 'Rolagem e rolagem automática mais rápidas.' },
@@ -472,17 +472,9 @@ G.REB_UNLOCKS = {
 };
 
 /* =========================================================
-   Partida: ienes (moeda que só existe dentro da partida) e equipe de 6
+   Partida: equipe de 6
    ========================================================= */
 G.TEAM_SIZE = 6;
-G.YEN = {
-  start: 500,                               // ienes ao começar uma ilha
-  place: [100, 180, 320, 600, 1100, 2000],  // custo para colocar no mapa, por raridade
-  upg: 0.6,                                 // melhorar no mapa: custo de colocar × 0,6 × (nível+1)
-  refund: 0.5,                              // tirar do mapa devolve 50% do que foi gasto
-  kill: 6, boss: 300, wave: 60, perWave: 6, // ganhos: inimigo, chefão, onda concluída (+6 por número da onda)
-  farm: [60, 90, 140, 220, 340, 500]        // unidades de ouro rendem ienes a cada onda (por raridade)
-};
 
 /* =========================================================
    Variantes (estilos únicos) e eventos de transformação

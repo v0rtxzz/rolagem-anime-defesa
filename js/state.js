@@ -18,12 +18,11 @@ G.defaultState = function () {
     bossPaid: {},          // chefões que já deram fragmentos nesta rodada
     introSeen: false,
     team: [null, null, null, null, null, null], // equipe de 6 levada para a partida
-    yen: 500,              // ienes da partida atual
     slotSpent: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     stageStars: {},        // estrelas (1 a 3) por ilha e dificuldade
     autoPlay: false,
     rollHistory: [],
-    upg: { click: 0, gold: 0, speed: 0, luck: 0, slots: 0, power: 0, range: 0, crit: 0, yen: 0, yenKill: 0, afk: 0, essence: 0 },
+    upg: { click: 0, gold: 0, speed: 0, luck: 0, slots: 0, power: 0, range: 0, crit: 0, discount: 0, bounty: 0, afk: 0, essence: 0 },
     autoUnlocked: false,
     zone: 0,
     maxZone: 0,

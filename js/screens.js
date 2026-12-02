@@ -1,5 +1,5 @@
 /* =========================================================
-   Telas: Mapa das ilhas, Batalha (equipe + ienes), Rolar e Unidades.
+   Telas: Mapa das ilhas, Batalha (equipe), Rolar e Unidades.
    Também: ficha ao passar o mouse, aviso de nova ilha e eventos de variante.
    ========================================================= */
 window.G = window.G || {};
@@ -116,15 +116,15 @@ window.G = window.G || {};
       }
     },
 
-    /* ---------- Batalha: barra da equipe e ienes ---------- */
+    /* ---------- Batalha: barra da equipe ---------- */
     renderTeamBar() {
       const s = G.state, g = G.Game;
       const html = g.teamUnits().map((u, k) => {
         if (!u) return '<div class="tcard empty" data-teamslot="' + k + '"><b>+</b><small>vazio</small></div>';
-        const d = G.UNITS[u.defId], si = s.placed.indexOf(u.uid), cost = g.placeCost(u), can = s.yen >= cost;
+        const d = G.UNITS[u.defId], si = s.placed.indexOf(u.uid);
         const free = s.placed.slice(0, g.slotCount()).some(x => x == null);
-        const st = si >= 0 ? '<span class="tstate on">✔ em campo · Nv ' + (s.slotLvl[si] || 0) + '</span>' : !free ? '<span class="tstate no">🧩 sem espaço</span>' : '<span class="tstate ' + (can ? 'ok' : 'no') + '">💴 ' + cost + '</span>';
-        return '<div class="tcard r' + d.rarity + (this.selUid === u.uid ? ' sel' : '') + (si >= 0 ? ' placed' : '') + (si < 0 && can ? ' afford' : '') + '" data-uid="' + u.uid + '" data-team="1">' +
+        const st = si >= 0 ? '<span class="tstate on">✔ em campo · Nv ' + (s.slotLvl[si] || 0) + '</span>' : !free ? '<span class="tstate no">🧩 sem espaço</span>' : '<span class="tstate ok">toque e coloque</span>';
+        return '<div class="tcard r' + d.rarity + (this.selUid === u.uid ? ' sel' : '') + (si >= 0 ? ' placed' : '') + (si < 0 && free ? ' afford' : '') + '" data-uid="' + u.uid + '" data-team="1">' +
           '<img src="' + G.unitImg(u) + '" alt=""><div class="tname">' + G.esc(d.name) + '</div>' + st + '</div>';
       }).join('');
       const el = $('teamBar'); if (el._h !== html) { el._h = html; el.innerHTML = html; }
@@ -242,7 +242,7 @@ window.G = window.G || {};
       const eff = {
         click: l => G.fmt((5 + 4 * l) * Math.pow(1.12, l) * g.dmgMult()) + ' por toque',
         power: l => '+' + 5 * l + '% dano', range: l => '+' + 3 * l + '% alcance', crit: l => l * 2 + '% crítico',
-        slots: l => Math.min(10, 3 + l) + ' espaços', yen: l => G.YEN.start + 60 * l + ' 💴 no início', yenKill: l => '+' + 6 * l + '% 💴 por abate', afk: l => '+' + 3 * l + '% AFK',
+        slots: l => Math.min(10, 3 + l) + ' espaços', discount: l => '−' + 4 * l + '% custo', bounty: l => '+' + 5 * l + '% ouro por abate', afk: l => '+' + 3 * l + '% AFK',
         gold: l => 'x' + (Math.round(g.goldUpgMult(l) * 100) / 100) + ' ouro', luck: l => '+' + l * 10 + '% sorte',
         speed: l => Math.max(0.5, 2 * Math.pow(0.86, l)).toFixed(2) + 's por giro', essence: l => '+' + 10 * l + '% essência'
       };
@@ -304,7 +304,7 @@ window.G = window.G || {};
       if (u && u.variant) { const V = G.VARIANTS[u.variant]; tags.push('<span class="tt-tag" style="--c:' + V.color + '">' + V.icon + ' ' + V.name + ': ' + V.desc + '</span>'); }
       if (u && u.evo) tags.push('<span class="tt-tag" style="--c:#ffd23d">' + '★'.repeat(u.evo) + ' ' + G.EVO_NAMES[u.evo] + '</span>');
       if (u && u.trait) { const t = G.TRAIT_BY_ID[u.trait]; tags.push('<span class="tt-tag" style="--c:' + G.RARITIES[t.rarity].color + '">🧬 ' + t.name + ': ' + this.traitLines(t).join(', ') + '</span>'); }
-      if (d.role) tags.push('<span class="tt-tag" style="--c:#4dff88">' + (d.role === 'farm' ? '💰 Rende ienes' : '💚 Suporte') + '</span>');
+      if (d.role) tags.push('<span class="tt-tag" style="--c:#4dff88">' + (d.role === 'farm' ? '💰 Rende ouro' : '💚 Suporte') + '</span>');
       if (u && G.Game.inTeam(u.uid)) tags.push('<span class="tt-tag" style="--c:#7df9ff">⚔️ Na equipe</span>');
       return '<div class="tt-head"><img src="' + (u ? G.unitImg(u) : G.getUnitImg(d.id, 0)) + '" alt=""><div><b>' + G.esc(u ? G.unitName(u) : d.name) + '</b><small style="color:' + r.color + '">' + r.name + '</small><small>' + Z.icon + ' ' + G.esc(Z.name) + ' · ' + G.esc(d.anime) + '</small></div></div>' +
         '<div class="tt-stats"><span>⚔ ' + G.fmt(st.dmg) + '</span><span>⚡ ' + st.spd.toFixed(2) + '/s</span><span>🎯 ' + Math.round(st.range) + '</span><span>📈 ' + G.fmt(st.dps) + '</span></div>' +

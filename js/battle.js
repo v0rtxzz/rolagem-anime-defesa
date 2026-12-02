@@ -64,6 +64,7 @@ window.G = window.G || {};
       this.pathLen = acc;
       this.computeSlots();
       this.bg = this.renderBackground(z);
+      this.meterShow = null;
       this.clearField();
       this.lives = MAX_LIVES; this.phase = 'idle'; this.banner = null;
       if (G.state.slotLvl && !G.Progress.star('campo')) G.state.slotLvl = G.state.slotLvl.map(() => 0);
@@ -228,10 +229,10 @@ window.G = window.G || {};
       return best;
     },
     /* Escalar Top DPS (1 clique): coloca quem cabe, troca o mais fraco por alguém bem mais forte
-       e depois gasta os ienes restantes melhorando quem tem mais DPS. Devolve o que foi feito. */
+       e depois usa até metade do ouro melhorando quem tem mais DPS. Devolve o que foi feito. */
     autoPlayStep() {
       const s = G.state, g = G.Game, n = g.slotCount(), dps = u => G.unitStats(u).dps;
-      const res = { placed: 0, swapped: 0, upgraded: 0, noSlot: 0, noYen: 0 };
+      const res = { placed: 0, swapped: 0, upgraded: 0, noSlot: 0 };
       const team = g.teamUnits().filter(Boolean);
       const waiting = () => team.filter(u => s.placed.indexOf(u.uid) < 0)
         .sort((a, b) => (G.UNITS[b.defId].role === 'farm') - (G.UNITS[a.defId].role === 'farm') || dps(b) - dps(a));
@@ -239,7 +240,6 @@ window.G = window.G || {};
       for (const u of waiting()) {
         const si = this.bestSlotFor(u);
         if (si < 0) { res.noSlot++; continue; }
-        if (s.yen < g.placeCost(u)) { res.noYen++; continue; }
         if (g.placeUnit(u.uid, si)) res.placed++;
       }
       // 2) sem espaço: troca o mais fraco em campo por quem tem DPS bem maior
@@ -247,16 +247,18 @@ window.G = window.G || {};
         const cand = waiting().filter(u => !G.UNITS[u.defId].role)[0]; if (!cand) break;
         const weak = s.placed.slice(0, n).map((uid, i) => ({ i, u: uid != null ? g.unitByUid(uid) : null })).filter(o => o.u && !G.UNITS[o.u.defId].role)
           .sort((a, b) => dps(a.u) - dps(b.u))[0];
-        if (!weak || dps(cand) <= dps(weak.u) * 1.3 || s.yen < g.placeCost(cand)) break;
+        if (!weak || dps(cand) <= dps(weak.u) * 1.3) break;
         g.unplace(weak.u.uid); if (g.placeUnit(cand.uid, weak.i)) { res.swapped++; res.noSlot = Math.max(0, res.noSlot - 1); } else break;
       }
-      // 3) melhora quem tem mais DPS enquanto houver ienes
+      // 3) melhora quem tem mais DPS, gastando no máximo metade do ouro (o resto fica para rolar)
+      const budget = s.gold / 2; let spent = 0;
       for (let k = 0; k < 60; k++) {
         const opt = s.placed.slice(0, n).map((uid, i) => ({ i, u: uid != null ? g.unitByUid(uid) : null }))
-          .filter(o => o.u && (s.slotLvl[o.i] || 0) < G.MAX_SLOT_LVL && s.yen >= g.slotUpgradeCost(o.i))
+          .filter(o => o.u && (s.slotLvl[o.i] || 0) < G.MAX_SLOT_LVL && spent + g.slotUpgradeCost(o.i) <= budget)
           .sort((a, b) => dps(b.u) - dps(a.u))[0];
         if (!opt) break;
-        if (g.upgradeSlot(opt.i, true)) res.upgraded++; else break;
+        const c = g.slotUpgradeCost(opt.i);
+        if (g.upgradeSlot(opt.i, true)) { res.upgraded++; spent += c; } else break;
       }
       return res;
     },
@@ -369,8 +371,8 @@ window.G = window.G || {};
         if (!rt.unit) return;
         const d = G.UNITS[rt.unit.defId], sp = this.slots[i];
         if (d.role === 'farm') {
-          const y = Math.round(G.YEN.farm[d.rarity] * (1 + 0.5 * (s.slotLvl[i] || 0)) * (1 + 0.5 * rt.unit.evo));
-          s.yen += y; this.floater('💴+' + y, sp.x, sp.y - 50, '#ffd23d', 16, 1.4, true);
+          const g = G.Game.rollCostAt(z) * (d.farm || 1) * (1 + 0.5 * (s.slotLvl[i] || 0)) * (1 + rt.unit.evo) * G.Game.goldMult() * 0.25;
+          G.Game.addGold(g); this.floater('💰+' + G.fmt(g), sp.x, sp.y - 50, '#ffd23d', 16, 1.4, true);
         }
         if (d.aura && d.aura.lives) { this.lives = Math.min(MAX_LIVES, this.lives + d.aura.lives); this.floater('❤+' + d.aura.lives, sp.x, sp.y - 34, '#ff7ab8', 14, 1.2, true); }
       });
@@ -380,7 +382,6 @@ window.G = window.G || {};
       G.Progress.onWave(z, w);
       this.lives = Math.min(MAX_LIVES, this.lives + 2);
       if (w % 10 === 0) this.lives = MAX_LIVES;
-      s.yen += G.YEN.wave + G.YEN.perWave * w; // ienes por onda concluída
       if (w === G.WAVES_PER_ZONE) { // fim da fase: vitória com 1 a 3 estrelas
         const first = !s.zoneCleared[z];
         s.zoneCleared[z] = true;

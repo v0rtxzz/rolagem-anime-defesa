@@ -31,6 +31,10 @@ G.Save = {
     s.units = (Array.isArray(s.units) ? s.units : []).filter(u => u && G.UNITS[u.defId] && typeof u.uid === 'number');
     s.units.forEach(u => { u.lvl = Math.max(1, u.lvl | 0 || 1); u.xp = +u.xp || 0; u.evo = Math.max(0, Math.min(2, u.evo | 0)); if (u.trait && !G.TRAIT_BY_ID[u.trait]) u.trait = null; u.locked = !!u.locked; });
     const uids = new Set(s.units.map(u => u.uid));
+    // equipe: 6 vagas, sem repetidos e só com personagens que existem
+    const tm = (Array.isArray(s.team) ? s.team : []).map(x => uids.has(x) ? x : null).filter((x, i, a) => x == null || a.indexOf(x) === i);
+    s.team = tm.slice(0, G.TEAM_SIZE); while (s.team.length < G.TEAM_SIZE) s.team.push(null);
+    s.units.forEach(u => { if (u.variant && !G.VARIANTS[u.variant]) u.variant = null; });
     s.nextUid = Math.max(s.nextUid | 0, ...s.units.map(u => u.uid + 1), 1);
     s.placed = (s.placed || []).slice(0, 10);
     while (s.placed.length < 10) s.placed.push(null);

@@ -607,7 +607,6 @@ window.G = window.G || {};
       if (this.mode === 'challenge') this.pill(ctx, 12, 18, '🗓️ Desafio: ' + this.md.ruleText + ' · Onda ' + w + '/' + this.md.target, '#ffe65a', 'left');
       else if (this.mode === 'raid') this.pill(ctx, 12, 18, '🐉 Chefão semanal · ⏱ ' + G.fmtTime(this.md.t) + ' · Dano: ' + G.fmt(this.md.dmg), '#ff9b2f', 'left');
       else this.pill(ctx, 12, 18, (s.diff ? G.DIFFS[s.diff].icon + ' ' : '') + G.ZONES[z].icon + ' ' + wl + (s.settings.repeat ? '  🔁' : ''), '#fff', 'left');
-      if (this.mode !== 'raid') this.pill(ctx, 12, H - 20, '💴 ' + G.fmt(Math.floor(s.yen || 0)) + ' ienes', '#ffd23d', 'left');
       if (this.combo >= 3) {
         ctx.save(); ctx.textAlign = 'right'; ctx.font = '36px Bangers, Impact, sans-serif';
         ctx.lineWidth = 6; ctx.strokeStyle = '#1a0a2a'; const txt = 'COMBO x' + this.combo;
@@ -658,7 +657,7 @@ window.G = window.G || {};
         ctx.strokeText('⏸ PAUSADO', W / 2, H / 2); ctx.fillStyle = '#fff'; ctx.fillText('⏸ PAUSADO', W / 2, H / 2);
         ctx.font = '800 16px Nunito, sans-serif'; ctx.fillText('Toque em ⏸ ou aperte P para continuar', W / 2, H / 2 + 34);
       }
-      if (this.phase === 'idle') this.pill(ctx, W / 2, H / 2, this.slotRt.some(r => r.unit) ? 'Preparando...' : '🎲 Role e posicione uma unidade para começar!', '#ffe65a');
+      if (this.phase === 'idle') this.pill(ctx, W / 2, H / 2, this.slotRt.some(r => r.unit) ? 'Preparando...' : (G.state.team.some(x => x != null) ? '👉 Toque numa carta da equipe e num espaço +, ou em ⚡ Escalar Top DPS' : '🎲 Role personagens na aba Rolar para montar sua equipe'), '#ffe65a');
       if (selecting) { const u = G.Game.unitByUid(G.UI.selUid); if (u) this.pill(ctx, W / 2, H - 78, 'Toque num espaço para posicionar: ' + G.unitName(u), '#ffe65a'); }
 
       if (this.banner) {

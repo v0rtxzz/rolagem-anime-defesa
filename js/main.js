@@ -13,11 +13,10 @@ G.Game = {
   goldUpgMult(l) { const c = G.GOLD_UPG_SOFTCAP; return l <= c.lvl ? Math.pow(1.15, l) : Math.pow(1.15, c.lvl) * Math.pow(c.mult, l - c.lvl); },
   goldMult() {
     const s = G.state, P = G.Progress;
-    return this.goldUpgMult(s.upg.gold) * P.accGold() * (1 + P.starVal('ouro')) * (1 + G.REBIRTH.passiveGold * s.prestige) * this.buffMult('gold');
+    return this.goldUpgMult(s.upg.gold) * P.accGold() * (1 + P.starVal('ouro')) * (1 + G.REBIRTH.passiveGold * s.prestige) * (1 + 0.05 * (s.upg.bounty || 0)) * this.buffMult('gold');
   },
   dmgMult() { const P = G.Progress; return P.accDmg() * (1 + P.starVal('dano')) * (1 + 0.05 * (G.state.upg.power || 0)); },
   upgReqOk(u) { return !u.req || (G.state.upg[u.req[0]] || 0) >= u.req[1]; },
-  yenStart() { return G.YEN.start + 60 * (G.state.upg.yen || 0); },
   rebUnlocked(k) { return G.state.prestige >= G.REB_UNLOCKS[k].reb; },
   clickDmg() { const l = G.state.upg.click; return (5 + 4 * l) * Math.pow(1.12, l) * this.dmgMult() * (1 + G.Progress.starVal('clique')); },
   pityMax() { return G.PITY - G.Progress.starVal('piedade'); },
@@ -56,14 +55,15 @@ G.Game = {
   unitByUid(uid) { return G.state.units.find(u => u.uid === uid) || null; },
   addUnit(defId, shiny) {
     const u = { uid: G.state.nextUid++, defId, evo: 0, trait: null, locked: false, shiny: !!shiny };
-    G.state.units.push(u); return u;
+    G.state.units.push(u);
+    if (G.state.team.indexOf(null) >= 0) this.addToTeam(u.uid, true);   // entra na equipe se houver vaga
+    return u;
   },
   isPlaced(uid) { return G.state.placed.indexOf(uid) >= 0 && G.state.placed.indexOf(uid) < this.slotCount(); },
-  /* Nova partida (ao trocar de ilha): devolve tudo para a equipe e reinicia os ienes */
+  /* Nova partida (ao trocar de ilha): tira todos do mapa (a equipe continua) */
   newMatch() {
     const s = G.state;
     s.placed = s.placed.map(() => null); s.slotLvl = s.slotLvl.map(() => 0); s.slotSpent = s.slotSpent.map(() => 0);
-    s.yen = this.yenStart();
     G.bus.emit('team');
   },
   /* ---------- Equipe de 6 ---------- */
@@ -100,8 +100,8 @@ G.Game = {
     return pick.length;
   },
 
-  /* ---------- Colocar no mapa (custa ienes) ---------- */
-  placeCost(u) { return G.YEN.place[G.UNITS[u.defId].rarity]; },
+  /* ---------- Colocar no mapa (grátis; melhorar custa ouro) ---------- */
+  placeCost() { return 0; },
   placeUnit(uid, si) {
     const s = G.state;
     if (si < 0 || si >= this.slotCount()) { G.UI.toast('🔒 Espaço bloqueado. Compre mais espaços em Melhorias.', '#ff9b2f'); G.Sfx.error(); return false; }
@@ -113,14 +113,13 @@ G.Game = {
       if (s.placed[si] != null) this.unplace(s.placed[si]);
       s.placed[old] = null; s.slotLvl[si] = s.slotLvl[old]; s.slotLvl[old] = 0; s.slotSpent[si] = s.slotSpent[old]; s.slotSpent[old] = 0;
     } else {
-      const c = this.placeCost(u);
-      if (s.yen < c) { G.Sfx.error(); G.UI.toast('💴 Colocar ' + G.esc(G.UNITS[u.defId].name) + ' custa <b>' + c + ' ienes</b> e você tem <b>' + Math.floor(s.yen) + '</b>. Ienes (💴) são o dinheiro da partida, diferentes do ouro (💰): ganhe derrotando inimigos.', '#ff9b2f', 4500); return false; }
       if (s.placed[si] != null) this.unplace(s.placed[si]);
-      s.yen -= c; s.slotSpent[si] = c; s.slotLvl[si] = 0;
+      s.slotSpent[si] = 0; s.slotLvl[si] = 0;
     }
     s.placed[si] = uid;
     // reposicionar durante uma onda deixa a unidade 3 s sem atacar
-    if ((G.Battle.phase === 'spawning' || G.Battle.phase === 'fighting') && G.Battle.enemies.length) { G.Battle.dirty = true; G.Battle.refreshSlots(); G.Battle.slotRt[si].reposT = 3; }
+    G.Battle.dirty = true; G.Battle.refreshSlots();
+    if (old >= 0 && (G.Battle.phase === 'spawning' || G.Battle.phase === 'fighting') && G.Battle.enemies.length) G.Battle.slotRt[si].reposT = 3;
     G.UI.selUid = null;
     G.Sfx.place();
     G.Battle.dropIn(si);
@@ -131,12 +130,11 @@ G.Game = {
   unplace(uid, noRefund) {
     const s = G.state, i = s.placed.indexOf(uid);
     if (i < 0) return;
-    if (!noRefund && s.slotSpent[i]) { const back = Math.floor(s.slotSpent[i] * G.YEN.refund); s.yen += back; G.UI.toast('💴 +' + back + ' ienes devolvidos', '#ffd23d', 1500); }
     s.placed[i] = null; s.slotLvl[i] = 0; s.slotSpent[i] = 0;
     G.bus.emit('inv'); G.bus.emit('team');
   },
   autoPlace() { this.toggleTopDps(); },
-  /* Escalar Top DPS: um clique coloca, troca e melhora os personagens de maior DPS da equipe com os ienes que você tem */
+  /* Escalar Top DPS: um clique coloca, troca e melhora (com até metade do ouro) os personagens de maior DPS da equipe */
   toggleTopDps() {
     const s = G.state;
     if (!s.team.some(x => x != null)) this.autoTeam();
@@ -148,7 +146,6 @@ G.Game = {
     if (r.upgraded) parts.push(r.upgraded + ' melhoria(s)');
     let msg = parts.length ? '⚡ Top DPS: ' + parts.join(' · ') + '.' : '⚡ Nada a fazer agora.';
     if (r.noSlot) msg += ' <br>🧩 ' + r.noSlot + ' da equipe sem espaço: compre <b>Espaços no Caminho</b> em Melhorias.';
-    else if (r.noYen) msg += ' <br>💴 Faltam ienes para colocar ' + r.noYen + ': derrote inimigos e clique de novo.';
     G.UI.toast(msg, parts.length ? '#7df9ff' : '#ff9b2f', 3500);
     G.Sfx.tick(); G.UI.renderTeamBar();
   },
@@ -157,14 +154,15 @@ G.Game = {
   slotUpgradeCost(i) {
     const s = G.state, u = this.unitByUid(s.placed[i]);
     if (!u) return Infinity;
-    return Math.round(this.placeCost(u) * G.YEN.upg * ((s.slotLvl[i] || 0) + 1));
+    const r = G.UNITS[u.defId].rarity;
+    return Math.round(this.rollCostAt(s.zone) * 1.5 * (1 + r) * Math.pow(1.75, s.slotLvl[i] || 0) * (1 - 0.04 * (s.upg.discount || 0)));
   },
   upgradeSlot(i, quiet) {
     const s = G.state;
     if ((s.slotLvl[i] || 0) >= G.MAX_SLOT_LVL) return false;
     const c = this.slotUpgradeCost(i);
-    if (s.yen < c) { if (!quiet) { G.Sfx.error(); G.UI.toast('💴 Melhorar custa <b>' + c + ' ienes</b> e você tem <b>' + Math.floor(s.yen) + '</b> (ienes da partida, não o ouro 💰).', '#ff4d6d', 3500); } return false; }
-    s.yen -= c; s.slotSpent[i] = (s.slotSpent[i] || 0) + c;
+    if (s.gold < c) { if (!quiet) { G.Sfx.error(); G.UI.toast('💰 Melhorar custa <b>' + G.fmt(c) + '</b> de ouro e você tem <b>' + G.fmt(s.gold) + '</b>.', '#ff4d6d', 3000); } return false; }
+    this.spend(c);
     s.slotLvl[i] = (s.slotLvl[i] || 0) + 1;
     G.Sfx.buy();
     const sp = G.Battle.slots[i];
@@ -562,6 +560,7 @@ G.Tutorial = {
   function start() {
     const hadSave = G.Save.load();
     G.Progress.refreshAnimeCache();
+    if (G.state.units.length && !G.state.team.some(x => x != null)) G.Game.autoTeam();   // saves antigos: monta a equipe
     G.Game.lastKills = G.state.stats.kills;
     G.Game.ensureQuests();
     G.FX.init();

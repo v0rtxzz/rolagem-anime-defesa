@@ -345,16 +345,16 @@ Três galhos. O nó de baixo só abre quando o de cima chega ao nível indicado.
 | Galho | Nós (em ordem) |
 |---|---|
 | ⚔️ Combate | Dano do Clique → Treino Pesado (+5% dano, Clique Nv 5) → Olhar de Águia (+3% alcance) → Golpe Certeiro (+2% crítico) |
-| 🏯 Campo | Espaços no Caminho (3 a 10) → Cofre Inicial (+60 💴 no início) → Recompensa (+6% 💴 por abate) → Turno da Noite (+3% AFK) |
+| 🏯 Campo | Espaços no Caminho (3 a 10) → Treinador (−4% no custo de melhorar no mapa) → Recompensa (+5% de ouro) → Turno da Noite (+3% AFK) |
 | 🍀 Fortuna | Ouro por Inimigo → Sorte → Velocidade de Rolagem → Alquimista (+10% essência) |
 
 Ao renascer, Dano do Clique, Treino Pesado, Ouro e Sorte voltam a 0. Rolagem Automática continua sendo comprada à parte (2 renascimentos).
 
-## 🗺️ Telas, equipe e ienes (Parte 2)
+## 🗺️ Telas e equipe (Parte 2)
 - Telas separadas: **Mapa**, **Batalha**, **Rolar**, **Unidades**, **Melhorias**, Índice, Missões e Config (barra fixa embaixo no celular).
 - **Mapa das ilhas**: trilha com as 16 ilhas, estrelas (1 a 3) de cada fase e botões Jogar/Rolar. Quando a próxima ilha pode ser aberta, aparece o aviso **NOVA ILHA LIBERADA!** com o botão "Abrir e ir agora".
-- **Equipe de 6** e **💴 ienes da partida**: colocar e melhorar personagens custa ienes, ganhos derrotando inimigos; zeram a cada partida. Novas rolagens entram na equipe se houver vaga.
-- **⚡ Escalar Top DPS** (botão de clique, não fica ligado): a cada clique coloca e melhora os personagens de maior DPS da equipe com os ienes que você tem, e troca o mais fraco por alguém bem mais forte. Em Unidades, **⚡ Top 6 DPS** monta a equipe.
+- **Equipe de 6**: só ela vai para o mapa. Colocar é grátis; **melhorar no mapa custa 💰 ouro** (o ouro é a única moeda). Novos personagens entram na equipe se houver vaga.
+- **⚡ Escalar Top DPS** (botão de clique, não fica ligado): a cada clique coloca os personagens de maior DPS da equipe, troca o mais fraco por alguém bem mais forte e melhora quem tem mais DPS usando no máximo metade do seu ouro (o resto fica para rolar). Em Unidades, **⚡ Top 6 DPS** monta a equipe.
 - **Fase com fim**: vencer a onda 20 dá de 1 a 3 estrelas conforme as vidas perdidas; depois dá para continuar no modo infinito.
 - **Visual por nível em campo**: cada "Melhorar" muda o personagem no mapa (círculo no chão, runas girando, aura, partículas e coroa com chamas no MÁX).
 - **Traços** têm janela própria (🧬): mostra o que o traço atual dá, o DPS sem e com traço e a tabela de todos os traços com chances.

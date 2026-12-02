@@ -87,9 +87,9 @@ G.UI = {
       fb.querySelector('.fury-txt').textContent = fu >= 100 ? fm + ' FÚRIA PRONTA! (F)' : fm + ' Fúria ' + fu + '%';
       fb.classList.toggle('ready', fu >= 100);
     }
-    // ienes da partida: contador e cartas da equipe sempre em dia
-    const yv = Math.floor(G.state.yen || 0), ye = this.$('yenVal');
-    if (ye && ye._v !== yv) { ye._v = yv; ye.textContent = G.fmt(yv); if (this.tab === 'battle') this.renderTeamBar(); }
+    // ouro no painel da batalha
+    const ye = this.$('yenVal'), gv = G.fmt(G.state.gold);
+    if (ye && ye._v !== gv) { ye._v = gv; ye.textContent = gv; }
     if (now - this.lastTop > 200) {
       this.lastTop = now; this.updateTop();
       this.$('btnCall').classList.toggle('dim', !G.Battle.canCallEarly());
@@ -105,7 +105,6 @@ G.UI = {
   },
   checkHints() {
     const s = G.state;
-    if (this.tab === 'battle') return;   // dicas nunca abrem por cima da batalha
     if (s.tutorial < 4 || !document.getElementById('modal').classList.contains('hidden') || !document.getElementById('rollOverlay').classList.contains('hidden') || G.Roll.busy) return;
     if (s.units.some(u => G.Game.canEvolve(u))) return this.hint('evolve');
     if (s.shards >= 1 && s.units.length) return this.hint('trait');
@@ -368,17 +367,8 @@ G.UI = {
   onContentClick(e) {
     if (this.dragJustEnded) { this.dragJustEnded = false; return; }
     const card = e.target.closest('.ucard');
-    if (card && this.tab === 'inv') {
-      const uid = +card.dataset.uid;
-      if (card.dataset.group) { this.expanded[card.dataset.group] = true; this.detailUid = uid; G.Sfx.tick(); this.render(); return; }
-      if (this.selUid === uid) { this.selUid = null; }
-      else {
-        this.selUid = uid; G.bus.emit('select');
-        if (innerWidth <= 860) document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-      this.detailUid = uid;
-      G.Sfx.tick();
-      this.render(); return;
+    if (card && this.tab === 'inv' && card.closest('#invGrid')) {   // abre a ficha do personagem
+      G.Sfx.tick(); this.openUnit(+card.dataset.uid); return;
     }
     const a = e.target.closest('[data-act]'); if (!a) return;
     const act = a.dataset.act, g = G.Game, uid = this.detailUid;
@@ -509,7 +499,7 @@ G.UI = {
     const html = this.detailHTML(u).replace(/<div class="dbtns">[\s\S]*$/, '') +
       '<div class="slotbox"><b>⬆ Nível em campo: ' + lv + '/' + G.MAX_SLOT_LVL + '</b> <small>(+30% dano, +4% alcance e +3% velocidade por nível. O visual muda a cada nível: círculo, runas, aura, partículas e coroa no MÁX. Volta a 0 ao trocar de fase)</small>' +
       (st ? '<div class="rc-eff">Agora no mapa: ⚔ ' + G.fmt(st.dmg) + ' · ⚡ ' + st.spd.toFixed(2) + '/s · 🎯 ' + Math.round(st.range) + '</div>' : '') +
-      '<div class="row">' + (max ? '<button class="btn sm" disabled>Nível máximo</button>' : '<button class="btn sm buy' + (G.state.yen < cost ? ' cant' : '') + '" data-mact="up">⬆ Melhorar 💴 ' + G.fmt(cost) + ' ienes</button> <small>você tem 💴 ' + G.fmt(Math.floor(G.state.yen)) + '</small>') + '</div>' +
+      '<div class="row">' + (max ? '<button class="btn sm" disabled>Nível máximo</button>' : '<button class="btn sm buy' + (G.state.gold < cost ? ' cant' : '') + '" data-mact="up">⬆ Melhorar 💰' + G.fmt(cost) + '</button>') + '</div>' +
       '<div class="row"><b>🎯 Mirar em:</b> ' + (G.Progress.unlocked('target') ? '' : '<small>' + G.Progress.lockText('target') + '</small> ') + Object.keys(T).map(k => '<button class="chipbtn ' + (tg === k ? 'on' : '') + '" data-mact="tgt" data-v="' + k + '">' + T[k] + '</button>').join('') + '</div></div>';
     this.modal({
       title: '📍 Espaço ' + (si + 1), html,
@@ -765,7 +755,7 @@ G.UI = {
     const s = G.state; if (s.hints[key] || s.tutorial < 4) return;
     const H = G.TXT.hints[key]; if (!H) return;
     s.hints[key] = true;
-    this.modal({ title: H[0], html: '<p>' + H[1] + '</p>', buttons: [{ text: 'Entendi!', cls: 'primary' }] });
+    this.toast('💡 <b>' + H[0] + '</b><br>' + H[1], '#ffe65a', 7000);   // dica sem travar a tela
   },
 
   /* ---------- Modal e avisos ---------- */
@@ -792,8 +782,8 @@ G.UI = {
     const t = document.createElement('div');
     t.className = 'toast'; t.style.setProperty('--c', color || '#7df9ff'); t.innerHTML = html;
     const box = this.$('toasts'); box.appendChild(t);
-    while (box.children.length > (innerWidth < 860 ? 2 : 3)) box.firstChild.remove();
-    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, ms || 2600);
+    while (box.children.length > 2) box.firstChild.remove();
+    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, Math.min(ms || 2600, 7000));
   },
   rollToast(def, isNew, sold) {
     const r = G.RARITIES[def.rarity];
