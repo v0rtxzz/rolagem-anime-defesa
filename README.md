@@ -1,6 +1,6 @@
 # 🍥 Rolagem Anime: Defesa
 
-Jogo web de **rolar personagens de anime (RNG)** e posicioná-los ao lado de um tapete vermelho para derrotar ondas de inimigos.
+Jogo web de **rolar personagens de anime (RNG)** e posicioná-los ao lado do caminho para derrotar ondas de inimigos.
 Feito só com **HTML + CSS + JavaScript puro**: não precisa de build, servidor nem instalação.
 
 🎮 **Jogar online:** https://v0rtxzz.github.io/rolagem-anime-defesa/
@@ -21,7 +21,7 @@ Feito só com **HTML + CSS + JavaScript puro**: não precisa de build, servidor 
 ## 🎮 Como jogar
 
 1. Toque em **ROLAR** (a primeira rolagem é grátis e garante pelo menos um Incomum).
-2. Toque no personagem no inventário e depois num espaço **+** ao lado do tapete. No computador você também pode **arrastar**.
+2. Toque no personagem no inventário e depois num espaço **+** ao lado do caminho. No computador você também pode **arrastar**.
 3. Cada personagem ataca sozinho com um **golpe próprio do seu anime**. A barrinha embaixo dele enche a cada ataque; quando completa, ele solta o **ESPECIAL**. Nos Épicos, Lendários e Míticos o especial vem com **corte cinematográfico** e câmera lenta.
 4. Toque nos inimigos para dar **dano de clique** e fazer **COMBO** (quanto maior o combo, mais forte o toque).
 5. Tocar e derrotar inimigos enche a **🔥 Fúria**. Cheia, aperte o botão (ou `F`) para um golpe que atinge todos os inimigos da tela.
@@ -351,6 +351,9 @@ Três galhos. O nó de baixo só abre quando o de cima chega ao nível indicado.
 | 🍀 Fortuna | Ouro por Inimigo → Sorte → Velocidade de Rolagem → Alquimista (+10% essência) |
 
 As melhorias ficam com você mesmo depois de renascer. Rolagem Automática continua sendo comprada à parte (2 renascimentos).
+
+## 🏞️ Cenários
+Cada ilha tem um caminho com cara de lugar de verdade: estrada de terra com marcas de roda e pedrinhas (Naruto, Black Clover, Hunter x Hunter, Attack on Titan), calçamento de pedra (Demon Slayer, Fairy Tail, Solo Leveling), asfalto com faixas (My Hero Academia, Chainsaw Man, Jujutsu Kaisen, One Punch Man), areia (One Piece, JoJo, Bleach) e energia (Multiverso). O chão tem textura, as árvores e construções têm sombra, e há luz do sol e vinheta nas bordas (mais escura nas ilhas noturnas).
 
 ## 👹 Vilões de cada anime
 Cada ilha tem inimigos e chefão com nomes-homenagem aos vilões do anime e poderes do próprio anime. O chefão usa seus poderes em sequência (o próximo aparece na caixa de vida, no canto superior direito do mapa); os inimigos comuns usam com mais frequência o poder típico do anime.

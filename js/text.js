@@ -8,7 +8,7 @@ G.TXT = {
   ],
   intro: [
     { t: '🍥 Bem-vindo a Rolagem Anime: Defesa!', art: '🏝️⚔️🎲',
-      h: '<p>Inimigos andam pelo <b>tapete vermelho</b> até a sua base. Seu trabalho é <b>parar todos eles</b>.</p><p>Para isso você <b>rola personagens de anime</b>, coloca eles ao lado do caminho e eles atacam sozinhos.</p><p>São <b>16 ilhas</b>, uma para cada anime, cada uma mais difícil que a anterior.</p>' },
+      h: '<p>Inimigos andam pelo <b>caminho</b> até a sua base. Seu trabalho é <b>parar todos eles</b>.</p><p>Para isso você <b>rola personagens de anime</b>, coloca eles ao lado do caminho e eles atacam sozinhos.</p><p>São <b>16 ilhas</b>, uma para cada anime, cada uma mais difícil que a anterior.</p>' },
     { t: '🎲 Rolagem por ilha', art: '🍃🏴‍☠️🐉🏯',
       h: '<p>Cada ilha tem o <b>seu próprio banner</b>: na ilha de Naruto só saem personagens de Naruto. Troque de banner com as setas ◀ ▶ na caixa de rolagem.</p><p>Raridades: <b style="color:#a3acb7">Comum</b> · <b style="color:#3fd174">Incomum</b> · <b style="color:#3d8bff">Raro</b> · <b style="color:#b05cff">Épico</b> · <b style="color:#ffc23d">Lendário</b> · <b style="color:#ff3d5a">Mítico</b>.</p><p><b>Piedade:</b> cada ilha garante um Épico a cada 100 rolagens e um Lendário a cada 500.</p>' },
     { t: '⚔️ Na batalha', art: '👆🔥⭐',

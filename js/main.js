@@ -478,7 +478,7 @@ G.Tutorial = {
   steps: [
     { text: 'Toque em <b>ROLAR</b> — a primeira rolagem é grátis!', target: () => document.getElementById('rollBtn') },
     { text: 'Ele já entrou na sua <b>equipe</b>! Toque na carta dele.', target: () => document.querySelector('#teamBar .tcard[data-uid]') },
-    { text: 'Agora toque num espaço <b>+</b> ao lado do tapete vermelho.', target: () => {
+    { text: 'Agora toque num espaço <b>+</b> ao lado do caminho.', target: () => {
       const i = G.Battle.slots.findIndex((_, k) => k < G.Game.slotCount() && G.state.placed[k] == null);
       return { slot: i < 0 ? 0 : i };
     } },
