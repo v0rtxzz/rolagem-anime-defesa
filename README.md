@@ -35,7 +35,7 @@ Feito só com **HTML + CSS + JavaScript puro**: não precisa de build, servidor 
 
 | Mecânica | Inspiração | Como funciona aqui |
 |---|---|---|
-| ⬆ **Melhorar unidade em campo** | Bloons TD 6, All Star Tower Defense | Toque no personagem no mapa e pague ouro para subir até o nível 5 (+30% dano por nível). Os níveis zeram ao trocar de fase. |
+| ⬆ **Melhorar unidade em campo** | Bloons TD 6, All Star Tower Defense | Toque no personagem no mapa e pague ouro para subir até o nível 5 (+12% dano, +2% alcance e +2% velocidade por nível; cada nível custa 2,3x o anterior). Os níveis zeram ao trocar de fase. |
 | 🎯 **Prioridade de mira** | Bloons TD 6 | Escolha mirar no Primeiro, Último, Mais forte ou Mais perto. |
 | 👊✨ **Dano físico × energia** | Kingdom Rush | 🛡️ Blindados resistem a físico e 🔮 Barreiras resistem a energia: monte um time misto. |
 | 👻 **Inimigos especiais** | Bloons TD 6 (camuflados, que se dividem) | Furtivos (só Raros+ enxergam), Curandeiros e Divisores aparecem conforme as ondas avançam. |
@@ -334,18 +334,19 @@ São **112 personagens de 23 animes**. 💚 = suporte (fortalece aliados) · �
 | 112 | Mítico | Yamamotto | Bleach | Ryujin Jakka | Zanka no Tachi! |
 
 ### 🌟 Evolução
-Junte **3 iguais do mesmo nível** (destravados): ★ **Desperto** (dano x2,5) e ★★ **Ascendido** (dano x6). O visual muda (aura e, em alguns, transformação: o cabelo do Gokku fica dourado, o Luffo fica branco, o Ichigu ganha máscara e o Gojou tira a venda).
+Junte **3 iguais do mesmo nível** (destravados): ★ **Desperto** (dano x1,8) e ★★ **Ascendido** (dano x3,2). O visual muda (aura e, em alguns, transformação: o cabelo do Gokku fica dourado, o Luffo fica branco, o Ichigu ganha máscara e o Gojou tira a venda).
 
 ### ✨ Traços
 Gaste **1 💎** para rolar um traço numa unidade: Afiado, Ágil, Visão Aguçada, Forte, Veloz, Crítico, Ganancioso, Destruidor, Celestial e Singularidade (do mais comum ao mais raro).
 
 ## 🌳 Árvore de Melhorias (ouro)
+Ganhos pequenos por nível e custo que cresce rápido (os números ficam em `G.UPG_EFF`, `G.FIELD` e `G.UPGRADES` no `js/data.js`). Ouro por Inimigo: ×1,12 por nível; Sorte: +7% por nível. Traços custam 💎2 (protegido 💎4) e vão de +10% a +100% de dano.
 Três galhos. O nó de baixo só abre quando o de cima chega ao nível indicado.
 
 | Galho | Nós (em ordem) |
 |---|---|
-| ⚔️ Combate | Dano do Clique → Treino Pesado (+5% dano, Clique Nv 5) → Olhar de Águia (+3% alcance) → Golpe Certeiro (+2% crítico) |
-| 🏯 Campo | Espaços no Caminho (3 a 10) → Treinador (−4% no custo de melhorar no mapa) → Recompensa (+5% de ouro) → Turno da Noite (+3% AFK) |
+| ⚔️ Combate | Dano do Clique → Treino Pesado (+3% dano, Clique Nv 5) → Olhar de Águia (+2% alcance) → Golpe Certeiro (+1% crítico) |
+| 🏯 Campo | Espaços no Caminho (3 a 10) → Treinador (−3% no custo de melhorar no mapa) → Recompensa (+3% de ouro) → Turno da Noite (+2% AFK) |
 | 🍀 Fortuna | Ouro por Inimigo → Sorte → Velocidade de Rolagem → Alquimista (+10% essência) |
 
 As melhorias ficam com você mesmo depois de renascer. Rolagem Automática continua sendo comprada à parte (2 renascimentos).
@@ -372,16 +373,16 @@ As melhorias ficam com você mesmo depois de renascer. Rolagem Automática conti
 
 | Item | Efeito por nível | Custo | Máx |
 |---|---|---|---|
-| ⚔️ Força Lendária | +15% dano | 1 + nível | 50 |
-| 💰 Tesouro | +20% ouro | 1 + nível | 50 |
-| 🍀 Bênção | +5% sorte | 2 + nível | 20 |
+| ⚔️ Força Lendária | +5% dano | 2 + nível | 30 |
+| 💰 Tesouro | +8% ouro | 2 + nível | 20 |
+| 🍀 Bênção | +3% sorte | 3 + nível | 20 |
 | 🗺️ Atalho | renasce com mais uma fase aberta | 5 × (nível+1) | 4 |
 | 🎯 Destino | piedade −10 (100 → 50) | 4 + 2×nível | 5 |
 | 💎 Caçador | +1 fragmento por chefão | 3 + 2×nível | 5 |
 | 🌙 Vigília | +5% de rendimento AFK (limite fixo de 10 h) | 3 + 2×nível | 4 |
 | 🛡️ Veterano | nível de campo não zera ao trocar de fase | 8 | 1 |
-| ✨ Alquimia | +25% essência | 2 + nível | 8 |
-| 👊 Mão Pesada | +50% dano de clique e de Fúria | 1 + nível | 20 |
+| ✨ Alquimia | +10% essência | 3 + nível | 8 |
+| 👊 Mão Pesada | +20% dano de clique e de Fúria | 2 + nível | 20 |
 
 ## ✨ Essência (horas)
 - Vender dá ouro **e essência**: Comum 1, Incomum 3, Raro 10, Épico 40, Lendário 200, Mítico 1000 (x3 no Desperto, x9 no Ascendido, x3 se for brilhante).

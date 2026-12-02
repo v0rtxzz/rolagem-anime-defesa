@@ -97,7 +97,7 @@ G.Progress = {
   },
 
   /* ---------- 3.3 Essência ---------- */
-  essMult() { return (1 + this.starVal('essencia')) * (1 + 0.1 * (G.state.upg.essence || 0)); },
+  essMult() { return (1 + this.starVal('essencia')) * (1 + G.UPG_EFF.essence * (G.state.upg.essence || 0)); },
   sellEssence(u) {
     const r = G.UNITS[u.defId].rarity, E = G.ESSENCE;
     return Math.round(E.sell[r] * E.evoMult[u.evo || 0] * (u.shiny ? E.shinyMult : 1) * this.essMult());

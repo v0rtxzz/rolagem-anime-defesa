@@ -497,7 +497,7 @@ G.UI = {
     const T = { first: '🏃 Primeiro', last: '🐢 Último', strong: '💪 Mais forte', close: '📍 Mais perto' };
     const st = G.Battle.slotRt[si] && G.Battle.slotRt[si].stats;
     const html = this.detailHTML(u).replace(/<div class="dbtns">[\s\S]*$/, '') +
-      '<div class="slotbox"><b>⬆ Nível em campo: ' + lv + '/' + G.MAX_SLOT_LVL + '</b> <small>(+30% dano, +4% alcance e +3% velocidade por nível. O visual muda a cada nível: círculo, runas, aura, partículas e coroa no MÁX. Volta a 0 ao trocar de fase)</small>' +
+      '<div class="slotbox"><b>⬆ Nível em campo: ' + lv + '/' + G.MAX_SLOT_LVL + '</b> <small>(+' + Math.round(G.FIELD.dmg * 100) + '% dano, +' + Math.round(G.FIELD.range * 100) + '% alcance e +' + Math.round(G.FIELD.spd * 100) + '% velocidade por nível. O visual muda a cada nível: círculo, runas, aura, partículas e coroa no MÁX. Volta a 0 ao trocar de fase)</small>' +
       (st ? '<div class="rc-eff">Agora no mapa: ⚔ ' + G.fmt(st.dmg) + ' · ⚡ ' + st.spd.toFixed(2) + '/s · 🎯 ' + Math.round(st.range) + '</div>' : '') +
       '<div class="row">' + (max ? '<button class="btn sm" disabled>Nível máximo</button>' : '<button class="btn sm buy' + (G.state.gold < cost ? ' cant' : '') + '" data-mact="up">⬆ Melhorar 💰' + G.fmt(cost) + '</button>') + '</div>' +
       '<div class="row"><b>🎯 Mirar em:</b> ' + (G.Progress.unlocked('target') ? '' : '<small>' + G.Progress.lockText('target') + '</small> ') + Object.keys(T).map(k => '<button class="chipbtn ' + (tg === k ? 'on' : '') + '" data-mact="tgt" data-v="' + k + '">' + T[k] + '</button>').join('') + '</div></div>';
@@ -513,7 +513,7 @@ G.UI = {
   renderUpg() {
     const s = G.state, g = G.Game;
     const eff = {
-      click: l => G.fmt((5 + 4 * l) * Math.pow(1.12, l) * g.dmgMult()) + ' dano',
+      click: l => G.fmt(g.clickBase(l) * g.dmgMult()) + ' dano',
       gold: l => 'x' + G.fmt(g.goldUpgMult(l) * 100) / 100 + ' ouro',
       speed: l => Math.max(0.6, 3 * Math.pow(0.84, l)).toFixed(2) + 's por giro',
       luck: l => '+' + (l * 10) + '% sorte',

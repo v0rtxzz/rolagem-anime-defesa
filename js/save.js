@@ -128,7 +128,7 @@ G.Save = {
   offlineGain(seconds) {
     const s = G.state;
     const vig = G.Progress.star('offline');
-    const cap = this.OFFLINE_CAP, rate = this.OFFLINE_RATE + vig * 0.05 + 0.03 * (s.upg.afk || 0);
+    const cap = this.OFFLINE_CAP, rate = this.OFFLINE_RATE + vig * 0.05 + G.UPG_EFF.afk * (s.upg.afk || 0);
     const secs = Math.min(cap, Math.max(0, seconds));
     if (secs < 60) return 0;
     const gold = Math.floor((s.gps || 0) * secs * rate);

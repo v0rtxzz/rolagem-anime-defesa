@@ -25,15 +25,16 @@ const waveParams = (z, w) => ({
 });
 const rollCost = z => Math.round(G.ISLAND.rollBase * Math.pow(G.ISLAND.goldGrowth, z));
 const upgCost = (id, l) => { const u = G.UPGRADES.find(x => x.id === id); return Math.round(u.base * Math.pow(u.mult, l)); };
-const goldUpg = l => l <= G.GOLD_UPG_SOFTCAP.lvl ? Math.pow(1.15, l) : Math.pow(1.15, G.GOLD_UPG_SOFTCAP.lvl) * Math.pow(G.GOLD_UPG_SOFTCAP.mult, l - G.GOLD_UPG_SOFTCAP.lvl);
+const goldUpg = l => Math.pow(G.UPG_EFF.gold, l);
 const xpNeed = l => Math.round(G.ACC.xpBase * Math.pow(G.ACC.xpGrowth, l - 1));
 const atkF0 = a => ({ melee: a.splash ? 1.3 : 1, proj: (a.pierce ? 1.4 : 1) * (a.explode ? 1.6 : 1), beam: 1.8, chain: 1 + 0.6 * (a.jumps || 2), wave: 1.8, multi: (a.n || 1) * 0.8, barrage: a.n || 1, ground: 1.8, spikes: 2.2, note: 2.5 })[a.k] || 1;
 
+const EVO = [1, 2,3.6];
 const S = { t: 0, gold: 50, zone: 0, maxZone: 0, wave: 1, cleared: [], upg: { click: 0, gold: 0, speed: 0, luck: 0, slots: 0 }, units: [], acc: 1, xp: 0, stars: 0, rebirths: 0, discovered: new Set(), rolls: 0, pity: 0 };
 const log = [];
 const mark = txt => log.push([S.t, txt]);
 
-function luck() { return 1 + 0.1 * S.upg.luck; }
+function luck() { return 1 + G.UPG_EFF.luck * S.upg.luck; }
 function pickRarity() {
   const l = luck(), w = G.RARITIES.map((r, i) => i === 0 ? r.chance : i === 1 ? r.chance * Math.sqrt(l) : r.chance * l);
   const sum = w.reduce((a, b) => a + b, 0); let r = rnd() * sum;
@@ -51,12 +52,12 @@ function roll() {
   if (same.length >= 3) { S.units = S.units.filter(u => !same.slice(1, 3).includes(u)); same[0].evo = 1; }
 }
 function addXp(n) { if (S.acc >= G.ACC.maxLvl) return; S.xp += n; while (S.xp >= xpNeed(S.acc) && S.acc < G.ACC.maxLvl) { S.xp -= xpNeed(S.acc); S.acc++; } }
-function dmgMult() { return (1 + G.ACC.dmgPerLvl * (Math.min(S.acc, G.ACC.maxLvl) - 1)) * (1 + 0.15 * Math.min(50, S.stars * 0.5)); }
-function goldMult() { return goldUpg(S.upg.gold) * (1 + G.ACC.goldPerLvl * (Math.min(S.acc, G.ACC.maxLvl) - 1)) * (1 + G.REBIRTH.passiveGold * S.rebirths) * (1 + 0.2 * Math.min(20, S.stars * 0.25)); }
+function dmgMult() { return (1 + G.ACC.dmgPerLvl * (Math.min(S.acc, G.ACC.maxLvl) - 1)) * (1 + G.STAR_SHOP[0].val * Math.min(G.STAR_SHOP[0].max, S.stars * 0.3)); }
+function goldMult() { return goldUpg(S.upg.gold) * (1 + G.ACC.goldPerLvl * (Math.min(S.acc, G.ACC.maxLvl) - 1)) * (1 + G.REBIRTH.passiveGold * S.rebirths) * (1 + G.STAR_SHOP[1].val * Math.min(G.STAR_SHOP[1].max, S.stars * 0.2)); }
 function teamDps() {
   const n = Math.min(10, 3 + S.upg.slots);
-  const dps = S.units.map(u => u.d.dmg * [1, 2.5, 6][u.evo] * u.d.spd * atkF0(u.d.atk) * dmgMult()).sort((a, b) => b - a).slice(0, n);
-  const click = (5 + 4 * S.upg.click) * Math.pow(1.12, S.upg.click) * dmgMult() * 2; // ~2 toques/s
+  const dps = S.units.map(u => u.d.dmg * EVO[u.evo] * u.d.spd * atkF0(u.d.atk) * dmgMult()).sort((a, b) => b - a).slice(0, n);
+  const click = (5 + G.UPG_EFF.click * S.upg.click) * Math.pow(G.UPG_EFF.clickGrowth, S.upg.click) * dmgMult() * 2; // ~2 toques/s
   return dps.reduce((a, b) => a + b, 0) * 0.65 + click; // 0,65 = eficiência média (alcance, resistências)
 }
 
@@ -85,7 +86,7 @@ while (S.t < END) {
     S.gold -= G.ZONES[S.maxZone + 1].unlock; S.maxZone++; S.zone = S.maxZone; S.wave = 1;
     if (!S.everOpen) S.everOpen = []; if (!S.everOpen[S.maxZone]) { S.everOpen[S.maxZone] = true; mark('abriu a ilha ' + (S.maxZone + 1) + ' (' + G.ZONES[S.maxZone].anime + ')'); }
   }
-  for (let k = 0; k < 20 && S.gold > rollCost(S.maxZone) * 3; k++) { S.gold -= rollCost(S.maxZone); roll(); if (S.units.length > 120) S.units.sort((a, b) => b.d.dmg * b.d.spd * [1, 2.5, 6][b.evo] - a.d.dmg * a.d.spd * [1, 2.5, 6][a.evo]).length = 60; }
+  for (let k = 0; k < 20 && S.gold > rollCost(S.maxZone) * 3; k++) { S.gold -= rollCost(S.maxZone); roll(); if (S.units.length > 120) S.units.sort((a, b) => b.d.dmg * b.d.spd * EVO[b.evo] - a.d.dmg * a.d.spd * EVO[a.evo]).length = 60; }
   for (let k = 0; k < 5; k++) {
     const opts = ['click', 'gold', 'slots', 'luck', 'speed'].filter(id => S.upg[id] < G.UPGRADES.find(u => u.id === id).max);
     const id = opts.sort((a, b) => upgCost(a, S.upg[a]) - upgCost(b, S.upg[b]))[0];

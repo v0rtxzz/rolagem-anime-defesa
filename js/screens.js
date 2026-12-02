@@ -276,12 +276,13 @@ window.G = window.G || {};
     /* ---------- Melhorias em árvore de habilidades ---------- */
     renderUpg() {
       const s = G.state, g = G.Game;
+      const E = G.UPG_EFF, pc = (k, l) => Math.round(E[k] * l * 100);
       const eff = {
-        click: l => G.fmt((5 + 4 * l) * Math.pow(1.12, l) * g.dmgMult()) + ' por toque',
-        power: l => '+' + 5 * l + '% dano', range: l => '+' + 3 * l + '% alcance', crit: l => l * 2 + '% crítico',
-        slots: l => Math.min(10, 3 + l) + ' espaços', discount: l => '−' + 4 * l + '% custo', bounty: l => '+' + 5 * l + '% ouro por abate', afk: l => '+' + 3 * l + '% AFK',
-        gold: l => 'x' + (Math.round(g.goldUpgMult(l) * 100) / 100) + ' ouro', luck: l => '+' + l * 10 + '% sorte',
-        speed: l => Math.max(0.5, 2 * Math.pow(0.86, l)).toFixed(2) + 's por giro', essence: l => '+' + 10 * l + '% essência'
+        click: l => G.fmt(g.clickBase(l) * g.dmgMult()) + ' por toque',
+        power: l => '+' + pc('power', l) + '% dano', range: l => '+' + pc('range', l) + '% alcance', crit: l => pc('crit', l) + '% crítico',
+        slots: l => Math.min(10, 3 + l) + ' espaços', discount: l => '−' + pc('discount', l) + '% custo', bounty: l => '+' + pc('bounty', l) + '% ouro', afk: l => '+' + pc('afk', l) + '% AFK',
+        gold: l => 'x' + (Math.round(g.goldUpgMult(l) * 100) / 100) + ' ouro', luck: l => '+' + pc('luck', l) + '% sorte',
+        speed: l => Math.max(0.5, 2 * Math.pow(0.86, l)).toFixed(2) + 's por giro', essence: l => '+' + pc('essence', l) + '% essência'
       };
       let h = '<div class="tree-head"><div><b>🌳 Árvore de Melhorias</b><small>Compre com 💰 ouro. Cada galho abre o próximo nó quando o de cima chega ao nível indicado.</small></div>' +
         '<div class="tree-sum"><span>⚔ x' + g.dmgMult().toFixed(2) + '</span><span>💰 x' + g.goldMult().toFixed(2) + '</span><span>🍀 x' + g.luck().toFixed(2) + '</span></div></div>';
@@ -320,15 +321,15 @@ window.G = window.G || {};
       h += '<div class="trait-now' + (cur ? '' : ' none') + '"' + (cur ? ' style="--c:' + G.RARITIES[cur.rarity].color + '"' : '') + '>' +
         (cur ? '<div class="tn-name">🧬 ' + cur.name + ' <small>' + G.RARITIES[cur.rarity].name + '</small></div><ul>' + this.traitLines(cur).map(x => '<li>' + x + '</li>').join('') + '</ul>' +
           '<div class="tn-dps">DPS sem traço <b>' + G.fmt(dps0) + '</b> → com traço <b class="up">' + G.fmt(dps) + '</b> <span class="up">(+' + Math.round((dps / dps0 - 1) * 100) + '%)</span></div>'
-          : '<div class="tn-name">Sem traço</div><p>Este personagem ainda não tem bônus. Um traço aumenta o DPS dele de <b>10% a 300%</b>.</p>') + '</div>';
+          : '<div class="tn-name">Sem traço</div><p>Este personagem ainda não tem bônus. Um traço aumenta o DPS dele de <b>10% a cerca de 150%</b> (os fortes são raríssimos).</p>') + '</div>';
       if (lr) h += '<div class="trait-last">Último sorteio: DPS ' + G.fmt(lr.before) + ' → <b class="' + (lr.after >= lr.before ? 'up' : 'down') + '">' + G.fmt(lr.after) + '</b></div>';
       h += '<details class="trait-table"><summary>📋 Todos os traços e chances</summary><table><tr><th>Traço</th><th>O que faz</th><th>Chance</th></tr>' +
         G.TRAITS.map(t => '<tr' + (cur && cur.id === t.id ? ' class="cur"' : '') + '><td style="color:' + G.RARITIES[t.rarity].color + '"><b>' + t.name + '</b></td><td>' + this.traitLines(t).join('<br>') + '</td><td>' + (t.chance / total * 100).toFixed(t.chance < 1 ? 2 : 1) + '%</td></tr>').join('') +
         '</table><p class="mini-desc">A cada ' + G.TRAIT_PITY + ' sorteios sem Épico, o próximo é Épico ou melhor. A 🍀 sorte aumenta as chances dos traços raros.</p></details>';
       this.modal({ title: '🧬 Traço de ' + G.esc(G.unitName(u)), html: h, buttons: [
         { text: '← Voltar', onClick: () => setTimeout(() => this.openUnit(uid), 0) },
-        { text: '🎲 Sortear (💎1)', cls: s.shards >= 1 ? 'primary' : 'cant', onClick: () => { g.rollTrait(uid); setTimeout(() => this.openTraits(uid), 0); } },
-        cur ? { text: '🔒 Sortear protegido (💎2)', cls: s.shards >= 2 ? '' : 'cant', onClick: () => { g.rollTrait(uid, true); setTimeout(() => this.openTraits(uid), 0); } } : null
+        { text: '🎲 Sortear (💎' + G.TRAIT_COST.roll + ')', cls: s.shards >= G.TRAIT_COST.roll ? 'primary' : 'cant', onClick: () => { g.rollTrait(uid); setTimeout(() => this.openTraits(uid), 0); } },
+        cur ? { text: '🔒 Sortear protegido (💎' + G.TRAIT_COST.protect + ')', cls: s.shards >= G.TRAIT_COST.protect ? '' : 'cant', onClick: () => { g.rollTrait(uid, true); setTimeout(() => this.openTraits(uid), 0); } } : null
       ].filter(Boolean) });
     },
 

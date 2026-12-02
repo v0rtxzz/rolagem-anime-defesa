@@ -8,17 +8,18 @@ G.Game = {
   boostActive() { return this.buffOn('luck'); },
   luck() {
     const s = G.state, P = G.Progress;
-    return (1 + 0.1 * s.upg.luck) * (1 + P.starVal('sorte')) * this.buffMult('luck');
+    return (1 + G.UPG_EFF.luck * s.upg.luck) * (1 + P.starVal('sorte')) * this.buffMult('luck');
   },
-  goldUpgMult(l) { const c = G.GOLD_UPG_SOFTCAP; return l <= c.lvl ? Math.pow(1.15, l) : Math.pow(1.15, c.lvl) * Math.pow(c.mult, l - c.lvl); },
+  goldUpgMult(l) { return Math.pow(G.UPG_EFF.gold, l); },
   goldMult() {
     const s = G.state, P = G.Progress;
-    return this.goldUpgMult(s.upg.gold) * P.accGold() * (1 + P.starVal('ouro')) * (1 + G.REBIRTH.passiveGold * s.prestige) * (1 + 0.05 * (s.upg.bounty || 0)) * this.buffMult('gold');
+    return this.goldUpgMult(s.upg.gold) * P.accGold() * (1 + P.starVal('ouro')) * (1 + G.REBIRTH.passiveGold * s.prestige) * (1 + G.UPG_EFF.bounty * (s.upg.bounty || 0)) * this.buffMult('gold');
   },
-  dmgMult() { const P = G.Progress; return P.accDmg() * (1 + P.starVal('dano')) * (1 + 0.05 * (G.state.upg.power || 0)); },
+  dmgMult() { const P = G.Progress; return P.accDmg() * (1 + P.starVal('dano')) * (1 + G.UPG_EFF.power * (G.state.upg.power || 0)); },
   upgReqOk(u) { return !u.req || (G.state.upg[u.req[0]] || 0) >= u.req[1]; },
   rebUnlocked(k) { return G.state.prestige >= G.REB_UNLOCKS[k].reb; },
-  clickDmg() { const l = G.state.upg.click; return (5 + 4 * l) * Math.pow(1.12, l) * this.dmgMult() * (1 + G.Progress.starVal('clique')); },
+  clickBase(l) { return (5 + G.UPG_EFF.click * l) * Math.pow(G.UPG_EFF.clickGrowth, l); },
+  clickDmg() { const l = G.state.upg.click; return this.clickBase(l) * this.dmgMult() * (1 + G.Progress.starVal('clique')); },
   pityMax() { return G.PITY - G.Progress.starVal('piedade'); },
   slotCount() { return Math.min(10, 3 + G.state.upg.slots); },
   rollCost() { return this.rollCostAt(G.state.rollIsland || 0); },          // custo na ilha escolhida para rolar
@@ -169,7 +170,8 @@ G.Game = {
     const s = G.state, u = this.unitByUid(s.placed[i]);
     if (!u) return Infinity;
     const r = G.UNITS[u.defId].rarity;
-    return Math.round(this.rollCostAt(s.zone) * 1.5 * (1 + r) * Math.pow(1.75, s.slotLvl[i] || 0) * (1 - 0.04 * (s.upg.discount || 0)));
+    const F = G.FIELD;
+    return Math.round(this.rollCostAt(s.zone) * F.costBase * (1 + r) * Math.pow(F.costGrowth, s.slotLvl[i] || 0) * (1 - G.UPG_EFF.discount * (s.upg.discount || 0)));
   },
   upgradeSlot(i, quiet) {
     const s = G.state;
@@ -299,7 +301,7 @@ G.Game = {
   rollTrait(uid, protect) {
     const s = G.state, u = this.unitByUid(uid);
     if (!u) return;
-    const cost = protect ? 2 : 1;
+    const cost = protect ? G.TRAIT_COST.protect : G.TRAIT_COST.roll;
     if (s.shards < cost) { G.UI.toast('💎 Você precisa de ' + cost + ' Fragmento(s) de Traço (caem de chefões).', '#ff4d6d'); G.Sfx.error(); return; }
     s.shards -= cost;
     const lk = Math.sqrt(this.luck());

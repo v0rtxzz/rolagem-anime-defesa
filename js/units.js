@@ -490,7 +490,7 @@ window.G = window.G || {};
   G.unitImg = u => G.getUnitImg(u.defId, u.evo, false, u.variant);
 
   /* ---------- Atributos ---------- */
-  G.EVO_MULT = [1, 2.5, 6];
+  G.EVO_MULT = [1, 1.8, 3.2];
   G.EVO_NAMES = ['', 'Desperto', 'Ascendido'];
 
   // quanto cada tipo de ataque rende em média (para DPS e auto-posicionar)
@@ -526,11 +526,11 @@ window.G = window.G || {};
     const t = u.trait ? G.TRAIT_BY_ID[u.trait] : null;
     const tr = k => (t && t[k]) || 0;
     const V = u.variant ? G.VARIANTS[u.variant] : null;
-    const dmg = d.dmg * ev * (1 + tr('dmg')) * G.Game.dmgMult() * (u.shiny ? 1.15 : 1) * (1 + 0.3 * lvl) * G.Progress.animeBonus(d) * (1 + (V ? V.dmg : 0));
-    const spd = d.spd * (1 + tr('spd')) * (1 + 0.05 * (u.evo || 0)) * (1 + 0.03 * lvl) * (1 + ((V && V.spd) || 0));
+    const dmg = d.dmg * ev * (1 + tr('dmg')) * G.Game.dmgMult() * (u.shiny ? 1.15 : 1) * (1 + G.FIELD.dmg * lvl) * G.Progress.animeBonus(d) * (1 + (V ? V.dmg : 0));
+    const spd = d.spd * (1 + tr('spd')) * (1 + 0.05 * (u.evo || 0)) * (1 + G.FIELD.spd * lvl) * (1 + ((V && V.spd) || 0));
     const UP = G.state ? G.state.upg : {};
-    const range = d.range * (1 + 0.08 * (u.evo || 0)) * (1 + tr('range')) * (1 + 0.04 * lvl) * (1 + 0.03 * (UP.range || 0));
-    const crit = tr('crit') + (d.atk.critBase || 0) + 0.02 * (UP.crit || 0), critMult = (t && t.critMult) || 2;
+    const range = d.range * (1 + 0.08 * (u.evo || 0)) * (1 + tr('range')) * (1 + G.FIELD.range * lvl) * (1 + G.UPG_EFF.range * (UP.range || 0));
+    const crit = tr('crit') + (d.atk.critBase || 0) + G.UPG_EFF.crit * (UP.crit || 0), critMult = (t && t.critMult) || 2;
     const gold = 1 + tr('gold') + ((V && V.gold) || 0);
     const ultF = 1 + (d.ult.mult || 4) / (d.ult.every || 6) * 0.6;
     const roleF = d.role ? 0.6 : 1;

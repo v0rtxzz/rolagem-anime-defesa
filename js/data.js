@@ -148,14 +148,15 @@ G.TRAITS = [
   { id: 'afiado',   name: 'Afiado',        rarity: 0, chance: 30,   desc: '+10% dano',                         dmg: 0.10 },
   { id: 'agil',     name: 'Ágil',          rarity: 0, chance: 25,   desc: '+10% velocidade',                   spd: 0.10 },
   { id: 'visao',    name: 'Visão Aguçada', rarity: 1, chance: 15,   desc: '+15% alcance',                      range: 0.15 },
-  { id: 'forte',    name: 'Forte',         rarity: 1, chance: 12,   desc: '+25% dano',                         dmg: 0.25 },
+  { id: 'forte',    name: 'Forte',         rarity: 1, chance: 12,   desc: '+20% dano',                         dmg: 0.20 },
   { id: 'veloz',    name: 'Veloz',         rarity: 2, chance: 8,    desc: '+30% velocidade',                   spd: 0.30 },
   { id: 'critico',  name: 'Crítico',       rarity: 2, chance: 5,    desc: '20% de chance de crítico x2,5',     crit: 0.20, critMult: 2.5 },
-  { id: 'ganancia', name: 'Ganancioso',    rarity: 3, chance: 3,    desc: '+50% ouro nos abates, +15% dano',   gold: 0.5, dmg: 0.15 },
-  { id: 'destrui',  name: 'Destruidor',    rarity: 3, chance: 1.5,  desc: '+60% dano, +10% alcance',           dmg: 0.60, range: 0.10 },
-  { id: 'celeste',  name: 'Celestial',     rarity: 4, chance: 0.45, desc: '+100% dano, +25% vel., +20% alcance', dmg: 1.0, spd: 0.25, range: 0.20 },
-  { id: 'singular', name: 'Singularidade', rarity: 5, chance: 0.05, desc: '+200% dano, +50% vel., 25% crítico x3', dmg: 2.0, spd: 0.5, crit: 0.25, critMult: 3 }
+  { id: 'ganancia', name: 'Ganancioso',    rarity: 3, chance: 3,    desc: '+30% ouro nos abates, +10% dano',   gold: 0.3, dmg: 0.10 },
+  { id: 'destrui',  name: 'Destruidor',    rarity: 3, chance: 1.5,  desc: '+40% dano, +10% alcance',           dmg: 0.40, range: 0.10 },
+  { id: 'celeste',  name: 'Celestial',     rarity: 4, chance: 0.45, desc: '+60% dano, +15% vel., +15% alcance', dmg: 0.6, spd: 0.15, range: 0.15 },
+  { id: 'singular', name: 'Singularidade', rarity: 5, chance: 0.05, desc: '+100% dano, +25% vel., 20% crítico x2,5', dmg: 1.0, spd: 0.25, crit: 0.20, critMult: 2.5 }
 ];
+G.TRAIT_COST = { roll: 2, protect: 4 };   // fragmentos para sortear traço
 G.TRAIT_BY_ID = {};
 G.TRAITS.forEach(t => { G.TRAIT_BY_ID[t.id] = t; });
 
@@ -200,24 +201,34 @@ G.SKILL_NAMES = { summon: 'Invocação!', heal: 'Regeneração!', dash: 'Investi
 /* Personagem secreto: 1 por ilha. Chance por rolagem (a sorte ajuda pela raiz) e força em relação a um Mítico */
 G.SECRET = { chance: 1 / 2500, power: 2.2 };
 
+/* Quanto cada melhoria dá POR NÍVEL (ganhos pequenos; o custo cresce rápido) */
+G.UPG_EFF = {
+  click: 4, clickGrowth: 1.08,   // dano do clique = (5 + 4×nível) × 1,08^nível
+  power: 0.03, range: 0.02, crit: 0.01, discount: 0.03, bounty: 0.03, afk: 0.02, essence: 0.05,
+  gold: 1.12,                    // Ouro por Inimigo: ×1,12 por nível
+  luck: 0.07                     // +7% de sorte por nível
+};
+/* Melhorar personagem no mapa (níveis 0 a 5) */
+G.FIELD = { dmg: 0.12, range: 0.02, spd: 0.02, costBase: 4, costGrowth: 2.3 };
+
 G.UPG_BRANCHES = [
   { id: 'atk',  icon: '⚔️', name: 'Combate',  color: '#ff5f6d' },
   { id: 'camp', icon: '🏯', name: 'Campo',    color: '#7df9ff' },
   { id: 'luck', icon: '🍀', name: 'Fortuna',  color: '#4dff88' }
 ];
 G.UPGRADES = [
-  { id: 'click',   br: 'atk',  icon: '👆', name: 'Dano do Clique',    base: 25,   mult: 1.55, max: 60, desc: 'Mais dano ao tocar nos inimigos.' },
-  { id: 'power',   br: 'atk',  icon: '💪', name: 'Treino Pesado',     base: 300,  mult: 1.8,  max: 20, req: ['click', 5],  desc: '+5% de dano para todos os personagens.' },
-  { id: 'range',   br: 'atk',  icon: '🎯', name: 'Olhar de Águia',    base: 2000, mult: 2.1,  max: 10, req: ['power', 4],  desc: '+3% de alcance para todos.' },
-  { id: 'crit',    br: 'atk',  icon: '💥', name: 'Golpe Certeiro',    base: 8000, mult: 2.3,  max: 10, req: ['range', 3],  desc: '+2% de chance de crítico (x2) para todos.' },
-  { id: 'slots',   br: 'camp', icon: '🧩', name: 'Espaços no Caminho', base: 150, mult: 3.2,  max: 7,  desc: '+1 espaço para posicionar (máx. 10).' },
-  { id: 'discount', br: 'camp', icon: '🏷️', name: 'Treinador',        base: 400,  mult: 1.9,  max: 10, req: ['slots', 1],  desc: '−4% no custo de melhorar personagens no mapa.' },
-  { id: 'bounty',  br: 'camp', icon: '🪙', name: 'Recompensa',        base: 1500, mult: 2.0,  max: 10, req: ['discount', 3], desc: '+5% de ouro por inimigo derrotado.' },
-  { id: 'afk',     br: 'camp', icon: '🌙', name: 'Turno da Noite',    base: 5000, mult: 2.2,  max: 10, req: ['bounty', 3], desc: '+3% de rendimento AFK (limite de 10 h).' },
-  { id: 'gold',    br: 'luck', icon: '💰', name: 'Ouro por Inimigo',  base: 50,   mult: 1.7,  max: 25, desc: '+15% de ouro por inimigo (multiplicativo).' },
-  { id: 'luck',    br: 'luck', icon: '🍀', name: 'Sorte',             base: 200,  mult: 1.9,  max: 30, req: ['gold', 2],   desc: '+10% de Sorte (mais chance de raridades altas).' },
-  { id: 'speed',   br: 'luck', icon: '⚡', name: 'Velocidade de Rolagem', base: 100, mult: 2.2, max: 10, req: ['luck', 2], desc: 'Rolagem e rolagem automática mais rápidas.' },
-  { id: 'essence', br: 'luck', icon: '✨', name: 'Alquimista',        base: 3000, mult: 2.0,  max: 10, req: ['speed', 3],  desc: '+10% de essência ao vender.' }
+  { id: 'click',   br: 'atk',  icon: '👆', name: 'Dano do Clique',    base: 25,   mult: 1.6,  max: 40, desc: 'Mais dano ao tocar nos inimigos.' },
+  { id: 'power',   br: 'atk',  icon: '💪', name: 'Treino Pesado',     base: 600,  mult: 2.2,  max: 20, req: ['click', 5],  desc: '+3% de dano para todos os personagens.' },
+  { id: 'range',   br: 'atk',  icon: '🎯', name: 'Olhar de Águia',    base: 4000, mult: 2.4,  max: 10, req: ['power', 4],  desc: '+2% de alcance para todos.' },
+  { id: 'crit',    br: 'atk',  icon: '💥', name: 'Golpe Certeiro',    base: 15000, mult: 2.6, max: 10, req: ['range', 3],  desc: '+1% de chance de crítico (x2) para todos.' },
+  { id: 'slots',   br: 'camp', icon: '🧩', name: 'Espaços no Caminho', base: 200, mult: 3.3,  max: 7,  desc: '+1 espaço no caminho e +1 vaga na equipe (máx. 10).' },
+  { id: 'discount', br: 'camp', icon: '🏷️', name: 'Treinador',        base: 800,  mult: 2.2,  max: 10, req: ['slots', 1],  desc: '−3% no custo de melhorar personagens no mapa.' },
+  { id: 'bounty',  br: 'camp', icon: '🪙', name: 'Recompensa',        base: 3000, mult: 2.3,  max: 10, req: ['discount', 3], desc: '+3% de ouro.' },
+  { id: 'afk',     br: 'camp', icon: '🌙', name: 'Turno da Noite',    base: 8000, mult: 2.4,  max: 10, req: ['bounty', 3], desc: '+2% de rendimento AFK (limite de 10 h).' },
+  { id: 'gold',    br: 'luck', icon: '💰', name: 'Ouro por Inimigo',  base: 50,   mult: 1.7,  max: 25, desc: '×1,12 de ouro por nível.' },
+  { id: 'luck',    br: 'luck', icon: '🍀', name: 'Sorte',             base: 300,  mult: 1.9,  max: 30, req: ['gold', 2],   desc: '+7% de Sorte (mais chance de raridades altas).' },
+  { id: 'speed',   br: 'luck', icon: '⚡', name: 'Velocidade de Rolagem', base: 150, mult: 2.4, max: 10, req: ['luck', 2], desc: 'Rolagem e rolagem automática mais rápidas.' },
+  { id: 'essence', br: 'luck', icon: '✨', name: 'Alquimista',        base: 5000, mult: 2.3,  max: 10, req: ['speed', 3],  desc: '+5% de essência ao vender.' }
 ];
 G.UPG_BY_ID = {}; G.UPGRADES.forEach(u => { G.UPG_BY_ID[u.id] = u; });
 G.AUTO_ROLL_COST = 400;
@@ -362,16 +373,16 @@ G.REBIRTH = {
   passiveGold: 0.05  // +5% de ouro passivo por renascimento
 };
 G.STAR_SHOP = [
-  { id: 'dano',      icon: '⚔️', name: 'Força Lendária', desc: '+15% de dano',                                   max: 50, cost: n => 1 + n,     val: 0.15 },
-  { id: 'ouro',      icon: '💰', name: 'Tesouro',        desc: '+20% de ouro',                                   max: 20, cost: n => 1 + n,     val: 0.20 },
-  { id: 'sorte',     icon: '🍀', name: 'Bênção',         desc: '+5% de sorte',                                   max: 20, cost: n => 2 + n,     val: 0.05 },
+  { id: 'dano',      icon: '⚔️', name: 'Força Lendária', desc: '+5% de dano',                                    max: 30, cost: n => 2 + n,     val: 0.05 },
+  { id: 'ouro',      icon: '💰', name: 'Tesouro',        desc: '+8% de ouro',                                    max: 20, cost: n => 2 + n,     val: 0.08 },
+  { id: 'sorte',     icon: '🍀', name: 'Bênção',         desc: '+3% de sorte',                                   max: 20, cost: n => 3 + n,     val: 0.03 },
   { id: 'atalho',    icon: '🗺️', name: 'Atalho',         desc: 'Renasce com mais uma fase já aberta',            max: 4,  cost: n => 5 * (n + 1), val: 1 },
   { id: 'piedade',   icon: '🎯', name: 'Destino',        desc: 'Piedade do Épico −10 rolagens (100 → 50)',       max: 5,  cost: n => 4 + 2 * n, val: 10 },
   { id: 'fragmento', icon: '💎', name: 'Caçador',        desc: '+1 fragmento por chefão',                         max: 5,  cost: n => 3 + 2 * n, val: 1 },
   { id: 'offline',   icon: '🌙', name: 'Vigília',        desc: '+5% de rendimento AFK (limite fixo de 10 h)',   max: 4,  cost: n => 3 + 2 * n, val: 1 },
   { id: 'campo',     icon: '🛡️', name: 'Veterano',       desc: 'Nível de campo não zera ao trocar de fase',      max: 1,  cost: n => 8,         val: 1 },
-  { id: 'essencia',  icon: '✨', name: 'Alquimia',       desc: '+25% de essência',                                max: 8,  cost: n => 2 + n,     val: 0.25 },
-  { id: 'clique',    icon: '👊', name: 'Mão Pesada',     desc: '+50% de dano de clique e de Fúria',              max: 20, cost: n => 1 + n,     val: 0.5 }
+  { id: 'essencia',  icon: '✨', name: 'Alquimia',       desc: '+10% de essência',                                max: 8,  cost: n => 3 + n,     val: 0.10 },
+  { id: 'clique',    icon: '👊', name: 'Mão Pesada',     desc: '+20% de dano de clique e de Fúria',              max: 20, cost: n => 2 + n,     val: 0.2 }
 ];
 
 /* 3.3 Essência */
