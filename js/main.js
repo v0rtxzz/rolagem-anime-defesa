@@ -460,9 +460,46 @@ G.Game = {
   questsReady() { const q = G.state.quests; return q ? q.list.filter(x => !x.claimed && this.questInfo(x).done).length : 0; },
 
   /* ---------- Códigos ---------- */
+  /* Libera tudo que o jogo tem (código ADM) */
+  adminAll() {
+    const s = G.state, n = G.ZONES.length;
+    s.gold = Math.max(s.gold, 1e15); s.shards = Math.max(s.shards, 9999); s.essence = Math.max(s.essence, 1e9);
+    s.stars = Math.max(s.stars, 9999); s.freeRolls = Math.max(s.freeRolls, 999);
+    s.prestige = Math.max(s.prestige, ...G.ZONES.map(Z => Z.reb || 0), ...Object.values(G.REB_UNLOCKS).map(r => r.reb));
+    // ilhas: todas abertas e concluídas, 3 estrelas, em todas as dificuldades
+    s.maxZone = n - 1; s.zoneCleared = G.ZONES.map(() => true);
+    s.zoneBest = s.zoneBest.map(b => Math.max(b || 0, 20)); s.runBest = s.runBest.map(b => Math.max(b || 0, 20));
+    G.DIFFS.forEach((D, d) => {
+      G.ZONES.forEach((_, z) => { s.stageStars[d + ':' + z] = 3; });
+      if (d > 0 && d !== s.diff) { const A = this.diffArr(d); A.zoneCleared = G.ZONES.map(() => true); A.zoneBest = A.zoneBest.map(b => Math.max(b || 0, 20)); }
+    });
+    s.announced = s.announced || {}; G.ZONES.forEach((_, z) => { s.announced[z] = 2; });
+    // melhorias e loja de estrelas no máximo
+    G.UPGRADES.forEach(u => { s.upg[u.id] = u.max; });
+    G.STAR_SHOP.forEach(it => { s.starUpg[it.id] = it.max; });
+    s.autoUnlocked = true;
+    // conta no nível máximo
+    s.acc.lvl = G.ACC.maxLvl; s.acc.xp = 0;
+    // todos os personagens (1 de cada que falta, já ★★) e o Índice completo
+    G.UNITS.forEach(d => { s.discovered[d.id] = true; if (!s.units.some(u => u.defId === d.id)) { const u = this.addUnit(d.id, false); u.evo = 2; } });
+    s.admin = true; G.INV_MAX = Math.max(G.INV_MAX, 400);
+    G.Progress.refreshAnimeCache();
+    this.syncTeam(); this.autoTeam(true);
+    G.Battle.dirty = true;
+    ['inv', 'upg', 'zone', 'acc', 'quests', 'team', 'settings', 'buffs'].forEach(e => G.bus.emit(e));
+    G.UI.updateTop(); if (G.UI.updateAcc) G.UI.updateAcc(); G.UI.render();
+    G.Save.save();
+    G.Sfx.win(); G.FX.burst(innerWidth / 2, innerHeight / 2, 'rainbow', 160, 14);
+    G.UI.toast('🛠️ <b>Modo ADM:</b> tudo liberado!', '#ffd23d', 5000);
+  },
   redeemCode(raw) {
     const code = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
     if (!code) return;
+    if (code === G.ADMIN_CODE) {   // código de administrador: libera tudo (pode usar de novo)
+      G.UI.modal({ title: '🛠️ Código ADM', html: '<p>Isso libera <b>tudo</b> do jogo: todas as ilhas e dificuldades, todos os personagens (inclusive os secretos, já ★★), todas as melhorias no máximo, nível de conta máximo e muitos recursos.</p><p class="mini-desc">Não dá para desfazer (só com Resetar, na Config).</p>',
+        buttons: [{ text: 'Cancelar' }, { text: '🛠️ Liberar tudo', cls: 'primary', onClick: () => this.adminAll() }] });
+      return;
+    }
     const c = G.CODES[code];
     if (!c) { G.Sfx.error(); G.UI.toast('❌ Código inválido.', '#ff4d6d'); return; }
     if (G.state.codesUsed.includes(code)) { G.Sfx.error(); G.UI.toast('Esse código já foi usado.', '#ff9b2f'); return; }
@@ -577,6 +614,7 @@ G.Tutorial = {
   function start() {
     const hadSave = G.Save.load();
     G.Progress.refreshAnimeCache();
+    if (G.state.admin) G.INV_MAX = Math.max(G.INV_MAX, 400);   // modo ADM: inventário maior
     if (G.state.units.length && !G.state.team.some(x => x != null)) G.Game.autoTeam();   // saves antigos: monta a equipe
     G.Game.lastKills = G.state.stats.kills;
     G.Game.ensureQuests();

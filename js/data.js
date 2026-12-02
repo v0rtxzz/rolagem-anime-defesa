@@ -259,6 +259,7 @@ G.BUFFS = {
 };
 
 /* Códigos de recompensa (documentados no README) */
+G.ADMIN_CODE = 'ADM';   // código de administrador: libera tudo (ver G.Game.adminAll)
 G.CODES = {
   BEMVINDO:    { desc: 'Ouro equivalente a 10 rolagens', goldRolls: 10 },
   SORTUDO:     { desc: 'Impulso de Sorte x2 por 10 minutos', boost: 10 },

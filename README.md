@@ -444,6 +444,9 @@ Poderes novos: **Barreira** (o chefão leva só 15% do dano por 3 s, com bolha a
 | `DEFESAANIME` | Ouro de 25 rolagens + 3 fragmentos + 3 rolagens grátis |
 | `PLUSULTRA` | Impulso de Sorte x2 por 15 minutos + 2 fragmentos |
 
+### 🛠️ Código de administrador
+`ADM` libera tudo de uma vez (pede confirmação e pode ser usado de novo): todas as ilhas e dificuldades com 3 estrelas, todos os personagens (inclusive os secretos, já ★★), Índice completo, todas as melhorias e a Loja de Estrelas no máximo, nível de conta 50, 10 renascimentos, rolagem automática e muitos recursos. Também aumenta o inventário para 400. Para voltar ao normal, use **Resetar** na Config. O valor do código fica em `G.ADMIN_CODE` (`js/data.js`).
+
 ## 📜 Missões diárias
 3 missões por dia (rolar, derrotar chefões, usar especiais, usar a Fúria, evoluir...), renovadas à meia-noite.
 
