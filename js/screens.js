@@ -157,10 +157,14 @@ window.G = window.G || {};
       const N = this.nextIslandInfo(), el = $('nextIsl'), s = G.state;
       let h = '';
       if (N) {
-        const nm = N.Z.icon + ' Ilha ' + (N.i + 1) + ': ' + G.esc(N.Z.name);
-        if (N.type === 'go') h = '<button class="nextbtn go" data-next="go">➡ Ir para ' + nm + '</button>';
-        else if (N.type === 'buy') h = '<button class="nextbtn ' + (N.can ? 'go glow' : 'wait') + '" data-next="buy">' + (N.can ? '🔓 Abrir e ir para ' + nm + ' · 💰' + G.fmt(N.cost) : '🔒 Próxima: ' + nm + ' · faltam 💰' + G.fmt(N.cost - s.gold)) + '</button>';
-        else h = '<button class="nextbtn wait" data-next="reb">🌅 ' + nm + ' precisa de ' + N.Z.reb + ' renascimento' + (N.Z.reb > 1 ? 's' : '') + '</button>';
+        const [c1, c2] = THEME_COLORS[N.Z.theme] || ['#555', '#222'];
+        const lbl = N.type === 'go' ? 'PRÓXIMA ILHA' : N.type === 'buy' ? (N.can ? 'PRÓXIMA ILHA LIBERADA' : 'PRÓXIMA ILHA') : 'PRECISA DE RENASCIMENTO';
+        const right = N.type === 'go' ? '<span class="nx-go">Ir ➜</span>'
+          : N.type === 'buy' ? (N.can ? '<span class="nx-go">💰 ' + G.fmt(N.cost) + ' ➜</span>' : '<span class="nx-cost">faltam<br><b>💰 ' + G.fmt(N.cost - s.gold) + '</b></span>')
+          : '<span class="nx-cost">🌅 <b>' + N.Z.reb + '</b></span>';
+        const ready = N.type === 'go' || (N.type === 'buy' && N.can);
+        h = '<button class="nextbtn ' + (ready ? 'ready' : 'wait') + '" style="--c1:' + c1 + ';--c2:' + c2 + '" data-next="' + N.type + '">' +
+          '<span class="nx-icon">' + N.Z.icon + '</span><span class="nx-txt"><small>' + lbl + ' · ' + (N.i + 1) + '</small><b>' + G.esc(N.Z.name) + '</b><em>' + G.esc(N.Z.anime) + '</em></span>' + right + '</button>';
       }
       if (el._h !== h) { el._h = h; el.innerHTML = h; }
     },

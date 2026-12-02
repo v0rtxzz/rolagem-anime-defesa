@@ -1,8 +1,8 @@
 /* 7.13 Service worker: guarda os arquivos e as fontes para jogar sem internet */
-const CACHE = 'rad-v9';
-const FILES = ['./', 'index.html', 'css/style.css?v=9', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.png',
-  'js/text.js?v=9', 'js/data.js?v=9', 'js/roster.js?v=9', 'js/islands.js?v=9', 'js/progress.js?v=9', 'js/state.js?v=9', 'js/audio.js?v=9', 'js/units.js?v=9',
-  'js/save.js?v=9', 'js/battle.js?v=9', 'js/enemies.js?v=9', 'js/attacks.js?v=9', 'js/ults.js?v=9', 'js/render.js?v=9', 'js/roll.js?v=9', 'js/ui.js?v=9', 'js/screens.js?v=9', 'js/main.js?v=9'];
+const CACHE = 'rad-v10';
+const FILES = ['./', 'index.html', 'css/style.css?v=10', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.png',
+  'js/text.js?v=10', 'js/data.js?v=10', 'js/roster.js?v=10', 'js/islands.js?v=10', 'js/progress.js?v=10', 'js/state.js?v=10', 'js/audio.js?v=10', 'js/units.js?v=10',
+  'js/save.js?v=10', 'js/battle.js?v=10', 'js/enemies.js?v=10', 'js/attacks.js?v=10', 'js/ults.js?v=10', 'js/render.js?v=10', 'js/roll.js?v=10', 'js/ui.js?v=10', 'js/screens.js?v=10', 'js/main.js?v=10'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
