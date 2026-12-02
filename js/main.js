@@ -135,17 +135,24 @@ G.Game = {
     s.placed[i] = null; s.slotLvl[i] = 0; s.slotSpent[i] = 0;
     G.bus.emit('inv'); G.bus.emit('team');
   },
-  autoPlace() { const n = G.Battle.autoPlayStep(true); if (!n) G.UI.toast('Seus melhores DPS já estão em campo (ou faltam ienes).', '#aaa'); },
+  autoPlace() { this.toggleTopDps(); },
   /* Escalar Top DPS: um clique coloca, troca e melhora os personagens de maior DPS da equipe com os ienes que você tem */
   toggleTopDps() {
     const s = G.state;
     if (!s.team.some(x => x != null)) this.autoTeam();
     s.autoPlay = false;
-    const n = G.Battle.autoPlayStep(true);
-    if (n) G.UI.toast('⚡ Top DPS escalado: ' + n + ' ação(ões) com seus ienes.', '#7df9ff', 2200);
-    else G.UI.toast('⚡ Seus melhores DPS já estão em campo, ou faltam 💴 ienes para colocar/melhorar.', '#aaa', 2600);
+    const r = G.Battle.autoPlayStep();
+    const parts = [];
+    if (r.placed) parts.push(r.placed + ' em campo');
+    if (r.swapped) parts.push(r.swapped + ' trocado(s)');
+    if (r.upgraded) parts.push(r.upgraded + ' melhoria(s)');
+    let msg = parts.length ? '⚡ Top DPS: ' + parts.join(' · ') + '.' : '⚡ Nada a fazer agora.';
+    if (r.noSlot) msg += ' <br>🧩 ' + r.noSlot + ' da equipe sem espaço: compre <b>Espaços no Caminho</b> em Melhorias.';
+    else if (r.noYen) msg += ' <br>💴 Faltam ienes para colocar ' + r.noYen + ': derrote inimigos e clique de novo.';
+    G.UI.toast(msg, parts.length ? '#7df9ff' : '#ff9b2f', 3500);
     G.Sfx.tick(); G.UI.renderTeamBar();
   },
+
 
   slotUpgradeCost(i) {
     const s = G.state, u = this.unitByUid(s.placed[i]);

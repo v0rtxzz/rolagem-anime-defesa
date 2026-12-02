@@ -607,7 +607,7 @@ window.G = window.G || {};
       if (this.mode === 'challenge') this.pill(ctx, 12, 18, '🗓️ Desafio: ' + this.md.ruleText + ' · Onda ' + w + '/' + this.md.target, '#ffe65a', 'left');
       else if (this.mode === 'raid') this.pill(ctx, 12, 18, '🐉 Chefão semanal · ⏱ ' + G.fmtTime(this.md.t) + ' · Dano: ' + G.fmt(this.md.dmg), '#ff9b2f', 'left');
       else this.pill(ctx, 12, 18, (s.diff ? G.DIFFS[s.diff].icon + ' ' : '') + G.ZONES[z].icon + ' ' + wl + (s.settings.repeat ? '  🔁' : ''), '#fff', 'left');
-      if (this.mode !== 'raid') this.pill(ctx, 12, 46, '💴 ' + G.fmt(Math.floor(s.yen || 0)) + ' ienes', '#ffd23d', 'left');
+      if (this.mode !== 'raid') this.pill(ctx, 12, H - 20, '💴 ' + G.fmt(Math.floor(s.yen || 0)) + ' ienes', '#ffd23d', 'left');
       if (this.combo >= 3) {
         ctx.save(); ctx.textAlign = 'right'; ctx.font = '36px Bangers, Impact, sans-serif';
         ctx.lineWidth = 6; ctx.strokeStyle = '#1a0a2a'; const txt = 'COMBO x' + this.combo;
@@ -712,8 +712,12 @@ window.G = window.G || {};
       ctx.font = '800 14px Nunito, sans-serif';
       const w = ctx.measureText(text).width + 20;
       const bx = Math.max(6, Math.min(W - w - 6, align === 'left' ? x : x - w / 2));
+      // fica quase transparente se houver um personagem atrás (nunca esconde quem está em campo)
+      const st = G.state, behind = this.slots.some((sp, i) => st.placed[i] != null && sp.x + 30 > bx && sp.x - 30 < bx + w && sp.y + 20 > y - 12 && sp.y - 80 < y + 12);
+      ctx.save(); if (behind) ctx.globalAlpha = 0.3;
       ctx.fillStyle = 'rgba(15,8,30,0.7)'; ctx.beginPath(); ctx.roundRect(bx, y - 12, w, 24, 12); ctx.fill();
       ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.fillText(text, bx + 10, y + 5);
+      ctx.restore();
     }
   });
 })();

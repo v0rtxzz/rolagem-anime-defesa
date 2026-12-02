@@ -122,7 +122,8 @@ window.G = window.G || {};
       const html = g.teamUnits().map((u, k) => {
         if (!u) return '<div class="tcard empty" data-teamslot="' + k + '"><b>+</b><small>vazio</small></div>';
         const d = G.UNITS[u.defId], si = s.placed.indexOf(u.uid), cost = g.placeCost(u), can = s.yen >= cost;
-        const st = si >= 0 ? '<span class="tstate on">no mapa · Nv ' + (s.slotLvl[si] || 0) + '</span>' : '<span class="tstate ' + (can ? 'ok' : 'no') + '">💴 ' + cost + '</span>';
+        const free = s.placed.slice(0, g.slotCount()).some(x => x == null);
+        const st = si >= 0 ? '<span class="tstate on">✔ em campo · Nv ' + (s.slotLvl[si] || 0) + '</span>' : !free ? '<span class="tstate no">🧩 sem espaço</span>' : '<span class="tstate ' + (can ? 'ok' : 'no') + '">💴 ' + cost + '</span>';
         return '<div class="tcard r' + d.rarity + (this.selUid === u.uid ? ' sel' : '') + (si >= 0 ? ' placed' : '') + (si < 0 && can ? ' afford' : '') + '" data-uid="' + u.uid + '" data-team="1">' +
           '<img src="' + G.unitImg(u) + '" alt=""><div class="tname">' + G.esc(d.name) + '</div>' + st + '</div>';
       }).join('');

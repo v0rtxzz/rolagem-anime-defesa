@@ -227,32 +227,38 @@ window.G = window.G || {};
       }
       return best;
     },
-    autoPlayStep(manual) {
-      const s = G.state, g = G.Game; let did = 0;
+    /* Escalar Top DPS (1 clique): coloca quem cabe, troca o mais fraco por alguém bem mais forte
+       e depois gasta os ienes restantes melhorando quem tem mais DPS. Devolve o que foi feito. */
+    autoPlayStep() {
+      const s = G.state, g = G.Game, n = g.slotCount(), dps = u => G.unitStats(u).dps;
+      const res = { placed: 0, swapped: 0, upgraded: 0, noSlot: 0, noYen: 0 };
       const team = g.teamUnits().filter(Boolean);
-      // 1) coloca quem ainda não está no mapa (unidades de ouro primeiro, depois maior DPS)
-      const waiting = team.filter(u => s.placed.indexOf(u.uid) < 0).sort((a, b) => (G.UNITS[b.defId].role === 'farm') - (G.UNITS[a.defId].role === 'farm') || G.unitStats(b).dps - G.unitStats(a).dps);
-      for (const u of waiting) {
-        if (s.yen < g.placeCost(u)) break;
-        const si = this.bestSlotFor(u); if (si < 0) break;
-        if (g.placeUnit(u.uid, si)) did++;
-        if (!manual) return did;
+      const waiting = () => team.filter(u => s.placed.indexOf(u.uid) < 0)
+        .sort((a, b) => (G.UNITS[b.defId].role === 'farm') - (G.UNITS[a.defId].role === 'farm') || dps(b) - dps(a));
+      // 1) coloca nos espaços livres
+      for (const u of waiting()) {
+        const si = this.bestSlotFor(u);
+        if (si < 0) { res.noSlot++; continue; }
+        if (s.yen < g.placeCost(u)) { res.noYen++; continue; }
+        if (g.placeUnit(u.uid, si)) res.placed++;
       }
-      // 2) depois melhora o de maior DPS que couber no bolso
-      if (!waiting.length || !manual) {
-        const opts = s.placed.map((uid, i) => ({ i, u: uid != null ? g.unitByUid(uid) : null })).filter(o => o.u && (s.slotLvl[o.i] || 0) < G.MAX_SLOT_LVL)
-          .sort((a, b) => G.unitStats(b.u).dps - G.unitStats(a.u).dps);
-        for (const o of opts) { if (s.yen >= g.slotUpgradeCost(o.i)) { g.upgradeSlot(o.i, true); did++; if (!manual) return did; } }
+      // 2) sem espaço: troca o mais fraco em campo por quem tem DPS bem maior
+      for (let k = 0; k < G.TEAM_SIZE; k++) {
+        const cand = waiting().filter(u => !G.UNITS[u.defId].role)[0]; if (!cand) break;
+        const weak = s.placed.slice(0, n).map((uid, i) => ({ i, u: uid != null ? g.unitByUid(uid) : null })).filter(o => o.u && !G.UNITS[o.u.defId].role)
+          .sort((a, b) => dps(a.u) - dps(b.u))[0];
+        if (!weak || dps(cand) <= dps(weak.u) * 1.3 || s.yen < g.placeCost(cand)) break;
+        g.unplace(weak.u.uid); if (g.placeUnit(cand.uid, weak.i)) { res.swapped++; res.noSlot = Math.max(0, res.noSlot - 1); } else break;
       }
-      // 3) sem espaço livre: troca o mais fraco em campo por alguém da equipe com DPS bem maior
-      const left = team.filter(u => s.placed.indexOf(u.uid) < 0 && !G.UNITS[u.defId].role);
-      if (left.length && this.bestSlotFor(left[0]) < 0) {
-        const cand = left.sort((a, b) => G.unitStats(b).dps - G.unitStats(a).dps)[0];
-        const weak = s.placed.map((uid, i) => ({ i, u: uid != null ? g.unitByUid(uid) : null })).filter(o => o.u && !G.UNITS[o.u.defId].role && !(s.slotLvl[o.i] > 0))
-          .sort((a, b) => G.unitStats(a.u).dps - G.unitStats(b.u).dps)[0];
-        if (weak && G.unitStats(cand).dps > G.unitStats(weak.u).dps * 1.5 && s.yen >= g.placeCost(cand)) { g.unplace(weak.u.uid, true); if (g.placeUnit(cand.uid, weak.i)) did++; }
+      // 3) melhora quem tem mais DPS enquanto houver ienes
+      for (let k = 0; k < 60; k++) {
+        const opt = s.placed.slice(0, n).map((uid, i) => ({ i, u: uid != null ? g.unitByUid(uid) : null }))
+          .filter(o => o.u && (s.slotLvl[o.i] || 0) < G.MAX_SLOT_LVL && s.yen >= g.slotUpgradeCost(o.i))
+          .sort((a, b) => dps(b.u) - dps(a.u))[0];
+        if (!opt) break;
+        if (g.upgradeSlot(opt.i, true)) res.upgraded++; else break;
       }
-      return did;
+      return res;
     },
     dropIn(si) { const rt = this.slotRt[si]; if (rt) { rt.dropT = 0.45; } },
     victory(z, stars, first) {
