@@ -662,3 +662,16 @@ details.more summary::-webkit-details-marker { display: none; }
   .rb-name { font-size: 26px; } .rb-hero { width: 74px; } .rb-hero img { width: 62px; height: 62px; }
   #tip { display: none; }
 }
+
+/* Bordas: nada colado no limite da tela */
+#topbar { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+#nav { padding-left: 16px; padding-right: 16px; }
+.scr { padding: 0 4px; }
+@media (max-width: 860px) {
+  #nav { display: grid; grid-template-columns: repeat(8, 1fr); overflow: visible; padding: 4px max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
+  #nav button { min-width: 0; }
+  #nav button span { font-size: 8.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  #nav .badge { right: 2px; }
+  #topbar { padding-left: 12px; padding-right: 12px; }
+  #game { padding-left: 12px; padding-right: 12px; }
+}
