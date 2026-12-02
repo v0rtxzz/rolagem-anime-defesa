@@ -122,6 +122,7 @@ O **poder de cada personagem depende da raridade e da ilha**: cada ilha nova tem
 - Índice e conquistas não dão atributos permanentes que crescem sem fim.
 - Melhorias com teto: Ouro por Inimigo (máx. 25), Dano do Clique (máx. 60).
 - **Renascimento** destrava recursos: Rolar x10 (1), Rolagem automática (2), Velocidade x3 (3).
+- **Rolagem automática** só para quando você clica em ⏹ Parar Auto. Sem ouro ou com o inventário cheio ela espera e volta sozinha.
 - **Resetar** (aba Config) apaga tudo: save, backup, configurações e o cache offline.
 
 ## 🔥 Dificuldades: Normal, Difícil e Pesadelo

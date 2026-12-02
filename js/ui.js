@@ -159,14 +159,14 @@ G.UI = {
     const ba = this.$('btnAuto');
     if (!g.rebUnlocked('auto')) { ba.innerHTML = '🔒 Auto (' + G.REB_UNLOCKS.auto.reb + ' renascimentos)'; ba.classList.remove('on'); }
     else if (!s.autoUnlocked) { ba.innerHTML = '🔓 Comprar Auto (💰' + G.fmt(G.AUTO_ROLL_COST) + ')'; ba.classList.remove('on'); }
-    else { ba.innerHTML = '🤖 Auto: ' + (s.settings.autoRoll ? 'LIGADO' : 'desligado'); ba.classList.toggle('on', s.settings.autoRoll); }
+    else { ba.innerHTML = s.settings.autoRoll ? '⏹ Parar Auto' : '🤖 Auto: desligado'; ba.classList.toggle('on', s.settings.autoRoll); }
     this.renderIslandPick();
     const ri = s.rollIsland || 0;
     s.pity = s.pityI[ri] || 0; s.pityL = s.pityLI[ri] || 0;
     const pl = s.pityL || 0;
     this.$('pityLFill').style.width = Math.min(100, pl / G.PITY_LEG * 100) + '%';
     this.$('pityLText').textContent = 'Piedade: ' + pl + '/' + G.PITY_LEG + ' (Lendário garantido)';
-    const asb = this.$('autoStop'); asb.classList.toggle('hidden', !s.autoUnlocked);
+    const asb = this.$('autoStop'); asb.classList.add('hidden');   // o Auto só para quando você clica de novo
     const f = s.settings.autoStop || {};
     asb.innerHTML = '🤖 Auto para em: ' + [['leg', 'Lendário+'], ['isNew', 'Novo'], ['shiny', 'Brilhante']].map(([k, t]) => '<button class="chipbtn ' + (f[k] ? 'on' : '') + '" data-stop="' + k + '">' + (f[k] ? '✔ ' : '') + t + '</button>').join('');
     const pm = G.Game.pityMax();

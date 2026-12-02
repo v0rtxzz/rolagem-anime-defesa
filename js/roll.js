@@ -72,7 +72,7 @@ G.Roll = {
     if (s.units.length >= G.INV_MAX && auto) G.Game.sellSpareCommons(); // abre espaço vendendo Comuns repetidas
     if (s.units.length >= G.INV_MAX) {
       if (!auto) { G.UI.toast('🎒 Inventário cheio! Venda unidades (ou ative a venda automática).', '#ff4d6d'); G.Sfx.error(); }
-      else { s.settings.autoRoll = false; G.UI.toast('Rolagem automática pausada: inventário cheio.', '#ff4d6d'); G.bus.emit('settings'); }
+      else if (!this._fullWarn || Date.now() - this._fullWarn > 20000) { this._fullWarn = Date.now(); G.UI.toast('🎒 Inventário cheio: o Auto continua ligado e volta a rolar quando você vender algo (ou ligue a venda automática).', '#ff9b2f', 5000); }
       return false;
     }
     const free = s.freeRolls > 0, cost = G.Game.rollCost();
@@ -84,7 +84,6 @@ G.Roll = {
     const res = this.core(0);
     const { r, def, shiny, isNew, pityHit } = res;
     let unit = res.unit, sold = res.sold;
-    if (auto) this.checkAutoStop(res);
     // a unidade só aparece no inventário depois que o resultado é revelado (evita spoiler atrás da roleta)
     this.pendingUid = unit ? unit.uid : null;
     G.bus.emit('roll');
