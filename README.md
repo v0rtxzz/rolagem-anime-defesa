@@ -354,7 +354,7 @@ Ao renascer, Dano do Clique, Treino Pesado, Ouro e Sorte voltam a 0. Rolagem Aut
 - Telas separadas: **Mapa**, **Batalha**, **Rolar**, **Unidades**, **Melhorias**, Índice, Missões e Config (barra fixa embaixo no celular).
 - **Mapa das ilhas**: trilha com as 16 ilhas, estrelas (1 a 3) de cada fase e botões Jogar/Rolar. Quando a próxima ilha pode ser aberta, aparece o aviso **NOVA ILHA LIBERADA!** com o botão "Abrir e ir agora".
 - **Equipe de 6** e **💴 ienes da partida**: colocar e melhorar personagens custa ienes, ganhos derrotando inimigos; zeram a cada partida. Novas rolagens entram na equipe se houver vaga.
-- **⚡ Escalar Top DPS**: liga um modo que coloca e melhora sozinho os personagens de maior DPS da equipe (e troca o mais fraco quando chega alguém bem mais forte). Em Unidades, **⚡ Top 6 DPS** monta a equipe.
+- **⚡ Escalar Top DPS** (botão de clique, não fica ligado): a cada clique coloca e melhora os personagens de maior DPS da equipe com os ienes que você tem, e troca o mais fraco por alguém bem mais forte. Em Unidades, **⚡ Top 6 DPS** monta a equipe.
 - **Fase com fim**: vencer a onda 20 dá de 1 a 3 estrelas conforme as vidas perdidas; depois dá para continuar no modo infinito.
 - **Visual por nível em campo**: cada "Melhorar" muda o personagem no mapa (círculo no chão, runas girando, aura, partículas e coroa com chamas no MÁX).
 - **Traços** têm janela própria (🧬): mostra o que o traço atual dá, o DPS sem e com traço e a tabela de todos os traços com chances.

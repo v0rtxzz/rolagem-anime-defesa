@@ -127,8 +127,7 @@ window.G = window.G || {};
           '<img src="' + G.unitImg(u) + '" alt=""><div class="tname">' + G.esc(d.name) + '</div>' + st + '</div>';
       }).join('');
       const el = $('teamBar'); if (el._h !== html) { el._h = html; el.innerHTML = html; }
-      $('btnAutoPlace').textContent = s.autoPlay ? '⚡ Top DPS: LIGADO' : '⚡ Escalar Top DPS';
-      $('btnAutoPlace').classList.toggle('on', !!s.autoPlay);
+      $('btnAutoPlace').textContent = '⚡ Escalar Top DPS';
     },
     onTeamClick(e) {
       const c = e.target.closest('.tcard'); if (!c) return;

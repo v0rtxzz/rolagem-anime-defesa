@@ -136,15 +136,17 @@ G.Game = {
     G.bus.emit('inv'); G.bus.emit('team');
   },
   autoPlace() { const n = G.Battle.autoPlayStep(true); if (!n) G.UI.toast('Seus melhores DPS já estão em campo (ou faltam ienes).', '#aaa'); },
-  /* Escalar Top DPS: liga/desliga o modo que coloca e melhora sozinho os personagens de maior DPS da equipe */
+  /* Escalar Top DPS: um clique coloca, troca e melhora os personagens de maior DPS da equipe com os ienes que você tem */
   toggleTopDps() {
     const s = G.state;
     if (!s.team.some(x => x != null)) this.autoTeam();
-    s.autoPlay = !s.autoPlay;
-    if (s.autoPlay) { G.Battle.autoPlayStep(true); G.UI.toast('⚡ <b>Escalar Top DPS ligado</b>: seus personagens mais fortes entram e sobem de nível sozinhos.', '#7df9ff', 3500); }
-    else G.UI.toast('⚡ Escalar Top DPS desligado: você escolhe onde colocar.', '#aaa');
+    s.autoPlay = false;
+    const n = G.Battle.autoPlayStep(true);
+    if (n) G.UI.toast('⚡ Top DPS escalado: ' + n + ' ação(ões) com seus ienes.', '#7df9ff', 2200);
+    else G.UI.toast('⚡ Seus melhores DPS já estão em campo, ou faltam 💴 ienes para colocar/melhorar.', '#aaa', 2600);
     G.Sfx.tick(); G.UI.renderTeamBar();
   },
+
   slotUpgradeCost(i) {
     const s = G.state, u = this.unitByUid(s.placed[i]);
     if (!u) return Infinity;
@@ -536,7 +538,6 @@ G.Tutorial = {
       // estatísticas do perfil: tempo jogado e personagem mais usado
       s.stats.playTime = (s.stats.playTime || 0) + 1;
       G.Battle.slotRt.forEach(rt => { if (rt.unit) s.usage[rt.unit.defId] = (s.usage[rt.unit.defId] || 0) + 1; });
-      if (s.autoPlay && s.tutorial >= 4 && !G.paused) G.Battle.autoPlayStep(false);
       G.Events.tick(); G.UI.checkNewIsland();
       if (G.UI.tab === 'roll' && !G.Roll.busy) { const eb = document.querySelector('.evbar'); if (eb) G.UI.renderRollScreen(); }
       if (G.state.login.last !== G.today() && G.state.tutorial >= 4 && !G.Roll.busy && document.getElementById('modal').classList.contains('hidden') && document.getElementById('rollOverlay').classList.contains('hidden')) G.Progress.checkLogin();
