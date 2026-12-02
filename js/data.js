@@ -196,8 +196,8 @@ G.ZONES = [
 G.SKILL_NAMES = { summon: 'Invocação!', heal: 'Regeneração!', dash: 'Investida!', stun: 'Atordoar!' };
 
 G.UPGRADES = [
-  { id: 'click', icon: '👆', name: 'Dano do Clique',  base: 25,  mult: 1.55, max: 200, desc: 'Aumenta o dano ao tocar nos inimigos.' },
-  { id: 'gold',  icon: '💰', name: 'Ouro por Inimigo', base: 50,  mult: 1.7,  max: 150, desc: '+15% de ouro por inimigo (multiplicativo).' },
+  { id: 'click', icon: '👆', name: 'Dano do Clique',  base: 25,  mult: 1.55, max: 60, desc: 'Aumenta o dano ao tocar nos inimigos.' },
+  { id: 'gold',  icon: '💰', name: 'Ouro por Inimigo', base: 50,  mult: 1.7,  max: 25, desc: '+15% de ouro por inimigo (multiplicativo).' },
   { id: 'speed', icon: '⚡', name: 'Velocidade de Rolagem', base: 100, mult: 2.2, max: 10, desc: 'Animação e rolagem automática mais rápidas.' },
   { id: 'luck',  icon: '🍀', name: 'Sorte',            base: 200, mult: 1.9,  max: 30,  desc: '+10% de Sorte (aumenta chance de raridades altas).' },
   { id: 'slots', icon: '🧩', name: 'Espaços no Caminho', base: 150, mult: 3.2, max: 7,  desc: '+1 espaço para posicionar unidades (máx. 10).' }
@@ -205,16 +205,25 @@ G.UPGRADES = [
 G.AUTO_ROLL_COST = 400;
 
 G.QUEST_POOL = [
-  { id: 'roll50',   text: 'Role 50 vezes',               stat: 'rolls',   target: 50,  reward: { shards: 2, goldRolls: 5 } },
-  { id: 'roll150',  text: 'Role 150 vezes',              stat: 'rolls',   target: 150, reward: { shards: 4, boost: 5 } },
-  { id: 'boss2',    text: 'Derrote 2 chefões',           stat: 'bosses',  target: 2,   reward: { shards: 3, goldRolls: 5 } },
-  { id: 'kill300',  text: 'Derrote 300 inimigos',        stat: 'kills',   target: 300, reward: { goldRolls: 8, shards: 1 } },
-  { id: 'click200', text: 'Toque 200 vezes em inimigos', stat: 'clicks',  target: 200, reward: { goldRolls: 4, shards: 1 } },
-  { id: 'ults20',   text: 'Use 20 ataques especiais',    stat: 'ults',    target: 20,  reward: { goldRolls: 5, shards: 1 } },
-  { id: 'fury3',    text: 'Use a Fúria 3 vezes',         stat: 'furies',  target: 3,   reward: { shards: 2, boost: 5 } },
-  { id: 'evolve1',  text: 'Evolua 1 unidade',            stat: 'evolves', target: 1,   reward: { shards: 2, boost: 5 } },
-  { id: 'trait3',   text: 'Role 3 traços',               stat: 'traits',  target: 3,   reward: { shards: 2, goldRolls: 3 } }
+  // missões diárias dão só bônus temporários (2x) — nada permanente
+  { id: 'roll50',   text: 'Role 50 vezes',               stat: 'rolls',   target: 50,  reward: { buff: 'luck', min: 15 } },
+  { id: 'roll150',  text: 'Role 150 vezes',              stat: 'rolls',   target: 150, reward: { buff: 'luck', min: 30 } },
+  { id: 'boss2',    text: 'Derrote 2 chefões',           stat: 'bosses',  target: 2,   reward: { buff: 'shards', min: 20 } },
+  { id: 'kill300',  text: 'Derrote 300 inimigos',        stat: 'kills',   target: 300, reward: { buff: 'gold', min: 20 } },
+  { id: 'kill1000', text: 'Derrote 1.000 inimigos',      stat: 'kills',   target: 1000, reward: { buff: 'gold', min: 40 } },
+  { id: 'click200', text: 'Toque 200 vezes em inimigos', stat: 'clicks',  target: 200, reward: { buff: 'xp', min: 20 } },
+  { id: 'ults20',   text: 'Use 20 ataques especiais',    stat: 'ults',    target: 20,  reward: { buff: 'xp', min: 30 } },
+  { id: 'fury3',    text: 'Use a Fúria 3 vezes',         stat: 'furies',  target: 3,   reward: { buff: 'gold', min: 15 } },
+  { id: 'evolve1',  text: 'Evolua 1 unidade',            stat: 'evolves', target: 1,   reward: { buff: 'xp', min: 20 } },
+  { id: 'trait3',   text: 'Role 3 traços',               stat: 'traits',  target: 3,   reward: { buff: 'luck', min: 20 } }
 ];
+/* Bônus temporários (todos 2x) */
+G.BUFFS = {
+  luck:   { icon: '🍀', name: 'Sorte x2',       color: '#4dff88' },
+  gold:   { icon: '💰', name: 'Ouro x2',        color: '#ffd23d' },
+  xp:     { icon: '⭐', name: 'XP x2',          color: '#7df9ff' },
+  shards: { icon: '💎', name: 'Fragmentos x2',  color: '#c8a0ff' }
+};
 
 /* Códigos de recompensa (documentados no README) */
 G.CODES = {
@@ -231,8 +240,9 @@ G.CODES = {
    ========================================================= */
 /* 3.1 Nível de Conta: nunca reseta */
 G.ACC = {
-  xpBase: 100, xpGrowth: 1.18,          // XP do próximo nível = round(xpBase * xpGrowth^(nível-1))
-  dmgPerLvl: 0.01, goldPerLvl: 0.01,    // +1% de dano e +1% de ouro por nível
+  xpBase: 100, xpGrowth: 1.15,          // XP do próximo nível = round(xpBase * xpGrowth^(nível-1))
+  maxLvl: 50,                           // teto: não dá para passar do nível 50
+  dmgPerLvl: 0.005, goldPerLvl: 0.005,  // +0,5% de dano e de ouro por nível (no máximo +24,5%)
   xp: { kill: 1, boss: 50, wave: 10, roll: 2, discover: 25, quest: 150 }  // kill/boss/wave × (fase+1); discover × (raridade+1)
 };
 /* Recursos liberados pelo nível da conta */
@@ -256,7 +266,7 @@ G.MILESTONES = {
   15: { freeRolls: 5 },
   20: { shards: 5, xpZone: 500 }      // xpZone × (fase+1)
 };
-G.INFINITE_MILESTONE = { every: 10, shards: 1, xpZone: 200 };
+G.INFINITE_MILESTONE = { every: 10, shards: 1, xpZone: 200, maxWave: 50 }; // só até a onda 50: nada infinito
 G.GOLD_GROWTH = { normal: 1.07, infinite: 1.10 };   // crescimento do ouro por onda (até a 20 / depois da 20)
 G.GOLD_UPG_SOFTCAP = { lvl: 50, mult: 1.05 };       // Ouro por Inimigo: depois do nível 50 cada nível dá 1,05x
 
@@ -283,22 +293,23 @@ G.ENEMY_ATK = {
   const disc = s => Object.keys(s.discovered).length;
   const ownR = r => s => s.units.some(u => G.UNITS[u.defId].rarity >= r) || Object.keys(s.discovered).some(id => G.UNITS[id] && G.UNITS[id].rarity >= r) ? 1 : 0;
   const zc = (d, z) => s => { const arr = s.diff === d ? s.zoneCleared : ((s.diffData || {})[d] || {}).zoneCleared; return arr && arr[z] ? 1 : 0; };
+  const isl = (s, d) => { const arr = s.diff === d ? s.zoneCleared : ((s.diffData || {})[d] || {}).zoneCleared; return arr ? arr.filter(Boolean).length : 0; };
   const anyD = d => s => { const arr = s.diff === d ? s.zoneCleared : ((s.diffData || {})[d] || {}).zoneCleared; return arr && arr.some(Boolean) ? 1 : 0; };
   G.ACHIEVEMENTS = [
     { id: 'k100',   name: 'Primeiro Sangue',       desc: 'Derrote 100 inimigos',      get: st('kills'),   n: 100,    rw: { shards: 1 } },
     { id: 'k1k',    name: 'Caçador',               desc: 'Derrote 1.000 inimigos',    get: st('kills'),   n: 1000,   rw: { shards: 2, freeRolls: 3 } },
     { id: 'k10k',   name: 'Exterminador',          desc: 'Derrote 10.000 inimigos',   get: st('kills'),   n: 10000,  rw: { shards: 5, freeRolls: 5 } },
-    { id: 'k100k',  name: 'Lenda Viva',            desc: 'Derrote 100.000 inimigos',  get: st('kills'),   n: 100000, rw: { shards: 15, boost: 30 } },
+    { id: 'k100k',  name: 'Lenda Viva',            desc: 'Derrote 100.000 inimigos',  get: st('kills'),   n: 100000, rw: { shards: 15, buff: 'gold', min: 30 } },
     { id: 'r50',    name: 'Viciado em Gacha',      desc: 'Role 50 vezes',             get: st('rolls'),   n: 50,     rw: { freeRolls: 3 } },
     { id: 'r500',   name: 'Rolador Profissional',  desc: 'Role 500 vezes',            get: st('rolls'),   n: 500,    rw: { shards: 5 } },
-    { id: 'r5k',    name: 'Mestre da Sorte',       desc: 'Role 5.000 vezes',          get: st('rolls'),   n: 5000,   rw: { boost: 30, shards: 10 } },
+    { id: 'r5k',    name: 'Mestre da Sorte',       desc: 'Role 5.000 vezes',          get: st('rolls'),   n: 5000,   rw: { buff: 'luck', min: 30, shards: 10 } },
     { id: 'b5',     name: 'Matador de Chefões',    desc: 'Derrote 5 chefões',         get: st('bosses'),  n: 5,      rw: { shards: 3 } },
     { id: 'b50',    name: 'Pesadelo dos Vilões',   desc: 'Derrote 50 chefões',        get: st('bosses'),  n: 50,     rw: { shards: 10 } },
     { id: 'b250',   name: 'Fim dos Tempos',        desc: 'Derrote 250 chefões',       get: st('bosses'),  n: 250,    rw: { shards: 25 } },
     { id: 'c10',    name: 'Colecionador',          desc: 'Descubra 10 personagens',   get: disc,          n: 10,     rw: { freeRolls: 5 } },
     { id: 'c40',    name: 'Otaku',                 desc: 'Descubra 40 personagens',   get: disc,          n: 40,     rw: { shards: 5 } },
     { id: 'c80',    name: 'Enciclopédia Anime',    desc: 'Descubra 80 personagens',   get: disc,          n: 80,     rw: { shards: 12 } },
-    { id: 'c112',   name: 'Completou o Índice!',   desc: 'Descubra todos os 112',     get: disc,          n: 112,    rw: { shards: 40, boost: 60 } },
+    { id: 'c112',   name: 'Completou o Índice!',   desc: 'Descubra todos os personagens', get: disc,      n: 136,    rw: { shards: 40, buff: 'luck', min: 60 } },
     { id: 'leg',    name: 'Brilho Dourado',        desc: 'Consiga um Lendário',       get: ownR(4),       n: 1,      rw: { shards: 5 } },
     { id: 'myth',   name: 'Milagre',               desc: 'Consiga um Mítico',         get: ownR(5),       n: 1,      rw: { shards: 10 } },
     { id: 'shiny',  name: 'Que Brilho!',           desc: 'Consiga um Brilhante',      get: s => s.units.some(u => u.shiny) ? 1 : 0, n: 1, rw: { shards: 3 } },
@@ -307,16 +318,15 @@ G.ENEMY_ATK = {
     { id: 'u100',   name: 'Golpe Especial!',       desc: 'Use 100 especiais',         get: st('ults'),    n: 100,    rw: { shards: 2 } },
     { id: 'u2k',    name: 'Plus Ultra',            desc: 'Use 2.000 especiais',       get: st('ults'),    n: 2000,   rw: { shards: 10 } },
     { id: 'f10',    name: 'Fúria do Mestre',       desc: 'Use a Fúria 10 vezes',      get: st('furies'),  n: 10,     rw: { shards: 3 } },
-    { id: 'z1',     name: 'Ninja Formado',         desc: 'Conclua a Vila Ninja',      get: zc(0, 0),      n: 1,      rw: { shards: 3 } },
-    { id: 'z2',     name: 'Rei dos Piratas',       desc: 'Conclua o Arquipélago',     get: zc(0, 1),      n: 1,      rw: { shards: 4 } },
-    { id: 'z3',     name: 'Campeão do Torneio',    desc: 'Conclua o Planeta Verde',   get: zc(0, 2),      n: 1,      rw: { shards: 5 } },
-    { id: 'z4',     name: 'Além da Muralha',       desc: 'Conclua a Muralha',         get: zc(0, 3),      n: 1,      rw: { shards: 6 } },
-    { id: 'z5',     name: 'Feiticeiro Especial',   desc: 'Conclua o Distrito',        get: zc(0, 4),      n: 1,      rw: { shards: 8 } },
-    { id: 'z6',     name: 'Caçador de Onis',       desc: 'Conclua o Castelo Infinito',get: zc(0, 5),      n: 1,      rw: { shards: 12, boost: 30 } },
+    { id: 'i1',     name: 'Primeira Ilha',          desc: 'Conclua 1 ilha',            get: s => isl(s, 0), n: 1,  rw: { shards: 3 } },
+    { id: 'i4',     name: 'Navegador',              desc: 'Conclua 4 ilhas',           get: s => isl(s, 0), n: 4,  rw: { shards: 6 } },
+    { id: 'i8',     name: 'Explorador',             desc: 'Conclua 8 ilhas',           get: s => isl(s, 0), n: 8,  rw: { shards: 10, buff: 'luck', min: 30 } },
+    { id: 'i12',    name: 'Conquistador',           desc: 'Conclua 12 ilhas',          get: s => isl(s, 0), n: 12, rw: { shards: 15 } },
+    { id: 'i16',    name: 'Senhor do Multiverso',   desc: 'Conclua as 16 ilhas',       get: s => isl(s, 0), n: 16, rw: { shards: 30, buff: 'gold', min: 120 } },
     { id: 'hard1',  name: 'Sem Medo',              desc: 'Conclua uma fase no Difícil', get: anyD(1),     n: 1,      rw: { shards: 10 } },
-    { id: 'hard6',  name: 'Veterano',              desc: 'Conclua o Castelo no Difícil', get: zc(1, 5),   n: 1,      rw: { shards: 25 } },
+    { id: 'hard6',  name: 'Veterano',              desc: 'Conclua 6 ilhas no Difícil', get: s => isl(s, 1), n: 6,      rw: { shards: 25 } },
     { id: 'night1', name: 'Sobrevivente',          desc: 'Conclua uma fase no Pesadelo', get: anyD(2),    n: 1,      rw: { shards: 25 } },
-    { id: 'night6', name: 'Deus da Defesa',        desc: 'Conclua o Castelo no Pesadelo', get: zc(2, 5),  n: 1,      rw: { shards: 80, boost: 120 } },
+    { id: 'night6', name: 'Deus da Defesa',        desc: 'Conclua 6 ilhas no Pesadelo', get: s => isl(s, 2), n: 6,      rw: { shards: 80, buff: 'gold', min: 120 } },
     { id: 'lv10',   name: 'Aprendiz',              desc: 'Conta nível 10',            get: s => s.acc.lvl, n: 10,   rw: { shards: 5 } },
     { id: 'lv25',   name: 'Mestre',                desc: 'Conta nível 25',            get: s => s.acc.lvl, n: 25,   rw: { shards: 15 } },
     { id: 'lv50',   name: 'Grão-Mestre',           desc: 'Conta nível 50',            get: s => s.acc.lvl, n: 50,   rw: { shards: 40 } },
@@ -328,14 +338,14 @@ G.ENEMY_ATK = {
 
 /* 3.2 Renascimento com Estrelas (substitui o Prestígio) */
 G.REBIRTH = {
-  zoneBase: 3,       // pontos = Σ melhorOndaDaRodada[z] × 3^z
+  zoneBase: 2,       // pontos = Σ melhorOndaDaRodada[z] × 2^z (16 ilhas)
   divisor: 20,       // estrelas = floor(2 × sqrt(pontos / 20))
   minStars: 3,       // só libera com ganho de pelo menos 3 estrelas
-  passiveGold: 0.10  // +10% de ouro passivo por renascimento
+  passiveGold: 0.05  // +5% de ouro passivo por renascimento
 };
 G.STAR_SHOP = [
   { id: 'dano',      icon: '⚔️', name: 'Força Lendária', desc: '+15% de dano',                                   max: 50, cost: n => 1 + n,     val: 0.15 },
-  { id: 'ouro',      icon: '💰', name: 'Tesouro',        desc: '+20% de ouro',                                   max: 50, cost: n => 1 + n,     val: 0.20 },
+  { id: 'ouro',      icon: '💰', name: 'Tesouro',        desc: '+20% de ouro',                                   max: 20, cost: n => 1 + n,     val: 0.20 },
   { id: 'sorte',     icon: '🍀', name: 'Bênção',         desc: '+5% de sorte',                                   max: 20, cost: n => 2 + n,     val: 0.05 },
   { id: 'atalho',    icon: '🗺️', name: 'Atalho',         desc: 'Renasce com mais uma fase já aberta',            max: 4,  cost: n => 5 * (n + 1), val: 1 },
   { id: 'piedade',   icon: '🎯', name: 'Destino',        desc: 'Piedade do Épico −10 rolagens (100 → 50)',       max: 5,  cost: n => 4 + 2 * n, val: 10 },
@@ -357,15 +367,15 @@ G.ESSENCE = {
 
 /* 3.4 Índice com recompensas */
 G.INDEX_BONUS = {
-  perUnit: 0.005,   // +0,5% de dano por personagem descoberto
-  anime: 0.10,      // +10% de dano para as unidades de um anime completo
+  perUnit: 0,       // sem bônus permanente por personagem
+  anime: 0.10,      // ilha completa no Índice: +10% de dano só para as unidades daquela ilha (limitado)
   rarity: [
     { freeRolls: 10, text: '10 rolagens grátis' },
     { shards: 5, text: '5 fragmentos' },
-    { shards: 10, boost: 30, text: '10 fragmentos + Sorte x2 por 30 min' },
-    { luck: 0.10, text: '+10% de sorte permanente' },
-    { dmg: 0.25, text: '+25% de dano permanente' },
-    { dmg: 0.50, frame: true, text: '+50% de dano e moldura arco-íris' }
+    { shards: 8, buff: 'luck', min: 30, text: '8 fragmentos + Sorte x2 por 30 min' },
+    { shards: 10, buff: 'gold', min: 60, text: '10 fragmentos + Ouro x2 por 1 h' },
+    { shards: 15, buff: 'xp', min: 60, text: '15 fragmentos + XP x2 por 1 h' },
+    { shards: 25, frame: true, text: '25 fragmentos e moldura arco-íris' }
   ]
 };
 
@@ -417,3 +427,28 @@ G.ENEMY_ATK_FROM = 3;
 G.ENEMY_ATK_RANGE = 160;
 G.ENEMY_WIND = 0.5;
 G.BOSS_WARN = 1.0;
+
+/* =========================================================
+   Ilhas: crescimento de poder, vida dos inimigos e economia
+   ========================================================= */
+G.ISLAND = {
+  rarityDps: [6, 13, 28, 60, 130, 280], // DPS base de cada raridade na ilha 1 (antes de evoluir/traços)
+  unitGrowth: 4.0,    // personagens de cada ilha nova são 4x mais fortes
+  hpBase: 30,         // vida do inimigo na onda 1 da ilha 1
+  hpGrowth: 4.9,      // vida cresce 4,9x por ilha (um pouco mais que as unidades: força rolar nas ilhas novas)
+  hpWave: 1.13,       // vida cresce 13% por onda
+  goldGrowth: 6,      // ouro, custo de rolagem e de abrir ilha crescem 6x por ilha
+  rollBase: 40,       // custo de uma rolagem na ilha 1
+  unlockBase: 2500,   // custo para abrir a ilha 2 (depois x6 por ilha)
+  bossFirstOnly: true // fragmentos de chefão só na primeira vitória de cada chefão (por rodada e dificuldade)
+};
+G.ENEMY_ATK.robot = { kind: 'ki', stun: 0.5, color: '#ff3d3d', name: 'Laser' };
+G.ENEMY_ATK.devil = { kind: 'spit', slow: 2.5, color: '#c86bff', name: 'Maldição' };
+G.ENEMY_ATK.beast = { kind: 'claw', stun: 0.5, color: '#ffb34d', name: 'Investida' };
+G.ENEMY_ATK.hollow = { kind: 'ki', stun: 0.7, color: '#ff3d5a', name: 'Cero' };
+/* Renascimentos destravam recursos */
+G.REB_UNLOCKS = {
+  x10:    { reb: 1, name: '🎲 Rolar x10' },
+  auto:   { reb: 2, name: '🤖 Rolagem automática' },
+  speed3: { reb: 3, name: '⏩ Velocidade x3' }
+};

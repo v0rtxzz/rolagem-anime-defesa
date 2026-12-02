@@ -423,3 +423,50 @@ input[type=range] { width: 100%; accent-color: var(--pink); margin: 4px 0 8px; }
 .brand.rainbow .acc { padding: 2px 6px; border-radius: 8px; border: 2px solid transparent; background: linear-gradient(#1a0f30, #1a0f30) padding-box, linear-gradient(120deg, #ff4d6d, #ffb13d, #fff35c, #4dff88, #4dc9ff, #9b5cff) border-box; }
 label.rc-name { display: block; margin: 8px 0 4px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+/* =========================================================
+   v7: barra de recursos, bônus, seletor de ilha, explicação
+   ========================================================= */
+#topbar { flex-wrap: wrap; row-gap: 6px; }
+.res { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.rchip {
+  display: flex; align-items: center; gap: 7px; padding: 5px 12px 5px 7px; border-radius: 14px; color: #fff; font-family: inherit; cursor: default;
+  background: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(0,0,0,0.35)); border: 1.5px solid rgba(255,255,255,0.16);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.15); min-width: 92px;
+}
+.rchip i { font-style: normal; font-size: 22px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: rgba(0,0,0,0.35); }
+.rchip span { display: flex; flex-direction: column; line-height: 1.05; }
+.rchip small { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-weight: 900; }
+.rchip b { font-size: 17px; font-weight: 900; }
+.rchip.gold { border-color: rgba(255,210,61,0.55); } .rchip.gold b { color: var(--gold); }
+.rchip.shard { border-color: rgba(125,249,255,0.5); } .rchip.shard b { color: var(--cyan); }
+.rchip.ess { border-color: rgba(232,200,255,0.5); } .rchip.ess b { color: #e8c8ff; }
+.rchip.star { border-color: rgba(255,194,61,0.5); } .rchip.star b { color: #ffe68a; }
+.rchip.free b { color: #9fffc8; } .rchip.reb b { color: #ffb3d9; }
+.rchip.help { cursor: pointer; border-color: rgba(255,95,168,0.6); background: linear-gradient(180deg, rgba(255,95,168,0.35), rgba(120,20,70,0.5)); }
+.rchip.help b { font-size: 13px; }
+.buffs { flex-basis: 100%; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; min-height: 24px; }
+.buff { --c: #fff; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; border: 1.5px solid var(--c); color: #fff; background: color-mix(in srgb, var(--c) 22%, rgba(0,0,0,0.4)); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); animation: pulse 2s infinite; }
+.buff b { color: var(--c); }
+.buff.none { --c: #6a5a8a; animation: none; box-shadow: none; color: var(--muted); font-size: 11px; }
+.island-pick { display: flex; align-items: stretch; gap: 6px; margin-top: 10px; padding: 8px; border-radius: 14px; background: linear-gradient(90deg, rgba(255,95,168,0.18), rgba(61,139,255,0.15)); border: 1.5px solid rgba(255,255,255,0.15); }
+.ip-arrow { width: 34px; border: none; border-radius: 10px; background: rgba(0,0,0,0.35); color: #fff; font-size: 16px; cursor: pointer; }
+.ip-arrow:disabled { opacity: .3; cursor: default; }
+.ip-body { flex: 1; min-width: 0; }
+.ip-name { font-size: 13.5px; } .ip-name small { color: var(--muted); }
+.ip-units { display: flex; gap: 3px; margin-top: 5px; flex-wrap: wrap; }
+.ip-units img { width: 30px; height: 30px; border-radius: 8px; background: rgba(0,0,0,0.35); border: 2px solid var(--c); }
+.lockreb { color: #ffb3d9; }
+.idx-isl { color: #ffd0ea; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.intro { text-align: center; }
+.intro-art { font-size: 46px; letter-spacing: 6px; margin: 4px 0 8px; animation: float 2.4s ease-in-out infinite; }
+.intro-txt { text-align: left; font-size: 14.5px; line-height: 1.5; }
+.intro-txt ul { padding-left: 18px; margin: 4px 0; } .intro-txt li { margin: 4px 0; }
+.intro-dots { display: flex; gap: 6px; justify-content: center; margin-top: 12px; }
+.intro-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.25); }
+.intro-dots i.on { background: var(--pink); box-shadow: 0 0 8px var(--pink); }
+@media (max-width: 860px) {
+  .rchip { min-width: 0; padding: 3px 8px 3px 4px; } .rchip i { width: 24px; height: 24px; font-size: 16px; } .rchip b { font-size: 13px; } .rchip small { font-size: 8px; }
+  .res { margin-left: 0; gap: 4px; } .buffs { justify-content: flex-start; }
+}
+.ip-units img { background: radial-gradient(circle, rgba(255,255,255,0.22), rgba(255,255,255,0.06)); }

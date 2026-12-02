@@ -59,9 +59,13 @@ window.G = window.G || {};
       if (e.boss) {
         this.boss = null;
         s.stats.bosses++;
-        const shards = Math.round((1 + this.zone + (this.wave() > G.WAVES_PER_ZONE ? 1 : 0) + G.Progress.starVal('fragmento')) * (this.mode === 'normal' ? G.DIFFS[s.diff || 0].shards : 1));
+        // fragmentos só na 1ª vitória de cada chefão (por rodada e dificuldade): nada de farm infinito
+        const bkey = (s.diff || 0) + ':' + this.zone + ':' + this.wave();
+        const paid = this.mode !== 'normal' || s.bossPaid[bkey];
+        if (this.mode === 'normal') s.bossPaid[bkey] = true;
+        const shards = paid ? 0 : G.Game.buffMult('shards') * Math.round((1 + this.zone + (this.wave() > G.WAVES_PER_ZONE ? 1 : 0) + G.Progress.starVal('fragmento')) * (this.mode === 'normal' ? G.DIFFS[s.diff || 0].shards : 1));
         s.shards += shards;
-        this.showBanner('CHEFÃO DERROTADO!', '+' + shards + ' 💎 Fragmentos de Traço', '#ffd23d', 2.8);
+        this.showBanner('CHEFÃO DERROTADO!', shards ? '+' + shards + ' 💎 Fragmentos de Traço' : 'Fragmentos deste chefão já coletados nesta rodada', '#ffd23d', 2.8);
         G.Sfx.win();
         this.burstAt(e.x, e.y, ['#ffd23d', '#ffffff', '#ff5fa8'], 90);
         for (let i = 0; i < 4; i++) this.addFx('ring', e.x, e.y, '#ffd23d', 40 + i * 30, 0.6 + i * 0.15);
@@ -248,6 +252,40 @@ window.G = window.G || {};
         ctx.strokeStyle = '#c4182c'; ctx.lineWidth = 1.5; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * r * 0.45, -r * 0.2); ctx.lineTo(s * r * 0.3, -r * 0.05); ctx.stroke(); }
         eyeY = -r * 0.5; eyeSep = 0.25; eyeW = '#ffe14a'; pupil = '#8a0011';
         if (e.boss) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, r * 0.4, r * 0.9, r * 0.2, 0, 0, 7); ctx.fill(); }
+      } else if (k === 'robot') {
+        ctx.translate(0, Math.abs(bob) * -2);
+        ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(-r * 0.8, -r * 0.3, r * 1.6, r * 1.2, r * 0.15); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = G.shade(col, -0.2); ctx.beginPath(); ctx.roundRect(-r * 0.6, -r * 1.05, r * 1.2, r * 0.8, r * 0.15); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ff3d3d'; ctx.fillRect(-r * 0.45, -r * 0.8, r * 0.9, r * 0.2);
+        ctx.strokeStyle = G.shade(col, -0.5); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -r * 1.05); ctx.lineTo(0, -r * 1.35); ctx.stroke();
+        ctx.fillStyle = '#ffd23d'; ctx.beginPath(); ctx.arc(0, -r * 1.4, r * 0.1 + Math.abs(bob) * 1.5, 0, 7); ctx.fill();
+        for (let i = -1; i <= 1; i += 2) { ctx.fillStyle = '#3a3a4a'; ctx.fillRect(i * r * 0.95 - r * 0.15, -r * 0.1, r * 0.3, r * 0.7); }
+        if (e.boss) { ctx.strokeStyle = acc; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -r * 0.5, r * 1.4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+        eyeY = null;
+      } else if (k === 'devil') {
+        ctx.translate(0, bob * 2);
+        ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.85, r * 0.95, 0, 0, 7); ctx.fill(); ctx.stroke();
+        for (const sd of [-1, 1]) { ctx.fillStyle = e.boss ? acc : G.shade(col, 0.3); ctx.beginPath(); ctx.moveTo(sd * r * 0.3, -r * 0.7); ctx.quadraticCurveTo(sd * r * 0.9, -r * 1.2, sd * r * 0.7, -r * 1.55); ctx.lineTo(sd * r * 0.55, -r * 0.8); ctx.fill(); }
+        ctx.fillStyle = G.shade(col, -0.3); ctx.beginPath(); ctx.moveTo(r * 0.7, r * 0.4); ctx.quadraticCurveTo(r * 1.4, r * 0.3 + bob * 4, r * 1.2, -r * 0.2); ctx.lineTo(r * 1.35, -r * 0.35); ctx.lineTo(r * 1.05, -r * 0.25); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-r * 0.3, r * 0.3); ctx.lineTo(r * 0.3, r * 0.3); ctx.lineTo(0, r * 0.5); ctx.fill();
+        eyeW = '#ffe14a'; pupil = '#8a0011'; eyeY = -r * 0.2;
+      } else if (k === 'beast') {
+        ctx.translate(0, Math.abs(bob) * -3);
+        ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, r * 0.1, r * 0.95, r * 0.75, 0, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(r * 0.45, -r * 0.45, r * 0.55, r * 0.5, 0, 0, 7); ctx.fill(); ctx.stroke();
+        for (const sd of [-1, 1]) { ctx.fillStyle = G.shade(col, -0.3); ctx.beginPath(); ctx.moveTo(r * 0.3 + sd * r * 0.25, -r * 0.85); ctx.lineTo(r * 0.3 + sd * r * 0.4, -r * 1.25); ctx.lineTo(r * 0.3 + sd * r * 0.05, -r * 0.9); ctx.fill(); }
+        ctx.fillStyle = '#fff'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(r * 0.55 + i * r * 0.15, -r * 0.2); ctx.lineTo(r * 0.62 + i * r * 0.15, -r * 0.02); ctx.lineTo(r * 0.69 + i * r * 0.15, -r * 0.2); ctx.fill(); }
+        if (e.boss) { ctx.strokeStyle = acc; ctx.lineWidth = 3; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-r * 0.6 + i * r * 0.3, -r * 0.5); ctx.lineTo(-r * 0.7 + i * r * 0.3, -r * 1.0); ctx.stroke(); } }
+        eyeW = '#ffe14a'; pupil = '#2a0010'; eyeY = -r * 0.5; eyeSep = 0.15;
+        ctx.translate(r * 0.45, 0);
+      } else if (k === 'hollow') {
+        ctx.translate(0, bob * 2);
+        ctx.fillStyle = '#1a1a22'; ctx.beginPath(); ctx.ellipse(0, r * 0.2, r * 0.85, r * 0.8, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = '#f4f4ff'; ctx.strokeStyle = '#9aa3b0'; ctx.beginPath(); ctx.ellipse(0, -r * 0.35, r * 0.75, r * 0.7, 0, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(0, r * 0.05, r * 0.18, 0, 7); ctx.fill();
+        ctx.strokeStyle = e.boss ? acc : '#c4182c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-r * 0.3, -r * 0.95); ctx.lineTo(-r * 0.2, -r * 0.1); ctx.moveTo(r * 0.3, -r * 0.95); ctx.lineTo(r * 0.2, -r * 0.1); ctx.stroke();
+        ctx.fillStyle = '#fff'; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * r * 0.12 - r * 0.05, r * 0.15); ctx.lineTo(i * r * 0.12, r * 0.32); ctx.lineTo(i * r * 0.12 + r * 0.05, r * 0.15); ctx.fill(); }
+        eyeW = '#111'; pupil = '#ffd23d'; eyeY = -r * 0.45;
       } else if (k === 'chest') {
         ctx.translate(0, -Math.abs(bob) * 4);
         ctx.fillStyle = '#8a4a1a'; ctx.beginPath(); ctx.roundRect(-r, -r * 0.4, r * 2, r * 1.3, 3); ctx.fill();

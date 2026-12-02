@@ -2,22 +2,29 @@
 window.G = window.G || {};
 
 G.defaultState = function () {
+  const Z = () => G.ZONES.map(() => 0);
   return {
-    v: 2,
+    v: 3,
     gold: 50,
     shards: 0,
     freeRolls: 1,          // primeira rolagem grátis
     totalRolls: 0,
     pity: 0,
     pityL: 0,
+    pityI: Z(),            // piedade de Épico por ilha
+    pityLI: Z(),           // piedade de Lendário por ilha
+    rollIsland: 0,         // ilha escolhida para rolar
+    boosts: { luck: 0, gold: 0, xp: 0, shards: 0 }, // bônus temporários 2x (até quando)
+    bossPaid: {},          // chefões que já deram fragmentos nesta rodada
+    introSeen: false,
     rollHistory: [],
     upg: { click: 0, gold: 0, speed: 0, luck: 0, slots: 0 },
     autoUnlocked: false,
     zone: 0,
     maxZone: 0,
-    zoneWave: [1, 1, 1, 1, 1, 1],
-    zoneBest: [0, 0, 0, 0, 0, 0],
-    zoneCleared: [false, false, false, false, false, false],
+    zoneWave: G.ZONES.map(() => 1),
+    zoneBest: Z(),
+    zoneCleared: G.ZONES.map(() => false),
     prestige: 0,
     units: [],
     nextUid: 1,
@@ -27,7 +34,7 @@ G.defaultState = function () {
     seenMods: {},
     acc: { lvl: 1, xp: 0 },
     milestones: {},
-    runBest: [0, 0, 0, 0, 0, 0],
+    runBest: Z(),
     stars: 0,
     starUpg: {},
     essence: 0,

@@ -50,20 +50,15 @@ G.Roll = {
     for (let i = ch.length - 1; i >= 0; i--) { if (r < ch[i]) return i; r -= ch[i]; }
     return 0;
   },
-  pickDef(r, real) {
-    if (real && r >= 3) { const f = this.featured().filter(u => u.rarity === r); if (f.length && Math.random() < 0.5) return G.pick(f); }
-    return G.pick(G.UNITS.filter(u => u.rarity === r));
+  /* Cada ilha só dá personagens do seu anime */
+  pool(island, r) {
+    const z = G.ZONES[island == null ? G.state.rollIsland : island] || G.ZONES[0];
+    let l = z.units.filter(u => u.rarity === r);
+    for (let k = r; !l.length && k >= 0; k--) l = z.units.filter(u => u.rarity === k);
+    return l;
   },
-  /* Banner em destaque: muda a cada hora; os destacados têm 50% das chances da sua raridade */
-  featured() {
-    const h = Math.floor(Date.now() / 3600000);
-    if (this._fh === h) return this._f;
-    let sd = h * 7919 % 233280;
-    const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
-    const pickR = r => { const l = G.UNITS.filter(u => u.rarity === r); return l[Math.floor(rnd() * l.length)]; };
-    this._fh = h; this._f = [pickR(5), pickR(4), pickR(3)];
-    return this._f;
-  },
+  pickDef(r) { return G.pick(this.pool(null, r)); },
+  featured() { return []; },
   SHINY_CHANCE: 0.02,
 
   canRoll() {
@@ -119,14 +114,16 @@ G.Roll = {
     let r = this.pickRarity();
     if (s.totalRolls === 0 && r < 1) r = 1; // primeira rolagem: pelo menos Incomum
     if (minR && r < minR) r = minR;
-    s.pity++; s.pityL = (s.pityL || 0) + 1;
+    const ri = s.rollIsland || 0;
+    s.pityI[ri] = (s.pityI[ri] || 0) + 1; s.pityLI[ri] = (s.pityLI[ri] || 0) + 1;
+    s.pity = s.pityI[ri]; s.pityL = s.pityLI[ri];
     let pityHit = false;
     if (r < 4 && s.pityL >= G.PITY_LEG) { r = 4; pityHit = 'L'; }
     if (r < 3 && s.pity >= G.Game.pityMax()) { r = 3; pityHit = true; }
-    if (r >= 3) s.pity = 0;
-    if (r >= 4) s.pityL = 0;
+    if (r >= 3) s.pity = s.pityI[ri] = 0;
+    if (r >= 4) s.pityL = s.pityLI[ri] = 0;
     s.totalRolls++; s.stats.rolls++;
-    const def = this.pickDef(r, true);
+    const def = this.pickDef(r);
     const shiny = Math.random() < this.SHINY_CHANCE;
     const isNew = !s.discovered[def.id];
     s.discovered[def.id] = true;
@@ -154,6 +151,7 @@ G.Roll = {
   /* 5.1 Rolar x10: preço de 9, pelo menos um Raro garantido */
   async roll10() {
     if (this.busy) return;
+    if (!G.Game.rebUnlocked('x10')) { G.UI.toast('🎲 Rolar x10 libera com ' + G.REB_UNLOCKS.x10.reb + ' renascimento.', '#ff9b2f'); G.Sfx.error(); return; }
     const s = G.state, cost = G.Game.rollCost() * 9;
     if (s.units.length > G.INV_MAX - 10) { G.UI.toast('🎒 Precisa de 10 espaços livres no inventário.', '#ff4d6d'); G.Sfx.error(); return; }
     if (s.gold < cost) { G.UI.toast('💰 Rolar x10 custa ' + G.fmt(cost) + '.', '#ff4d6d'); G.Sfx.error(); return; }

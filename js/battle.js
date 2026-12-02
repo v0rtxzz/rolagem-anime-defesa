@@ -53,7 +53,8 @@ window.G = window.G || {};
     setZone(z) {
       this.zone = z;
       if (G.Music) G.Music.setZone(z);
-      this.pts = PATHS[z].map(p => ({ x: p[0], y: p[1] }));
+      const cyc = Math.floor(z / PATHS.length) % 3, mx = cyc === 1, my = cyc === 2;
+      this.pts = PATHS[z % PATHS.length].map(p => ({ x: mx ? W - p[0] : p[0], y: my ? H - p[1] : p[1] }));
       this.segs = []; let acc = 0;
       for (let i = 0; i < this.pts.length - 1; i++) {
         const a = this.pts[i], b = this.pts[i + 1], len = Math.hypot(b.x - a.x, b.y - a.y);
@@ -141,10 +142,10 @@ window.G = window.G || {};
     waveParams(z, w) {
       const D = this.mode === 'normal' ? G.DIFFS[G.state.diff || 0] : G.DIFFS[0];
       return {
-        hp: 12 * Math.pow(5, z) * Math.pow(1.12, w - 1) * D.hp,
-        gold: 3 * Math.pow(10, z) * D.gold * (w <= 20 ? Math.pow(G.GOLD_GROWTH.normal, w - 1) : Math.pow(G.GOLD_GROWTH.normal, 19) * Math.pow(G.GOLD_GROWTH.infinite, w - 20)),
+        hp: G.ISLAND.hpBase * Math.pow(G.ISLAND.hpGrowth, z) * Math.pow(G.ISLAND.hpWave, w - 1) * D.hp,
+        gold: 3 * Math.pow(G.ISLAND.goldGrowth, z) * D.gold * (w <= 20 ? Math.pow(G.GOLD_GROWTH.normal, w - 1) : Math.pow(G.GOLD_GROWTH.normal, 19) * Math.pow(G.GOLD_GROWTH.infinite, w - 20)),
         count: Math.min(22, 6 + Math.floor(w * 0.6)),
-        speed: (42 + z * 4 + Math.min(18, w * 0.5)) * D.spd
+        speed: (42 + Math.min(z, 8) * 3 + Math.min(18, w * 0.5)) * D.spd
       };
     },
     mode: 'normal', md: null,
@@ -555,6 +556,8 @@ window.G = window.G || {};
       else if (kind === 'bubbles') { a.y = init ? a.y : H + 10; a.vx = G.rand(-6, 6); a.vy = G.rand(-30, -15); }
       else if (kind === 'ki') { a.y = Math.random() * H; a.vx = G.rand(-12, 12); a.vy = G.rand(-25, -8); a.max = G.rand(3, 7); }
       else if (kind === 'steam') { a.y = init ? a.y : H + 10; a.vx = G.rand(-8, 8); a.vy = G.rand(-30, -15); a.s = G.rand(8, 18); }
+      else if (kind === 'sparks') { a.y = Math.random() * H; a.vx = G.rand(-8, 8); a.vy = G.rand(-20, -6); a.max = G.rand(2, 5); }
+      else if (kind === 'sand') { a.x = init ? a.x : -10; a.y = Math.random() * H; a.vx = G.rand(70, 140); a.vy = G.rand(-6, 6); a.s = G.rand(1, 2.5); }
       else if (kind === 'neon') { a.y = Math.random() * H; a.vx = G.rand(-5, 5); a.vy = G.rand(-5, 5); a.max = G.rand(2, 5); }
       else { a.y = init ? a.y : H + 10; a.vx = G.rand(-10, 10); a.vy = G.rand(-40, -20); a.s = G.rand(1.5, 3.5); }
       return a;

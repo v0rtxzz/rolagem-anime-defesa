@@ -3,22 +3,25 @@ window.G = window.G || {};
 
 G.Game = {
   /* ---------- Multiplicadores ---------- */
-  boostActive() { return G.state.boostUntil > Date.now(); },
+  buffOn(t) { const b = G.state.boosts; return !!b && b[t] > Date.now(); },
+  buffMult(t) { return this.buffOn(t) ? 2 : 1; },
+  boostActive() { return this.buffOn('luck'); },
   luck() {
     const s = G.state, P = G.Progress;
-    return (1 + 0.1 * s.upg.luck) * (1 + P.starVal('sorte')) * P.indexLuck() * (this.boostActive() ? 2 : 1);
+    return (1 + 0.1 * s.upg.luck) * (1 + P.starVal('sorte')) * this.buffMult('luck');
   },
   goldUpgMult(l) { const c = G.GOLD_UPG_SOFTCAP; return l <= c.lvl ? Math.pow(1.15, l) : Math.pow(1.15, c.lvl) * Math.pow(c.mult, l - c.lvl); },
   goldMult() {
     const s = G.state, P = G.Progress;
-    return this.goldUpgMult(s.upg.gold) * P.accGold() * (1 + P.starVal('ouro')) * (1 + G.REBIRTH.passiveGold * s.prestige);
+    return this.goldUpgMult(s.upg.gold) * P.accGold() * (1 + P.starVal('ouro')) * (1 + G.REBIRTH.passiveGold * s.prestige) * this.buffMult('gold');
   },
-  dmgMult() { const P = G.Progress; return P.accDmg() * (1 + P.starVal('dano')) * P.indexDmg(); },
+  dmgMult() { const P = G.Progress; return P.accDmg() * (1 + P.starVal('dano')); },
+  rebUnlocked(k) { return G.state.prestige >= G.REB_UNLOCKS[k].reb; },
   clickDmg() { const l = G.state.upg.click; return (5 + 4 * l) * Math.pow(1.12, l) * this.dmgMult() * (1 + G.Progress.starVal('clique')); },
   pityMax() { return G.PITY - G.Progress.starVal('piedade'); },
   slotCount() { return Math.min(10, 3 + G.state.upg.slots); },
-  rollCost() { return this.rollCostAt(G.state.zone); },
-  rollCostAt(z) { return Math.round(20 * Math.pow(8, z)); },
+  rollCost() { return this.rollCostAt(G.state.rollIsland || 0); },          // custo na ilha escolhida para rolar
+  rollCostAt(z) { return Math.round(G.ISLAND.rollBase * Math.pow(G.ISLAND.goldGrowth, z)); },
   rollTime() { return Math.max(0.5, 2.0 * Math.pow(0.86, G.state.upg.speed)); },
   autoInterval() { return Math.max(0.35, 2.0 * Math.pow(0.8, G.state.upg.speed)); },
 
@@ -258,17 +261,20 @@ G.Game = {
   },
   unlockAuto() {
     if (G.state.autoUnlocked) return;
+    if (!this.rebUnlocked('auto')) { G.Sfx.error(); G.UI.toast('🤖 A rolagem automática libera com ' + G.REB_UNLOCKS.auto.reb + ' renascimentos.', '#ff9b2f'); return; }
     if (!this.spend(G.AUTO_ROLL_COST)) { G.Sfx.error(); G.UI.toast('💰 Precisa de ' + G.fmt(G.AUTO_ROLL_COST) + ' de ouro.', '#ff4d6d'); return; }
     G.state.autoUnlocked = true; G.state.settings.autoRoll = true;
     G.Sfx.buy(); G.UI.toast('🤖 Rolagem Automática desbloqueada!', '#7df9ff');
     G.bus.emit('settings'); G.bus.emit('upg');
   },
-  activateBoost(minutes, fromReward) {
-    const s = G.state, now = Date.now();
-    s.boostUntil = Math.max(now, s.boostUntil) + minutes * 60000;
-    G.UI.toast('🍀 Impulso de Sorte x2 por ' + minutes + ' min!' + (fromReward ? ' (recompensa)' : ''), '#4dff88', 4500);
-    G.Sfx.win();
+  /* Bônus temporários 2x: luck, gold, xp, shards (somam tempo, máx. 6 h acumuladas) */
+  activateBuff(type, minutes, quiet) {
+    const s = G.state, now = Date.now(), B = G.BUFFS[type]; if (!B) return;
+    s.boosts[type] = Math.min(now + 6 * 3600000, Math.max(now, s.boosts[type] || 0) + minutes * 60000);
+    if (!quiet) { G.UI.toast(B.icon + ' <b>' + B.name + '</b> por ' + minutes + ' min!', B.color, 4500); G.Sfx.win(); }
+    G.bus.emit('buffs');
   },
+  activateBoost(minutes, fromReward) { this.activateBuff('luck', minutes); },
 
   /* ---------- Zonas e prestígio ---------- */
   /* ---------- Dificuldades (Normal / Difícil / Pesadelo) ---------- */
@@ -308,6 +314,7 @@ G.Game = {
   },
   unlockZone(z) {
     if (this.zoneStatus(z) !== 'buyable') return;
+    if (G.state.prestige < G.ZONES[z].reb) { G.Sfx.error(); G.UI.toast('🌅 Precisa de ' + G.ZONES[z].reb + ' renascimento(s) para abrir ' + G.ZONES[z].name + '.', '#ff9b2f', 4500); return; }
     const c = G.ZONES[z].unlock;
     if (!this.spend(c)) { G.Sfx.error(); G.UI.toast('💰 Precisa de ' + G.fmt(c) + ' de ouro.', '#ff4d6d'); return; }
     G.state.maxZone = z;
@@ -348,7 +355,8 @@ G.Game = {
     if (rw.goldRolls) { const g = this.rollCost() * rw.goldRolls; this.addGold(g, true); parts.push('💰' + G.fmt(g)); }
     if (rw.shards) { s.shards += rw.shards; parts.push('💎' + rw.shards); }
     if (rw.freeRolls) { s.freeRolls += rw.freeRolls; parts.push('🎲' + rw.freeRolls + ' rolagens grátis'); }
-    if (rw.boost) { this.activateBoost(rw.boost, true); parts.push('🍀 Sorte x2 ' + rw.boost + 'min'); }
+    if (rw.boost) { this.activateBuff('luck', rw.boost, true); parts.push('🍀 Sorte x2 ' + rw.boost + 'min'); }
+    if (rw.buff) { this.activateBuff(rw.buff, rw.min, true); parts.push(G.BUFFS[rw.buff].icon + ' ' + G.BUFFS[rw.buff].name + ' ' + rw.min + 'min'); }
     if (rw.essence) { s.essence += Math.round(rw.essence * G.Progress.essMult()); parts.push('✨' + rw.essence + ' essência'); }
     if (rw.epic) { const res = G.Roll.core(3); parts.push('🟣 ' + G.UNITS[res.def.id].name + ' (' + G.RARITIES[res.r].name + ')'); G.bus.emit('inv'); }
     if (rw.xp) { G.Progress.addXp(rw.xp); parts.push('⭐ ' + rw.xp + ' XP'); }
@@ -410,7 +418,7 @@ G.Tutorial = {
   },
   update() {
     const s = G.state;
-    if (s.tutorial >= 4) { this.el.classList.add('hidden'); return; }
+    if (s.tutorial >= 4 || !document.getElementById('modal').classList.contains('hidden')) { this.el.classList.add('hidden'); return; }
     if (s.tutorial === 1 && G.UI.tab !== 'inv') G.UI.setTab('inv');
     if (s.tutorial === 3 && this.t3 && performance.now() - this.t3 > 12000) { this.finish(); return; }
     if (s.tutorial === 0 && G.Roll.busy) { this.el.classList.add('hidden'); return; }
@@ -496,6 +504,7 @@ G.Tutorial = {
     if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(() => { });
     G.Save.startAuto();
     if (hadSave) G.Save.offlineGain((Date.now() - G.state.lastSave) / 1000);
+    if (!G.state.introSeen) setTimeout(() => G.UI.showIntro(0), 300);
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { hiddenAt = Date.now(); G.Save.save(); }

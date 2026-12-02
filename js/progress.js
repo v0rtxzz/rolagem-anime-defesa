@@ -10,13 +10,15 @@ G.Progress = {
   addXp(n, quiet) {
     if (!(n > 0)) return;
     const a = G.state.acc;
-    a.xp += n;
+    if (a.lvl >= G.ACC.maxLvl) { a.lvl = G.ACC.maxLvl; a.xp = 0; return; } // nível máximo: XP não acumula
+    a.xp += n * G.Game.buffMult('xp');
     const ups = [];
-    while (a.xp >= this.xpNeed(a.lvl) && a.lvl < 999) {
+    while (a.xp >= this.xpNeed(a.lvl) && a.lvl < G.ACC.maxLvl) {
       a.xp -= this.xpNeed(a.lvl);
       a.lvl++;
       ups.push(this.levelReward(a.lvl));
     }
+    if (a.lvl >= G.ACC.maxLvl) a.xp = 0;
     if (ups.length) this.announceLevel(a.lvl, ups);
     G.bus.emit('acc');
   },
@@ -24,7 +26,7 @@ G.Progress = {
     const s = G.state, parts = [];
     s.freeRolls += 1; parts.push('🎲 1 rolagem grátis');
     if (lvl % 5 === 0) { s.shards += 2; parts.push('💎 2 fragmentos'); }
-    if (lvl % 10 === 0) { s.boostUntil = Math.max(Date.now(), s.boostUntil) + 10 * 60000; parts.push('🍀 Sorte x2 por 10 min'); }
+    if (lvl % 10 === 0) { G.Game.activateBuff('luck', 10, true); parts.push('🍀 Sorte x2 por 10 min'); }
     for (const k in G.UNLOCKS) if (G.UNLOCKS[k].lvl === lvl) parts.push('🔓 ' + G.UNLOCKS[k].name);
     if (lvl === G.UNLOCKS.quest4.lvl) { G.Game.addFourthQuest(); }
     return parts;
@@ -87,6 +89,7 @@ G.Progress = {
     s.zoneCleared = G.ZONES.map((_, z) => z < shortcut);
     s.runBest = G.ZONES.map(() => 0);
     s.upg.click = 0; s.upg.gold = 0; s.upg.luck = 0;
+    s.bossPaid = {}; s.rollIsland = 0;
     G.Battle.setZone(0);
     G.Sfx.evolve();
     G.FX.burst(innerWidth / 2, innerHeight / 2, 'rainbow', 150, 14);
@@ -127,20 +130,18 @@ G.Progress = {
     const rw = G.INDEX_BONUS.rarity[r];
     if (rw.freeRolls) s.freeRolls += rw.freeRolls;
     if (rw.shards) s.shards += rw.shards;
-    if (rw.boost) G.Game.activateBoost(rw.boost, true);
+    if (rw.boost) G.Game.activateBuff('luck', rw.boost, true);
+    if (rw.buff) G.Game.activateBuff(rw.buff, rw.min, true);
     G.Sfx.win(); G.FX.burst(innerWidth / 2, innerHeight / 2, [G.RARITIES[r].color, '#fff'], 80, 10);
     G.UI.toast('📖 Índice ' + G.RARITIES[r].name + ' completo! ' + rw.text, G.RARITIES[r].color, 5000);
     G.bus.emit('inv'); G.bus.emit('acc');
   },
   indexReady() { return G.RARITIES.some(r => !G.state.indexClaimed[r.id] && this.rarityDone(r.id)); },
-  indexDmg() {
-    const s = G.state; let extra = 0;
-    G.INDEX_BONUS.rarity.forEach((rw, r) => { if (s.indexClaimed[r] && rw.dmg) extra += rw.dmg; });
-    return (1 + G.INDEX_BONUS.perUnit * this.discoveredCount()) * (1 + extra);
-  },
-  indexLuck() { const rw = G.INDEX_BONUS.rarity[3]; return 1 + (G.state.indexClaimed[3] ? rw.luck : 0); },
-  animeBonus(def) { return this._animeCache && this._animeCache[def.anime] ? 1 + G.INDEX_BONUS.anime : 1; },
-  refreshAnimeCache() { this._animeCache = {}; this.animeList().forEach(a => { if (this.animeDone(a)) this._animeCache[a] = true; }); },
+  indexDmg() { return 1; },
+  indexLuck() { return 1; },
+  // ilha completa no Índice: +10% de dano para as unidades daquela ilha
+  animeBonus(def) { return this._animeCache && this._animeCache[def.island] ? 1 + G.INDEX_BONUS.anime : 1; },
+  refreshAnimeCache() { this._animeCache = {}; G.ZONES.forEach((Z, i) => { if (Z.units.every(u => G.state.discovered[u.id])) this._animeCache[i] = true; }); },
 
   /* ---------- 6.1 Conquistas ---------- */
   checkAchievements() {
@@ -188,7 +189,7 @@ G.Progress = {
     const s = G.state, d = s.diff || 0, key = (d ? d + ':' : '') + z + '-' + w, mult = G.DIFFS[d].shards;
     if (s.milestones[key]) return;
     let rw = G.MILESTONES[w];
-    if (!rw && w > G.WAVES_PER_ZONE && w % G.INFINITE_MILESTONE.every === 0) rw = G.INFINITE_MILESTONE;
+    if (!rw && w > G.WAVES_PER_ZONE && w <= G.INFINITE_MILESTONE.maxWave && w % G.INFINITE_MILESTONE.every === 0) rw = G.INFINITE_MILESTONE;
     if (!rw) return;
     s.milestones[key] = true;
     const parts = [];

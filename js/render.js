@@ -14,28 +14,8 @@ window.G = window.G || {};
       const rnd = (() => { let sd = 1234 + z * 99; return () => (sd = (sd * 9301 + 49297) % 233280) / 233280; })();
       const grad = (a, b) => { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
       const specks = (n, col, w, h) => { for (let i = 0; i < n; i++) { ctx.fillStyle = col; ctx.fillRect(rnd() * W, rnd() * H, w, h); } };
-      if (z === 0) { ctx.fillStyle = grad('#8fdc6b', '#4fa84a'); ctx.fillRect(0, 0, W, H); specks(260, 'rgba(40,110,40,0.35)', 2, 5); }
-      else if (z === 1) {
-        ctx.fillStyle = grad('#3fb3e8', '#1a6fb8'); ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2;
-        for (let i = 0; i < 60; i++) { const x = rnd() * W, y = rnd() * H; ctx.beginPath(); ctx.arc(x, y, 8, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
-        // ilhas de areia sob o caminho
-        ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-        ctx.beginPath(); this.pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
-        ctx.lineWidth = 150; ctx.strokeStyle = '#f3dc9a'; ctx.stroke();
-        ctx.lineWidth = 130; ctx.strokeStyle = '#f7e6b0'; ctx.stroke();
-      }
-      else if (z === 2) { ctx.fillStyle = grad('#9fe3c0', '#5cbf8f'); ctx.fillRect(0, 0, W, H); specks(150, 'rgba(30,120,90,0.3)', 3, 3); }
-      else if (z === 3) { ctx.fillStyle = grad('#d9c7a0', '#b39a6e'); ctx.fillRect(0, 0, W, H); specks(200, 'rgba(110,80,40,0.3)', 3, 2); }
-      else if (z === 4) {
-        ctx.fillStyle = grad('#2a2a3a', '#14141e'); ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = 'rgba(255,255,255,0.05)'; for (let x = 0; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-      } else {
-        ctx.fillStyle = grad('#3a1a2a', '#150812'); ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = 'rgba(255,200,150,0.06)'; ctx.lineWidth = 1;
-        for (let y = 0; y < H; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-        ctx.fillStyle = 'rgba(255,240,220,0.9)'; ctx.beginPath(); ctx.arc(890, 55, 30, 0, 7); ctx.fill();
-      }
+      const T = (G.ZONES[z] && G.ZONES[z].theme) || 'village';
+      const fill = (a, b) => { ctx.fillStyle = grad(a, b); ctx.fillRect(0, 0, W, H); };
       const deco = (fn, n, minD) => {
         let placed = 0, tries = 0;
         while (placed < n && tries++ < 800) {
@@ -45,64 +25,121 @@ window.G = window.G || {};
           fn(x, y); placed++;
         }
       };
-      if (z === 0) deco((x, y) => { // casinhas da vila ninja e árvores
-        if (rnd() < 0.5) {
-          ctx.fillStyle = '#f0e0c0'; ctx.fillRect(x - 18, y - 8, 36, 24);
-          ctx.fillStyle = ['#d0402a', '#3a7ad0', '#e08a2a'][Math.floor(rnd() * 3)];
-          ctx.beginPath(); ctx.moveTo(x - 24, y - 6); ctx.lineTo(x, y - 24); ctx.lineTo(x + 24, y - 6); ctx.fill();
-          ctx.fillStyle = '#5a3a22'; ctx.fillRect(x - 4, y + 4, 8, 12);
-        } else {
-          ctx.fillStyle = '#6a4a2a'; ctx.fillRect(x - 4, y - 2, 8, 20);
-          for (let i = 0; i < 5; i++) { ctx.fillStyle = ['#2f8a3a', '#3fa84a', '#257a30'][i % 3]; ctx.beginPath(); ctx.arc(x + Math.cos(i * 1.3) * 12, y - 12 + Math.sin(i * 2) * 7, 13, 0, 7); ctx.fill(); }
-        }
-      }, 12, 62);
-      if (z === 1) deco((x, y) => { // navios e palmeiras
-        if (rnd() < 0.5) {
-          ctx.fillStyle = '#7a4a22'; ctx.beginPath(); ctx.moveTo(x - 26, y); ctx.lineTo(x + 26, y); ctx.lineTo(x + 18, y + 12); ctx.lineTo(x - 18, y + 12); ctx.fill();
-          ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x - 2, y - 34, 4, 34);
-          ctx.fillStyle = '#f4f0e0'; ctx.fillRect(x - 16, y - 30, 32, 20);
-          ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x, y - 20, 5, 0, 7); ctx.fill();
-        } else {
-          ctx.fillStyle = '#f7e6b0'; ctx.beginPath(); ctx.ellipse(x, y + 12, 26, 9, 0, 0, 7); ctx.fill();
-          ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y + 10); ctx.quadraticCurveTo(x + 4, y - 8, x - 2, y - 24); ctx.stroke();
-          ctx.fillStyle = '#2f9a4a'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(x - 2 + Math.cos(i * 1.25) * 10, y - 24 + Math.sin(i * 1.25) * 5, 12, 4, i * 1.25, 0, 7); ctx.fill(); }
-        }
-      }, 10, 90);
-      if (z === 2) deco((x, y) => { // árvores-bola e casas-cúpula
-        if (rnd() < 0.55) {
-          ctx.strokeStyle = '#6a5a3a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y + 18); ctx.lineTo(x, y - 8); ctx.stroke();
-          ctx.fillStyle = '#3fa8a0'; ctx.beginPath(); ctx.arc(x, y - 16, 12, 0, 7); ctx.fill();
-          ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(x - 4, y - 20, 4, 0, 7); ctx.fill();
-        } else {
-          ctx.fillStyle = '#f0f4e8'; ctx.beginPath(); ctx.arc(x, y + 8, 18, Math.PI, 0); ctx.fill();
-          ctx.fillStyle = '#4a6a5a'; ctx.beginPath(); ctx.arc(x - 6, y + 2, 3, 0, 7); ctx.arc(x + 6, y + 2, 3, 0, 7); ctx.fill();
-        }
-      }, 14, 58);
-      if (z === 3) {
-        // muralha gigante no topo
-        ctx.fillStyle = '#8a7a6a'; ctx.fillRect(0, 0, W, 26);
-        ctx.strokeStyle = 'rgba(0,0,0,0.2)'; for (let x = 0; x < W; x += 30) { ctx.strokeRect(x, 0, 30, 13); ctx.strokeRect(x + 15, 13, 30, 13); }
-        deco((x, y) => { // casas em ruínas
-          ctx.fillStyle = '#a8826a'; ctx.fillRect(x - 16, y - 10, 32, 24);
-          ctx.fillStyle = '#6a3a2a'; ctx.beginPath(); ctx.moveTo(x - 20, y - 8); ctx.lineTo(x - 2, y - 26); ctx.lineTo(x + 14, y - 14); ctx.lineTo(x + 20, y - 8); ctx.fill();
-          ctx.fillStyle = '#3a2a1a'; ctx.fillRect(x + 2, y + 2, 8, 12);
-        }, 11, 62);
+      const tree = (x, y, cols, r) => { ctx.fillStyle = '#5a3a22'; ctx.fillRect(x - 4, y - 2, 8, 20); for (let i = 0; i < 5; i++) { ctx.fillStyle = cols[i % cols.length]; ctx.beginPath(); ctx.arc(x + Math.cos(i * 1.3) * r * 0.9, y - 12 + Math.sin(i * 2) * r * 0.55, r, 0, 7); ctx.fill(); } };
+      const building = (x, y, w, h, body, win, lit) => {
+        ctx.fillStyle = body; ctx.fillRect(x - w / 2, y - h, w, h);
+        for (let yy = y - h + 6; yy < y - 6; yy += 9) for (let xx = x - w / 2 + 5; xx < x + w / 2 - 5; xx += 8) { ctx.fillStyle = rnd() < lit ? win : 'rgba(0,0,0,0.25)'; ctx.fillRect(xx, yy, 4, 4); }
+      };
+      const moon = (x, y, r, col, cut) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); if (cut) { ctx.fillStyle = cut; ctx.beginPath(); ctx.arc(x - r * 0.4, y - r * 0.25, r * 0.9, 0, 7); ctx.fill(); } };
+      switch (T) {
+        case 'village': // Naruto: vila com telhados coloridos e árvores
+          fill('#8fdc6b', '#4fa84a'); specks(260, 'rgba(40,110,40,0.35)', 2, 5);
+          // rostos esculpidos na montanha
+          ctx.fillStyle = '#b89a7a'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, 22); ctx.quadraticCurveTo(W / 2, 40, 0, 22); ctx.fill();
+          deco((x, y) => {
+            if (rnd() < 0.5) { ctx.fillStyle = '#f0e0c0'; ctx.fillRect(x - 18, y - 8, 36, 24); ctx.fillStyle = ['#d0402a', '#3a7ad0', '#e08a2a'][Math.floor(rnd() * 3)]; ctx.beginPath(); ctx.moveTo(x - 24, y - 6); ctx.lineTo(x, y - 24); ctx.lineTo(x + 24, y - 6); ctx.fill(); ctx.fillStyle = '#5a3a22'; ctx.fillRect(x - 4, y + 4, 8, 12); }
+            else tree(x, y, ['#2f8a3a', '#3fa84a', '#257a30'], 13);
+          }, 12, 62); break;
+        case 'sea': // One Piece: mar, ilhas de areia, navios e palmeiras
+          fill('#3fb3e8', '#1a6fb8');
+          ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2;
+          for (let i = 0; i < 60; i++) { const x = rnd() * W, y = rnd() * H; ctx.beginPath(); ctx.arc(x, y, 8, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+          ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+          ctx.beginPath(); this.pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+          ctx.lineWidth = 150; ctx.strokeStyle = '#f3dc9a'; ctx.stroke(); ctx.lineWidth = 130; ctx.strokeStyle = '#f7e6b0'; ctx.stroke();
+          deco((x, y) => {
+            if (rnd() < 0.5) { ctx.fillStyle = '#7a4a22'; ctx.beginPath(); ctx.moveTo(x - 26, y); ctx.lineTo(x + 26, y); ctx.lineTo(x + 18, y + 12); ctx.lineTo(x - 18, y + 12); ctx.fill(); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x - 2, y - 34, 4, 34); ctx.fillStyle = '#f4f0e0'; ctx.fillRect(x - 16, y - 30, 32, 20); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x, y - 20, 5, 0, 7); ctx.fill(); }
+            else { ctx.fillStyle = '#f7e6b0'; ctx.beginPath(); ctx.ellipse(x, y + 12, 26, 9, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y + 10); ctx.quadraticCurveTo(x + 4, y - 8, x - 2, y - 24); ctx.stroke(); ctx.fillStyle = '#2f9a4a'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(x - 2 + Math.cos(i * 1.25) * 10, y - 24 + Math.sin(i * 1.25) * 5, 12, 4, i * 1.25, 0, 7); ctx.fill(); } }
+          }, 10, 90); break;
+        case 'namek': // Dragon Ball: grama azul-esverdeada, árvores-bola e casas-cúpula
+          fill('#9fe3c0', '#5cbf8f'); specks(150, 'rgba(30,120,90,0.3)', 3, 3);
+          deco((x, y) => {
+            if (rnd() < 0.55) { ctx.strokeStyle = '#6a5a3a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y + 18); ctx.lineTo(x, y - 8); ctx.stroke(); ctx.fillStyle = '#3fa8a0'; ctx.beginPath(); ctx.arc(x, y - 16, 12, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(x - 4, y - 20, 4, 0, 7); ctx.fill(); }
+            else { ctx.fillStyle = '#f0f4e8'; ctx.beginPath(); ctx.arc(x, y + 8, 18, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#4a6a5a'; ctx.beginPath(); ctx.arc(x - 6, y + 2, 3, 0, 7); ctx.arc(x + 6, y + 2, 3, 0, 7); ctx.fill(); }
+          }, 14, 58); break;
+        case 'castle': // Demon Slayer: castelo infinito, piso de madeira, portas de papel e lanternas
+          fill('#3a1a2a', '#150812');
+          ctx.strokeStyle = 'rgba(255,200,150,0.06)'; ctx.lineWidth = 1; for (let y = 0; y < H; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+          moon(890, 55, 30, 'rgba(255,240,220,0.9)');
+          deco((x, y) => {
+            if (rnd() < 0.5) { ctx.fillStyle = '#e8d8b8'; ctx.fillRect(x - 18, y - 22, 36, 34); ctx.strokeStyle = '#3a1a0a'; ctx.lineWidth = 2; ctx.strokeRect(x - 18, y - 22, 36, 34); ctx.beginPath(); ctx.moveTo(x, y - 22); ctx.lineTo(x, y + 12); ctx.moveTo(x - 18, y - 5); ctx.lineTo(x + 18, y - 5); ctx.stroke(); }
+            else { ctx.fillStyle = 'rgba(255,180,80,0.25)'; ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill(); ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.ellipse(x, y, 9, 12, 0, 0, 7); ctx.fill(); }
+          }, 12, 60); break;
+        case 'heroes': // My Hero Academia: cidade de dia, prédios coloridos e a escola de heróis
+          fill('#c8d8e8', '#8aa0b4'); specks(120, 'rgba(255,255,255,0.35)', 3, 3);
+          ctx.fillStyle = '#d8e0e8'; ctx.fillRect(0, 0, W, 30); for (let x = 20; x < W; x += 120) building(x, 30, 60, 30, '#9fb4c8', '#ffffff', 0.6);
+          deco((x, y) => {
+            if (rnd() < 0.7) building(x, y + 14, 26 + rnd() * 18, 40 + rnd() * 26, ['#e85a5a', '#5a8ae8', '#e8c85a', '#5ac88a'][Math.floor(rnd() * 4)], '#e8f4ff', 0.7);
+            else tree(x, y, ['#4fa84a', '#3f8a3a'], 11);
+          }, 13, 62); break;
+        case 'walls': // Attack on Titan: muralha, casas em ruínas
+          fill('#d9c7a0', '#b39a6e'); specks(200, 'rgba(110,80,40,0.3)', 3, 2);
+          ctx.fillStyle = '#8a7a6a'; ctx.fillRect(0, 0, W, 26);
+          ctx.strokeStyle = 'rgba(0,0,0,0.2)'; for (let x = 0; x < W; x += 30) { ctx.strokeRect(x, 0, 30, 13); ctx.strokeRect(x + 15, 13, 30, 13); }
+          deco((x, y) => { ctx.fillStyle = '#a8826a'; ctx.fillRect(x - 16, y - 10, 32, 24); ctx.fillStyle = '#6a3a2a'; ctx.beginPath(); ctx.moveTo(x - 20, y - 8); ctx.lineTo(x - 2, y - 26); ctx.lineTo(x + 14, y - 14); ctx.lineTo(x + 20, y - 8); ctx.fill(); ctx.fillStyle = '#3a2a1a'; ctx.fillRect(x + 2, y + 2, 8, 12); }, 11, 62); break;
+        case 'clover': // Black Clover: campos do reino, torres de pedra com bandeiras e moinhos
+          fill('#b8e07a', '#6aa84a'); specks(220, 'rgba(60,120,40,0.35)', 2, 5);
+          deco((x, y) => {
+            const r = rnd();
+            if (r < 0.4) { ctx.fillStyle = '#a8a8b8'; ctx.fillRect(x - 10, y - 34, 20, 46); ctx.fillStyle = '#3a4a8a'; ctx.beginPath(); ctx.moveTo(x - 13, y - 34); ctx.lineTo(x, y - 52); ctx.lineTo(x + 13, y - 34); ctx.fill(); ctx.fillStyle = '#3fbf6a'; ctx.beginPath(); ctx.moveTo(x, y - 52); ctx.lineTo(x + 14, y - 47); ctx.lineTo(x, y - 42); ctx.fill(); }
+            else if (r < 0.65) { ctx.fillStyle = '#e8d8b8'; ctx.fillRect(x - 6, y - 26, 12, 36); ctx.strokeStyle = '#8a6a4a'; ctx.lineWidth = 3; for (let k = 0; k < 4; k++) { const a = k * 1.57 + 0.4; ctx.beginPath(); ctx.moveTo(x, y - 26); ctx.lineTo(x + Math.cos(a) * 20, y - 26 + Math.sin(a) * 20); ctx.stroke(); } }
+            else tree(x, y, ['#2f8a3a', '#4fb84a'], 12);
+          }, 13, 62); break;
+        case 'magnolia': // Fairy Tail: cidade de pedra, casas de telhado azul e a guilda com bandeira
+          fill('#efe0cc', '#c8b098');
+          ctx.strokeStyle = 'rgba(120,90,60,0.18)'; ctx.lineWidth = 1; for (let y = 0; y < H; y += 16) for (let x = (y / 16) % 2 * 12; x < W; x += 24) ctx.strokeRect(x, y, 24, 16);
+          deco((x, y) => {
+            if (rnd() < 0.2) { ctx.fillStyle = '#e8c8a0'; ctx.fillRect(x - 26, y - 22, 52, 34); ctx.fillStyle = '#c4182c'; ctx.beginPath(); ctx.moveTo(x - 30, y - 22); ctx.lineTo(x, y - 44); ctx.lineTo(x + 30, y - 22); ctx.fill(); ctx.fillStyle = '#ffd23d'; ctx.fillRect(x - 2, y - 62, 3, 20); ctx.fillStyle = '#ff5fa8'; ctx.fillRect(x + 1, y - 62, 14, 9); }
+            else { ctx.fillStyle = '#f4ecdc'; ctx.fillRect(x - 15, y - 10, 30, 22); ctx.fillStyle = ['#3a6ad0', '#8a4ad0', '#2a9a8a'][Math.floor(rnd() * 3)]; ctx.beginPath(); ctx.moveTo(x - 19, y - 9); ctx.lineTo(x, y - 26); ctx.lineTo(x + 19, y - 9); ctx.fill(); ctx.fillStyle = '#7dd3ff'; ctx.fillRect(x - 9, y - 4, 6, 6); ctx.fillRect(x + 3, y - 4, 6, 6); }
+          }, 12, 62); break;
+        case 'jungle': // Hunter x Hunter: floresta densa com árvores gigantes
+          fill('#2f6a3a', '#183a22'); specks(260, 'rgba(120,200,100,0.18)', 3, 3);
+          deco((x, y) => { ctx.fillStyle = '#3a2a1a'; ctx.fillRect(x - 6, y - 4, 12, 26); for (let i = 0; i < 6; i++) { ctx.fillStyle = ['#1f5a2a', '#2f7a3a', '#3f8a3a'][i % 3]; ctx.beginPath(); ctx.arc(x + Math.cos(i) * 18, y - 16 + Math.sin(i * 2) * 10, 17, 0, 7); ctx.fill(); } }, 15, 60);
+          deco((x, y) => { ctx.strokeStyle = '#4f9a3a'; ctx.lineWidth = 2; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + k * 8, y - 10, x + k * 12, y - 6); ctx.stroke(); } }, 25, 45); break;
+        case 'devilcity': // Chainsaw Man: Tóquio à noite com janelas vermelhas e postes
+          fill('#2a1418', '#120708'); moon(860, 60, 34, 'rgba(255,120,90,0.85)');
+          deco((x, y) => {
+            if (rnd() < 0.75) building(x, y + 10, 30 + rnd() * 20, 40 + rnd() * 34, '#1e1418', '#ff3d3d', 0.35);
+            else { ctx.strokeStyle = '#3a2a2a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y + 14); ctx.lineTo(x, y - 30); ctx.moveTo(x - 12, y - 24); ctx.lineTo(x + 12, y - 24); ctx.stroke(); }
+          }, 13, 60);
+          for (let i = 0; i < 8; i++) { ctx.fillStyle = 'rgba(160,20,30,0.25)'; ctx.beginPath(); ctx.ellipse(rnd() * W, rnd() * H, 18, 7, 0, 0, 7); ctx.fill(); } break;
+        case 'hueco': // Bleach: deserto branco, céu negro, lua crescente e árvores de quartzo
+          fill('#ece8e0', '#c8c0b0');
+          ctx.fillStyle = '#0a0a12'; ctx.fillRect(0, 0, W, 60); moon(840, 30, 22, '#f4f4ff', '#0a0a12');
+          deco((x, y) => {
+            if (rnd() < 0.5) { ctx.strokeStyle = '#f4f4ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y + 14); ctx.lineTo(x, y - 18); ctx.lineTo(x - 12, y - 30); ctx.moveTo(x, y - 10); ctx.lineTo(x + 12, y - 24); ctx.stroke(); }
+            else { ctx.fillStyle = '#dcd6cc'; ctx.fillRect(x - 7, y - 30, 14, 42); ctx.fillStyle = '#b8b0a4'; ctx.fillRect(x - 9, y - 34, 18, 5); }
+          }, 12, 60); break;
+        case 'egypt': // JoJo: deserto do Cairo ao pôr do sol, pirâmides, obeliscos e palmeiras
+          fill('#ffb86a', '#c8823a'); specks(180, 'rgba(120,70,20,0.3)', 3, 2);
+          ctx.fillStyle = 'rgba(255,240,200,0.8)'; ctx.beginPath(); ctx.arc(120, 40, 26, 0, 7); ctx.fill();
+          deco((x, y) => {
+            const r = rnd();
+            if (r < 0.4) { ctx.fillStyle = '#d9a650'; ctx.beginPath(); ctx.moveTo(x - 34, y + 18); ctx.lineTo(x, y - 26); ctx.lineTo(x + 34, y + 18); ctx.fill(); ctx.fillStyle = '#b8803a'; ctx.beginPath(); ctx.moveTo(x, y - 26); ctx.lineTo(x + 34, y + 18); ctx.lineTo(x + 8, y + 18); ctx.fill(); }
+            else if (r < 0.65) { ctx.fillStyle = '#e8c88a'; ctx.beginPath(); ctx.moveTo(x - 5, y + 14); ctx.lineTo(x - 3, y - 30); ctx.lineTo(x, y - 36); ctx.lineTo(x + 3, y - 30); ctx.lineTo(x + 5, y + 14); ctx.fill(); }
+            else { ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y + 12); ctx.quadraticCurveTo(x + 4, y - 6, x - 2, y - 22); ctx.stroke(); ctx.fillStyle = '#3f8a3a'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(x - 2 + Math.cos(i * 1.25) * 10, y - 22 + Math.sin(i * 1.25) * 5, 12, 4, i * 1.25, 0, 7); ctx.fill(); } }
+          }, 11, 70); break;
+        case 'shibuya': // Jujutsu Kaisen: Shibuya à noite com neon
+          fill('#2a2a3a', '#14141e');
+          ctx.strokeStyle = 'rgba(255,255,255,0.05)'; for (let x = 0; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+          deco((x, y) => { const w = 30 + rnd() * 20, h = 36 + rnd() * 30; building(x, y, w, h, '#1e1e2a', '#ffe68a', 0.5); ctx.fillStyle = ['#ff3d9a', '#3df2ff', '#a855ff'][Math.floor(rnd() * 3)]; ctx.fillRect(x - w / 2, y - h - 4, w, 3); }, 13, 60); break;
+        case 'dungeon': // Solo Leveling: masmorra de pedra, cristais brilhantes e o portal vermelho
+          fill('#2a2a35', '#121218');
+          ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1; for (let y = 0; y < H; y += 30) for (let x = (y / 30) % 2 * 30; x < W; x += 60) ctx.strokeRect(x, y, 60, 30);
+          const gate = ctx.createRadialGradient(W - 60, 60, 4, W - 60, 60, 70); gate.addColorStop(0, 'rgba(255,60,60,0.9)'); gate.addColorStop(1, 'rgba(255,0,0,0)'); ctx.fillStyle = gate; ctx.beginPath(); ctx.arc(W - 60, 60, 70, 0, 7); ctx.fill();
+          deco((x, y) => { const c = ['#5ec8ff', '#a855ff', '#3df2ff'][Math.floor(rnd() * 3)]; const g = ctx.createRadialGradient(x, y - 8, 1, x, y - 8, 26); g.addColorStop(0, G.rgba(c, 0.5)); g.addColorStop(1, G.rgba(c, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 8, 26, 0, 7); ctx.fill(); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - 8, y + 8); ctx.lineTo(x - 3, y - 22); ctx.lineTo(x + 4, y - 12); ctx.lineTo(x + 9, y + 8); ctx.fill(); }, 14, 58); break;
+        case 'cityz': // One Punch Man: cidade destruída, crateras e prédios quebrados
+          fill('#b8a898', '#7a6a5a'); specks(220, 'rgba(60,40,30,0.3)', 3, 2);
+          deco((x, y) => {
+            if (rnd() < 0.55) { const w = 30 + rnd() * 16, h = 30 + rnd() * 30; ctx.fillStyle = '#6a6a72'; ctx.beginPath(); ctx.moveTo(x - w / 2, y + 10); ctx.lineTo(x - w / 2, y - h); ctx.lineTo(x - w / 6, y - h + 10); ctx.lineTo(x + w / 6, y - h - 6); ctx.lineTo(x + w / 2, y - h + 14); ctx.lineTo(x + w / 2, y + 10); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.35)'; for (let k = 0; k < 4; k++) ctx.fillRect(x - w / 2 + 5 + k * 7, y - h / 2, 4, 4); }
+            else { ctx.fillStyle = 'rgba(60,40,30,0.45)'; ctx.beginPath(); ctx.ellipse(x, y, 26, 11, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(40,30,20,0.6)'; ctx.lineWidth = 2; ctx.stroke(); }
+          }, 13, 62); break;
+        case 'portal': // Multiverso: espaço, nebulosas e ilhas flutuantes
+          fill('#1a0a3a', '#05020f');
+          for (let i = 0; i < 160; i++) { ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + rnd() * 0.7) + ')'; ctx.fillRect(rnd() * W, rnd() * H, 1.5, 1.5); }
+          for (let i = 0; i < 5; i++) { const x = rnd() * W, y = rnd() * H, c = ['#ff5cf0', '#5ec8ff', '#a855ff'][i % 3]; const g = ctx.createRadialGradient(x, y, 4, x, y, 120); g.addColorStop(0, G.rgba(c, 0.25)); g.addColorStop(1, G.rgba(c, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 120, 0, 7); ctx.fill(); }
+          deco((x, y) => { ctx.fillStyle = '#4a3a6a'; ctx.beginPath(); ctx.moveTo(x - 22, y); ctx.lineTo(x + 22, y); ctx.lineTo(x + 6, y + 18); ctx.lineTo(x - 8, y + 14); ctx.fill(); ctx.fillStyle = '#6fd36f'; ctx.fillRect(x - 22, y - 4, 44, 5); }, 10, 60); break;
       }
-      if (z === 4) deco((x, y) => { // prédios com neon
-        const w = 30 + rnd() * 20, h = 36 + rnd() * 30;
-        ctx.fillStyle = '#1e1e2a'; ctx.fillRect(x - w / 2, y - h, w, h);
-        for (let yy = y - h + 6; yy < y - 6; yy += 9) for (let xx = x - w / 2 + 5; xx < x + w / 2 - 5; xx += 8) { ctx.fillStyle = rnd() < 0.5 ? '#ffe68a' : '#2a2a3a'; ctx.fillRect(xx, yy, 4, 4); }
-        ctx.fillStyle = ['#ff3d9a', '#3df2ff', '#a855ff'][Math.floor(rnd() * 3)]; ctx.fillRect(x - w / 2, y - h - 4, w, 3);
-      }, 13, 60);
-      if (z === 5) deco((x, y) => { // portas de papel e lanternas
-        if (rnd() < 0.5) {
-          ctx.fillStyle = '#e8d8b8'; ctx.fillRect(x - 18, y - 22, 36, 34); ctx.strokeStyle = '#3a1a0a'; ctx.lineWidth = 2; ctx.strokeRect(x - 18, y - 22, 36, 34);
-          ctx.beginPath(); ctx.moveTo(x, y - 22); ctx.lineTo(x, y + 12); ctx.moveTo(x - 18, y - 5); ctx.lineTo(x + 18, y - 5); ctx.stroke();
-        } else {
-          ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.ellipse(x, y, 9, 12, 0, 0, 7); ctx.fill();
-          ctx.fillStyle = 'rgba(255,180,80,0.25)'; ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill();
-        }
-      }, 12, 60);
 
       // tapete vermelho
       ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
@@ -334,6 +371,8 @@ window.G = window.G || {};
         else if (a.kind === 'bubbles') { ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(a.x, a.y, a.s, 0, 7); ctx.stroke(); }
         else if (a.kind === 'ki') { ctx.fillStyle = 'rgba(255,240,120,' + (0.4 + 0.5 * Math.sin(a.life * 5 + a.ph)) + ')'; ctx.beginPath(); ctx.arc(a.x, a.y, a.s * 0.6, 0, 7); ctx.fill(); }
         else if (a.kind === 'steam') { ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.arc(a.x, a.y, a.s, 0, 7); ctx.fill(); }
+        else if (a.kind === 'sparks') { const k = 0.5 + 0.5 * Math.sin(a.life * 6 + a.ph); G.drawStar(ctx, a.x, a.y, 2 + k * 2, 'rgba(255,250,200,' + (0.3 + 0.6 * k) + ')'); }
+        else if (a.kind === 'sand') { ctx.fillStyle = 'rgba(255,230,180,0.6)'; ctx.fillRect(a.x, a.y, a.s * 4, a.s * 0.6); }
         else if (a.kind === 'neon') { ctx.fillStyle = ['rgba(255,60,150,0.6)', 'rgba(60,240,255,0.6)', 'rgba(170,85,255,0.6)'][Math.floor(a.ph) % 3]; ctx.fillRect(a.x, a.y, 2, 2); }
         else { ctx.fillStyle = 'rgba(255,' + (90 + (a.ph * 20 | 0)) + ',60,0.8)'; ctx.fillRect(a.x, a.y, a.s, a.s); }
       }

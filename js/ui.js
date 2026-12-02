@@ -10,6 +10,13 @@ G.UI = {
     document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => this.setTab(b.dataset.tab)));
     this.$('rollBtn').addEventListener('click', () => { G.Sfx.unlock(); G.Roll.roll(false); });
     this.$('roll10Btn').addEventListener('click', () => { G.Sfx.unlock(); G.Roll.roll10(); });
+    this.$('islandPick').addEventListener('click', e => {
+      const b = e.target.closest('[data-ip]'); if (!b || G.Roll.busy) return;
+      const s = G.state; s.rollIsland = Math.max(0, Math.min(s.maxZone, (s.rollIsland || 0) + +b.dataset.ip));
+      G.Sfx.tick(); this.renderRollBox(); this.updateTop();
+    });
+    this.$('btnHelp').addEventListener('click', () => this.showIntro(0));
+    G.bus.on('buffs', () => this.updateTop());
     this.$('btnPause').addEventListener('click', () => this.togglePause());
     this.$('autoStop').addEventListener('click', e => {
       const b = e.target.closest('[data-stop]'); if (!b) return;
@@ -52,7 +59,11 @@ G.UI = {
       }
     });
     this.content.addEventListener('click', e => this.onContentClick(e));
-    this.content.addEventListener('pointerdown', e => this.onPointerDown(e));
+    this.content.addEventListener('pointerdown', e => { this._touchT = performance.now(); this.onPointerDown(e); });
+    this.content.addEventListener('wheel', () => { this._touchT = performance.now(); }, { passive: true });
+    this.content.addEventListener('touchmove', () => { this._touchT = performance.now(); }, { passive: true });
+    this.content.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') this._hoverInv = true; });
+    this.content.addEventListener('pointerleave', () => { this._hoverInv = false; });
 
     G.bus.on('inv', () => this.scheduleRender());
     G.bus.on('upg', () => { this.renderRollBox(); if (this.tab === 'upg' || this.tab === 'zones') this.render(); });
@@ -121,21 +132,20 @@ G.UI = {
     this.$('sGold').textContent = G.fmt(s.gold);
     this.$('sShards').textContent = G.fmt(s.shards);
     this.$('sLuck').textContent = 'x' + g.luck().toFixed(2).replace(/\.?0+$/, '');
-    const b = s.boostUntil - Date.now();
-    const sb = this.$('sBoost');
-    sb.textContent = b > 0 ? ' 🔥x2 ' + G.fmtTime(b / 1000) : '';
-    this.$('cLuck').classList.toggle('boosted', b > 0);
-    const w = s.zoneWave[s.zone];
-    this.$('sWave').textContent = w;
-    this.$('sZone').textContent = G.ZONES[s.zone].name;
     this.$('sEss').textContent = G.fmt(s.essence);
-    this.$('cStars').classList.toggle('hidden', !s.stars && !s.prestige);
     this.$('sStars').textContent = G.fmt(s.stars);
+    this.$('sFree').textContent = G.fmt(s.freeRolls);
+    this.$('sReb').textContent = s.prestige;
+    // bônus temporários ativos, bem visíveis, com contagem regressiva
+    const now = Date.now();
+    const bb = Object.keys(G.BUFFS).filter(k => s.boosts[k] > now).map(k => { const B = G.BUFFS[k]; return '<span class="buff" style="--c:' + B.color + '">' + B.icon + ' <b>' + B.name + '</b> ' + G.fmtTime((s.boosts[k] - now) / 1000) + '</span>'; }).join('');
+    const bar = this.$('buffBar'); if (bar._h !== bb) { bar._h = bb; bar.innerHTML = bb || '<span class="buff none">Sem bônus ativos · complete missões para ganhar 2x</span>'; }
     this.$('iBadge').classList.toggle('hidden', !G.Progress.indexReady());
     const rb = this.$('rollBtn');
     rb.classList.toggle('disabled', !G.Roll.canRoll());
-    this.$('roll10Cost').textContent = '💰 ' + G.fmt(G.Game.rollCost() * 9);
-    this.$('roll10Btn').classList.toggle('disabled', s.gold < G.Game.rollCost() * 9);
+    const x10 = G.Game.rebUnlocked('x10');
+    this.$('roll10Cost').textContent = x10 ? '💰 ' + G.fmt(G.Game.rollCost() * 9) : '🔒 ' + G.REB_UNLOCKS.x10.reb + ' renasc.';
+    this.$('roll10Btn').classList.toggle('disabled', !x10 || s.gold < G.Game.rollCost() * 9);
     this.$('rollCost').textContent = s.freeRolls > 0 ? 'GRÁTIS' + (s.freeRolls > 1 ? ' (' + s.freeRolls + ')' : '') : '💰 ' + G.fmt(G.Game.rollCost());
     const qb = this.$('qBadge'), qr = G.Game.questsReady();
     qb.classList.toggle('hidden', !qr && !this.marked.quests);
@@ -146,8 +156,12 @@ G.UI = {
   renderRollBox() {
     const s = G.state, g = G.Game;
     const ba = this.$('btnAuto');
-    if (!s.autoUnlocked) { ba.innerHTML = '🔒 Auto (💰' + G.fmt(G.AUTO_ROLL_COST) + ')'; ba.classList.remove('on'); }
+    if (!g.rebUnlocked('auto')) { ba.innerHTML = '🔒 Auto (' + G.REB_UNLOCKS.auto.reb + ' renascimentos)'; ba.classList.remove('on'); }
+    else if (!s.autoUnlocked) { ba.innerHTML = '🔓 Comprar Auto (💰' + G.fmt(G.AUTO_ROLL_COST) + ')'; ba.classList.remove('on'); }
     else { ba.innerHTML = '🤖 Auto: ' + (s.settings.autoRoll ? 'LIGADO' : 'desligado'); ba.classList.toggle('on', s.settings.autoRoll); }
+    this.renderIslandPick();
+    const ri = s.rollIsland || 0;
+    s.pity = s.pityI[ri] || 0; s.pityL = s.pityLI[ri] || 0;
     const pl = s.pityL || 0;
     this.$('pityLFill').style.width = Math.min(100, pl / G.PITY_LEG * 100) + '%';
     this.$('pityLText').textContent = 'Piedade: ' + pl + '/' + G.PITY_LEG + ' (Lendário garantido)';
@@ -161,12 +175,36 @@ G.UI = {
     this.$('odds').innerHTML = G.RARITIES.map((r, i) =>
       '<span class="odd" style="--c:' + r.color + '" title="' + r.name + '">' + r.name.slice(0, 3) + ' ' + (ch[i] >= 1 ? ch[i].toFixed(1) : ch[i] >= 0.1 ? ch[i].toFixed(2) : ch[i].toFixed(3)) + '%</span>').join('');
   },
+  /* Atualiza o inventário sem "pular": guarda a rolagem, espera o jogador parar de mexer e limita a frequência */
   scheduleRender() {
-    if (this._raf) return;
-    this._raf = requestAnimationFrame(() => {
-      this._raf = 0;
-      if ((this.tab === 'inv' || this.tab === 'index') && !(document.activeElement && document.activeElement.id === 'invSearch')) this.render();
+    if (this._pend) return;
+    this._pend = true;
+    const tryIt = () => {
+      const now = performance.now();
+      const busyUser = now - (this._touchT || 0) < 1500 || this._hoverInv;
+      const tooSoon = now - (this._lastInvR || 0) < 800;
+      if ((this.tab === 'inv' || this.tab === 'index') && (busyUser || tooSoon || (document.activeElement && document.activeElement.id === 'invSearch'))) { setTimeout(tryIt, 300); return; }
+      this._pend = false; this._lastInvR = now;
+      if (this.tab === 'inv' || this.tab === 'index') this.renderKeepScroll();
       this.renderRollBox();
+    };
+    requestAnimationFrame(tryIt);
+  },
+  renderKeepScroll() {
+    const c = this.content, top = c.scrollTop, wy = window.scrollY;
+    this.render();
+    c.scrollTop = top; if (Math.abs(window.scrollY - wy) > 2) window.scrollTo(0, wy);
+  },
+  /* Explicação do jogo (aparece na primeira vez e no botão ❓) */
+  showIntro(page) {
+    const P = G.TXT.intro, i = Math.max(0, Math.min(P.length - 1, page || 0));
+    this.modal({
+      title: P[i].t, dismiss: false,
+      html: '<div class="intro"><div class="intro-art">' + P[i].art + '</div><div class="intro-txt">' + P[i].h + '</div>' +
+        '<div class="intro-dots">' + P.map((_, k) => '<i class="' + (k === i ? 'on' : '') + '"></i>').join('') + '</div></div>',
+      buttons: [].concat(i > 0 ? [{ text: '◀ Voltar', onClick: () => { setTimeout(() => this.showIntro(i - 1), 0); } }] : [],
+        i < P.length - 1 ? [{ text: 'Próximo ▶', cls: 'primary', onClick: () => { setTimeout(() => this.showIntro(i + 1), 0); } }]
+          : [{ text: 'Vamos jogar!', cls: 'primary big', onClick: () => { G.state.introSeen = true; } }])
     });
   },
   togglePause() {
@@ -178,7 +216,15 @@ G.UI = {
     const list = G.Battle.synergies || [];
     this.$('synergyBar').innerHTML = list.length ? '🔗 ' + list.map(x => '<span class="syn">' + G.esc(x.anime) + ' x' + x.n + ' <b>+' + Math.round(x.bonus * 100) + '%</b></span>').join('') : '';
   },
-  renderBanner() {
+  renderIslandPick() {
+    const s = G.state, ri = s.rollIsland || 0, Z = G.ZONES[ri];
+    const html = '<button class="ip-arrow" data-ip="-1" aria-label="Ilha anterior" ' + (ri <= 0 ? 'disabled' : '') + '>◀</button>' +
+      '<div class="ip-body"><div class="ip-name">' + Z.icon + ' Banner: <b>' + G.esc(Z.name) + '</b> <small>(' + G.esc(Z.anime) + ')</small></div>' +
+      '<div class="ip-units">' + Z.units.slice().sort((a, b) => b.rarity - a.rarity).map(u => '<img src="' + G.getUnitImg(u.id, 0, !s.discovered[u.id]) + '" title="' + (s.discovered[u.id] ? G.esc(u.name) : '???') + ' (' + G.RARITIES[u.rarity].name + ')" style="--c:' + G.RARITIES[u.rarity].color + '" alt="">').join('') + '</div></div>' +
+      '<button class="ip-arrow" data-ip="1" aria-label="Próxima ilha" ' + (ri >= s.maxZone ? 'disabled' : '') + '>▶</button>';
+    const el = this.$('islandPick'); if (el._h !== html) { el._h = html; el.innerHTML = html; }
+  },
+  renderBanner() { return;
     const f = G.Roll.featured();
     const left = 3600 - Math.floor(Date.now() / 1000) % 3600;
     this.$('bannerBox').innerHTML = '🌟 <b>Destaque</b> <small>(troca em ' + G.fmtTime(left) + ' · quando sair Épico, Lendário ou Mítico, há 50% de chance de ser o destacado daquela raridade)</small> ' +
@@ -524,12 +570,13 @@ G.UI = {
       else if (st === 'open') btn = '<button class="btn sm primary" data-act="travel" data-z="' + i + '">Viajar</button>';
       else if (st === 'buyable') btn = '<button class="btn sm buy" data-act="unlockzone" data-z="' + i + '" data-cost="' + z.unlock + '">🔓 💰' + G.fmt(z.unlock) + '</button>';
       else btn = '<button class="btn sm" disabled>🔒</button>';
-      const req = st !== 'locked' ? '' : s.diff > 0 ? '<div class="rc-desc">Conclua a onda ' + G.WAVES_PER_ZONE + ' desta fase no modo ' + G.DIFFS[s.diff - 1].name + '.</div>'
-        : '<div class="rc-desc">Conclua a onda ' + G.WAVES_PER_ZONE + ' de "' + G.ZONES[i - 1].name + '" e pague 💰' + G.fmt(z.unlock) + '.</div>';
+      const needReb = s.diff === 0 && s.prestige < z.reb;
+      const req = st === 'open' ? '' : s.diff > 0 ? '<div class="rc-desc">Conclua a onda ' + G.WAVES_PER_ZONE + ' desta ilha no modo ' + G.DIFFS[s.diff - 1].name + '.</div>'
+        : '<div class="rc-desc">' + (i > 0 ? 'Conclua a onda ' + G.WAVES_PER_ZONE + ' de "' + G.ZONES[i - 1].name + '"' : '') + (needReb ? ' · <b class="lockreb">🌅 precisa de ' + z.reb + ' renascimento(s) (você tem ' + s.prestige + ')</b>' : '') + ' · 💰' + G.fmt(z.unlock) + '</div>';
       return '<div class="row-card zone z' + i + (cur ? ' cur' : '') + (st === 'locked' ? ' locked' : '') + '"><div class="rc-icon">' + z.icon + '</div><div class="rc-body">' +
         '<div class="rc-name">' + z.name + ' <small class="danime">(' + z.anime + ')</small>' + (s.zoneCleared[i] ? ' <span class="ok">✔ concluída</span>' : '') + '</div>' +
         '<div class="rc-desc">Inimigos: ' + z.enemy.name + ', ' + z.fast.name + ' · Chefão: <b>' + z.boss.name + '</b> (' + (G.SKILL_NAMES[z.skill] || 'Todos os poderes!') + ')</div>' +
-        '<div class="rc-eff">Melhor onda: ' + s.zoneBest[i] + ' · Ouro x' + G.fmt(Math.pow(10, i)) + '</div>' + req + '</div>' + btn + '</div>';
+        '<div class="rc-eff">Melhor onda: ' + s.zoneBest[i] + ' · Poder da ilha x' + G.fmt(Math.pow(G.ISLAND.unitGrowth, i)) + ' · ' + z.units.length + ' personagens</div>' + req + '</div>' + btn + '</div>';
     }).join('');
     const P = G.Progress, gain = P.rebirthGain(), can = P.canRebirth();
     h += '<div class="sec-title">🌅 Renascimento <small>' + s.prestige + ' feitos · +' + Math.round(G.REBIRTH.passiveGold * 100 * s.prestige) + '% ouro passivo</small></div>' +
@@ -560,7 +607,7 @@ G.UI = {
       '<div>💚 Suportes fortalecem aliados no alcance · 💰 Unidades de ouro rendem a cada onda · ✨ Brilhantes (2%) têm +15% de dano</div>' +
       '<div>Toque num personagem no mapa para <b>melhorar o nível</b> e escolher <b>em quem mirar</b>. ⏭ Chamar a onda cedo dá bônus de ouro.</div></div>';
     const P = G.Progress;
-    h += '<div class="sec-title">🏅 Recompensas do Índice <small>+' + (G.INDEX_BONUS.perUnit * 100) + '% de dano por personagem (agora +' + (n * G.INDEX_BONUS.perUnit * 100).toFixed(1) + '%)</small></div>';
+    h += '<div class="sec-title">🏅 Recompensas do Índice <small>complete raridades para ganhar fragmentos e bônus temporários</small></div>';
     h += G.RARITIES.map(r => {
       const list = G.UNITS.filter(u => u.rarity === r.id), got = list.filter(u => s.discovered[u.id]).length;
       const done = got === list.length, claimed = s.indexClaimed[r.id];
@@ -568,17 +615,18 @@ G.UI = {
         '<div class="qbar"><div style="width:' + (got / list.length * 100) + '%"></div></div><div class="rc-eff">Completa: ' + G.INDEX_BONUS.rarity[r.id].text + '</div></div>' +
         (claimed ? '<button class="btn sm" disabled>✔</button>' : '<button class="btn sm ' + (done ? 'glow' : '') + '" data-act="claimidx" data-r="' + r.id + '" ' + (done ? '' : 'disabled') + '>Coletar</button>') + '</div>';
     }).join('');
-    h += '<details class="animes"><summary>📺 Animes completos: +' + (G.INDEX_BONUS.anime * 100) + '% de dano para as unidades do anime (' + P.animeList().filter(a => P.animeDone(a)).length + '/' + P.animeList().length + ')</summary><div class="anime-grid">' +
+    if (false) h += '<details class="animes"><summary>📺 Animes completos: +' + (G.INDEX_BONUS.anime * 100) + '% de dano para as unidades do anime (' + P.animeList().filter(a => P.animeDone(a)).length + '/' + P.animeList().length + ')</summary><div class="anime-grid">' +
       P.animeList().map(a => { const l = G.UNITS.filter(u => u.anime === a), g2 = l.filter(u => s.discovered[u.id]).length; return '<div class="' + (g2 === l.length ? 'ok' : '') + '">' + (g2 === l.length ? '✔ ' : '') + G.esc(a) + ' <small>' + g2 + '/' + l.length + '</small></div>'; }).join('') + '</div></details>';
     h += '<div class="rc-desc">Toque num personagem já descoberto para <b>invocar</b> uma cópia com ✨ essência.</div>';
-    G.RARITIES.forEach(r => {
-      h += '<div class="idx-rar" style="color:' + r.color + '">' + r.name + ' <small>(' + (r.chance < 1 ? r.chance.toFixed(1) : r.chance) + '%)</small></div><div class="inv-grid idx">';
-      G.UNITS.filter(u => u.rarity === r.id).forEach(u => {
-        const got = s.discovered[u.id];
+    G.ZONES.forEach((Z, zi) => {
+      const got = Z.units.filter(u => s.discovered[u.id]).length, done = got === Z.units.length;
+      h += '<div class="idx-rar idx-isl">' + Z.icon + ' ' + G.esc(Z.name) + ' <small>' + G.esc(Z.anime) + ' · ' + got + '/' + Z.units.length + (done ? ' · ✔ +' + Math.round(G.INDEX_BONUS.anime * 100) + '% dano para esta ilha' : '') + (zi > s.maxZone ? ' · 🔒 ilha fechada' : '') + '</small></div><div class="inv-grid idx">';
+      Z.units.slice().sort((a, b) => a.rarity - b.rarity).forEach(u => {
+        const has = s.discovered[u.id], r = G.RARITIES[u.rarity];
         const owned = s.units.filter(x => x.defId === u.id).length;
-        h += '<div class="ucard r' + r.id + (got ? '' : ' unknown') + '" title="' + (got ? G.esc(u.name) : '???') + '"' + (got ? ' data-act="summon" data-id="' + u.id + '"' : '') + '>' +
-          '<img src="' + G.getUnitImg(u.id, 0, !got) + '" alt="" draggable="false"><div class="uname">' + (got ? G.esc(u.name) : '???') + '</div>' +
-          (got ? '<div class="umeta">' + G.esc(u.anime) + ' · x' + owned + '</div><div class="umeta">✨' + G.fmt(G.Progress.summonCost(u.id)) + '</div>' : '') + '</div>';
+        h += '<div class="ucard r' + r.id + (has ? '' : ' unknown') + '" title="' + (has ? G.esc(u.name) : '???') + ' · ' + r.name + '"' + (has ? ' data-act="summon" data-id="' + u.id + '"' : '') + '>' +
+          '<img src="' + G.getUnitImg(u.id, 0, !has) + '" alt="" draggable="false"><div class="uname">' + (has ? G.esc(u.name) : '???') + '</div>' +
+          '<div class="umeta" style="color:' + r.color + '">' + r.name + (has ? ' · x' + owned : '') + '</div>' + (has ? '<div class="umeta">✨' + G.fmt(G.Progress.summonCost(u.id)) + '</div>' : '') + '</div>';
       });
       h += '</div>';
     });
@@ -593,7 +641,7 @@ G.UI = {
     let h = '<div class="sec-title">📜 Missões diárias <small id="qReset">renovam em ' + G.fmtTime((tomorrow - Date.now()) / 1000) + '</small></div>';
     h += s.quests.list.map((q, i) => {
       const inf = g.questInfo(q), rw = inf.def.reward;
-      const rtxt = [rw.goldRolls ? '💰' + G.fmt(g.rollCost() * rw.goldRolls) : '', rw.shards ? '💎' + rw.shards : '', rw.boost ? '🍀x2 ' + rw.boost + 'min' : ''].filter(Boolean).join(' · ');
+      const rtxt = rw.buff ? '<span class="buff" style="--c:' + G.BUFFS[rw.buff].color + '">' + G.BUFFS[rw.buff].icon + ' ' + G.BUFFS[rw.buff].name + ' por ' + rw.min + ' min</span>' : '';
       return '<div class="row-card quest' + (q.claimed ? ' done' : '') + '"><div class="rc-body"><div class="rc-name">' + inf.def.text + '</div>' +
         '<div class="qbar"><div style="width:' + (inf.prog / inf.def.target * 100) + '%"></div><span data-q="' + i + '">' + inf.prog + '/' + inf.def.target + '</span></div>' +
         '<div class="rc-eff">Recompensa: ' + rtxt + '</div></div>' +

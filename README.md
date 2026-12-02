@@ -90,6 +90,40 @@ O jogo tem três ritmos de progresso, para sempre ter algo enchendo:
 
 Depois da onda 20 o ouro cresce 1,10x por onda (antes 1,07x), então vale a pena empurrar o recorde.
 
+## 🏝️ As 16 ilhas (rolagem por ilha)
+
+Cada ilha é um anime, com **cenário próprio**, inimigos, chefão e **banner de rolagem próprio**: na ilha de Naruto só saem personagens de Naruto. Escolha o banner com ◀ ▶ na caixa de rolagem. Cada ilha tem sua piedade (Épico a cada 100, Lendário a cada 500).
+
+O **poder de cada personagem depende da raridade e da ilha**: cada ilha nova tem personagens 4x mais fortes, mas os inimigos ficam 4,9x mais resistentes. Um Mítico da 1ª ilha é ótimo lá, mas não carrega o jogo todo. É preciso rolar nas ilhas novas.
+
+| # | Ilha | Anime | Cenário | Renascimentos para abrir |
+|---|---|---|---|---|
+| 1 | 🍃 Vila da Folha | Naruto | vila com rostos na montanha | 0 |
+| 2 | 🏴‍☠️ Arquipélago Pirata | One Piece | mar, ilhas, navios | 0 |
+| 3 | 🐉 Planeta Verde | Dragon Ball | grama verde-água, casas-cúpula | 0 |
+| 4 | 🏯 Castelo Infinito | Demon Slayer | castelo de madeira, lanternas | 1 |
+| 5 | 🦸 Cidade dos Heróis | My Hero Academia | cidade de dia, prédios coloridos | 1 |
+| 6 | 🧱 Muralha dos Titãs | Attack on Titan | muralha e casas em ruínas | 2 |
+| 7 | 🍀 Reino Clover | Black Clover | campos, torres, moinhos | 2 |
+| 8 | 🧚 Magnólia | Fairy Tail | cidade de pedra e a guilda | 3 |
+| 9 | 🐜 Floresta das Formigas | Hunter x Hunter | floresta densa | 3 |
+| 10 | 🪚 Tóquio Demoníaca | Chainsaw Man | Tóquio à noite, lua vermelha | 4 |
+| 11 | 🌙 Hueco Mundo | Bleach | deserto branco, céu negro | 5 |
+| 12 | 🐞 Deserto do Cairo | JoJo | pirâmides ao pôr do sol | 6 |
+| 13 | 🌃 Distrito Amaldiçoado | Jujutsu Kaisen | Shibuya com neon | 7 |
+| 14 | ⚔️ Masmorra Vermelha | Solo Leveling | masmorra, cristais, portal | 8 |
+| 15 | 👊 Cidade Z | One Punch Man | cidade destruída | 9 |
+| 16 | 🌀 Portal Multiverso | vários | espaço e ilhas flutuantes | 10 |
+
+## 🚫 Sem progresso infinito
+- Nível de conta vai até **50**.
+- Fragmentos de chefão só na **1ª vitória** de cada chefão por rodada; os marcos do modo infinito param na onda 50.
+- **Missões diárias** só dão **bônus temporários de 2x** (Ouro, XP, Sorte ou Fragmentos). Os bônus ativos aparecem embaixo dos recursos, com contagem regressiva.
+- Índice e conquistas não dão atributos permanentes que crescem sem fim.
+- Melhorias com teto: Ouro por Inimigo (máx. 25), Dano do Clique (máx. 60).
+- **Renascimento** destrava recursos: Rolar x10 (1), Rolagem automática (2), Velocidade x3 (3).
+- **Resetar** (aba Config) apaga tudo: save, backup, configurações e o cache offline.
+
 ## 🔥 Dificuldades: Normal, Difícil e Pesadelo
 Cada fase pode ser jogada em 3 modos, com progresso de ondas separado. Um modo abre fase por fase: conclua a onda 20 da mesma fase no modo anterior.
 

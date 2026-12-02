@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
   <header id="topbar">
@@ -26,15 +26,17 @@
       <div class="logo">Rolagem Anime<span>: Defesa</span></div>
       <button class="acc" id="accBox" aria-label="Nível de conta"><span id="accLvl">Nv 1</span><span class="accbar"><span id="accFill"></span></span></button>
     </div>
-    <div class="stats">
-      <div class="chip gold" title="Ouro">💰 <b id="sGold">0</b></div>
-      <div class="chip shard" title="Fragmentos de Traço">💎 <b id="sShards">0</b></div>
-      <div class="chip luck" id="cLuck" title="Sorte atual">🍀 <b id="sLuck">x1</b><span id="sBoost"></span></div>
-      <div class="chip wave" title="Onda atual">🌊 <b id="sWave">1</b></div>
-      <div class="chip zone" title="Zona">🗺️ <b id="sZone"></b></div>
-      <div class="chip ess" title="Essência (vem de vender repetidos)">✨ <b id="sEss">0</b></div>
-      <div class="chip prest hidden" id="cStars" title="Estrelas (Renascimento)">⭐ <b id="sStars">0</b></div>
+    <div class="res" role="group" aria-label="Seus recursos">
+      <div class="rchip gold" title="Ouro: rola personagens e compra melhorias"><i>💰</i><span><small>Ouro</small><b id="sGold">0</b></span></div>
+      <div class="rchip shard" title="Fragmentos: rolam traços. Vêm de chefões (1ª vitória), missões e conquistas"><i>💎</i><span><small>Fragmentos</small><b id="sShards">0</b></span></div>
+      <div class="rchip ess" title="Essência: vem de vender repetidos. Evolui e invoca personagens"><i>✨</i><span><small>Essência</small><b id="sEss">0</b></span></div>
+      <div class="rchip star" title="Estrelas: vêm do Renascimento. Compre melhorias permanentes na Loja de Estrelas"><i>⭐</i><span><small>Estrelas</small><b id="sStars">0</b></span></div>
+      <div class="rchip free" title="Rolagens grátis"><i>🎲</i><span><small>Grátis</small><b id="sFree">0</b></span></div>
+      <div class="rchip reb" title="Renascimentos feitos"><i>🌅</i><span><small>Renasc.</small><b id="sReb">0</b></span></div>
+      <button class="rchip help" id="btnHelp" title="Como jogar"><i>❓</i><span><small>Ajuda</small><b>Como jogar</b></span></button>
     </div>
+    <div class="buffs" id="buffBar" aria-live="polite"></div>
+    <span class="hidden"><b id="sLuck"></b><span id="sBoost"></span><b id="sWave"></b><b id="sZone"></b><span id="cLuck"></span><span id="cStars"></span></span>
   </header>
 
   <main id="game">
@@ -62,7 +64,7 @@
           <button id="btnAuto" class="mini" aria-label="Rolagem automática">🤖 Auto</button>
           <label class="chk"><input type="checkbox" id="chkSkip"> Pular animação</label>
         </div>
-        <div class="banner" id="bannerBox"></div>
+        <div class="island-pick" id="islandPick"></div>
         <div class="pity"><div class="pity-bar"><div id="pityFill"></div></div><span id="pityText">Piedade 0/100</span></div>
         <div class="pity"><div class="pity-bar"><div id="pityLFill"></div></div><span id="pityLText">Lendário 0/500</span></div>
         <div class="autostop hidden" id="autoStop"></div>
@@ -88,21 +90,22 @@
   <div id="tutorial" class="hidden"><div class="tut-bubble"></div><div class="tut-arrow">▼</div></div>
   <img id="dragGhost" class="hidden" alt="">
 
-  <script src="js/text.js?v=6"></script>
-  <script src="js/data.js?v=6"></script>
-  <script src="js/roster.js?v=6"></script>
-  <script src="js/progress.js?v=6"></script>
-  <script src="js/state.js?v=6"></script>
-  <script src="js/audio.js?v=6"></script>
-  <script src="js/units.js?v=6"></script>
-  <script src="js/save.js?v=6"></script>
-  <script src="js/battle.js?v=6"></script>
-  <script src="js/enemies.js?v=6"></script>
-  <script src="js/attacks.js?v=6"></script>
-  <script src="js/ults.js?v=6"></script>
-  <script src="js/render.js?v=6"></script>
-  <script src="js/roll.js?v=6"></script>
-  <script src="js/ui.js?v=6"></script>
-  <script src="js/main.js?v=6"></script>
+  <script src="js/text.js?v=7"></script>
+  <script src="js/data.js?v=7"></script>
+  <script src="js/roster.js?v=7"></script>
+  <script src="js/islands.js?v=7"></script>
+  <script src="js/progress.js?v=7"></script>
+  <script src="js/state.js?v=7"></script>
+  <script src="js/audio.js?v=7"></script>
+  <script src="js/units.js?v=7"></script>
+  <script src="js/save.js?v=7"></script>
+  <script src="js/battle.js?v=7"></script>
+  <script src="js/enemies.js?v=7"></script>
+  <script src="js/attacks.js?v=7"></script>
+  <script src="js/ults.js?v=7"></script>
+  <script src="js/render.js?v=7"></script>
+  <script src="js/roll.js?v=7"></script>
+  <script src="js/ui.js?v=7"></script>
+  <script src="js/main.js?v=7"></script>
 </body>
 </html>

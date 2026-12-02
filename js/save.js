@@ -2,7 +2,7 @@
 window.G = window.G || {};
 
 G.Save = {
-  KEY: 'rolagemAnimeDefesa_save_v2',
+  KEY: 'rolagemAnimeDefesa_save_v3', // versão 3: jogo novo com ilhas, todos começam do zero
   OFFLINE_CAP: 8 * 3600,      // limite de 8 horas
   OFFLINE_RATE: 0.25,         // 25% do ouro/segundo recente
 
@@ -38,6 +38,11 @@ G.Save = {
     s.placed = s.placed.map(uid => (uid != null && uids.has(uid) && !seen.has(uid) && seen.add(uid)) ? uid : null);
     s.slotLvl = (s.slotLvl || []).slice(0, 10).map(v => Math.max(0, Math.min(G.MAX_SLOT_LVL || 5, v | 0))); while (s.slotLvl.length < 10) s.slotLvl.push(0);
     s.slotTarget = (s.slotTarget || []).slice(0, 10); while (s.slotTarget.length < 10) s.slotTarget.push('first');
+    const fit = (a, d) => { a = Array.isArray(a) ? a.slice(0, G.ZONES.length) : []; while (a.length < G.ZONES.length) a.push(d); return a; };
+    s.zoneWave = fit(s.zoneWave, 1); s.zoneBest = fit(s.zoneBest, 0); s.zoneCleared = fit(s.zoneCleared, false); s.runBest = fit(s.runBest, 0);
+    s.pityI = fit(s.pityI, 0); s.pityLI = fit(s.pityLI, 0);
+    s.acc.lvl = Math.min(G.ACC.maxLvl, Math.max(1, s.acc.lvl | 0));
+    s.rollIsland = Math.max(0, Math.min(s.maxZone | 0, s.rollIsland | 0));
     s.zone = Math.max(0, Math.min(G.ZONES.length - 1, s.zone | 0));
     s.maxZone = Math.max(s.zone, Math.min(G.ZONES.length - 1, s.maxZone | 0));
     s.zoneWave = s.zoneWave.map(w => Math.max(1, w | 0));
@@ -46,6 +51,7 @@ G.Save = {
   },
 
   load() {
+    this.clearOld();
     let saved = null;
     try { const raw = localStorage.getItem(this.KEY); if (raw) saved = JSON.parse(raw); } catch (e) { console.warn('Save inválido, tentando o backup', e); }
     // 7.7 backup: se o principal estiver corrompido, usa o anterior
@@ -100,10 +106,18 @@ G.Save = {
     }
   },
 
-  reset() {
+  /* Resetar: apaga TUDO (save, backup, saves antigos, configurações, cache offline) e recomeça do zero */
+  async reset() {
     G.noSave = true;
-    try { localStorage.removeItem(this.KEY); } catch (e) { }
-    location.reload();
+    try { Object.keys(localStorage).filter(k => k.indexOf('rolagemAnimeDefesa') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) { }
+    try { sessionStorage.clear(); } catch (e) { }
+    try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } } catch (e) { }
+    try { if (navigator.serviceWorker) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } } catch (e) { }
+    location.replace(location.pathname);
+  },
+  /* saves de versões antigas não valem mais: o jogo novo começa do zero */
+  clearOld() {
+    try { Object.keys(localStorage).filter(k => k.indexOf('rolagemAnimeDefesa') === 0 && k.indexOf(this.KEY) !== 0).forEach(k => localStorage.removeItem(k)); } catch (e) { }
   },
 
   /* Calcula e entrega o ouro ganho enquanto o jogador esteve fora */
