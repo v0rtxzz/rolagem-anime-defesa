@@ -117,6 +117,7 @@ window.G = window.G || {};
         st.uid = rt.unit.uid;
         const syn = cnt[G.UNITS[rt.unit.defId].anime] >= 2 ? G.SYNERGY[Math.min(cnt[G.UNITS[rt.unit.defId].anime], 4)] : 0;
         st.dmg *= (1 + b.dmg) * (1 + syn); st.spd *= 1 + b.spd; st.range *= 1 + b.range;
+        rt.effMult = (1 + b.dmg) * (1 + syn) * (1 + b.spd); rt.syn = syn;
         if (b.detect) st.detect = true;
       });
       G.bus.emit('synergy');

@@ -22,6 +22,7 @@ window.G = window.G || {};
       if (e.raid && this.md) this.md.dmg += amount;
       const mk = src === 'click' ? 'click' : (src && src.uid) || null;
       if (mk && this.meter) this.meter[mk] = (this.meter[mk] || 0) + dealt;
+      if (mk) { this.recent = this.recent || {}; this.recent[mk] = (this.recent[mk] || 0) + dealt; }
       if (amount > (G.state.stats.maxHit || 0) && isFinite(amount)) G.state.stats.maxHit = amount;
       e.hp -= amount; e.flash = 0.12; e.hitT = 0.12;
       if (!quiet && (this.floaters.length < 70 || crit || src === 'click'))

@@ -320,7 +320,9 @@ window.G = window.G || {};
       const tip = document.createElement('div'); tip.id = 'tip'; tip.className = 'hidden'; document.body.appendChild(tip);
       document.addEventListener('mouseover', e => {
         const el = e.target.closest('[data-uid], [data-def]');
+        if (e.target.id === 'map') return;
         if (!el || el.closest('#modal')) { tip.classList.add('hidden'); return; }
+        tip.classList.remove('maptip');
         const u = el.dataset.uid ? G.Game.unitByUid(+el.dataset.uid) : null, d = el.dataset.def != null ? G.UNITS[+el.dataset.def] : null;
         if (!u && !d) { tip.classList.add('hidden'); return; }
         if (d && !u && !G.state.discovered[d.id]) { tip.classList.add('hidden'); return; }
@@ -330,6 +332,29 @@ window.G = window.G || {};
       document.addEventListener('mousemove', e => { if (!tip.classList.contains('hidden')) this.placeTip(e); });
       document.addEventListener('mouseout', e => { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('[data-uid], [data-def]')) tip.classList.add('hidden'); });
       document.addEventListener('pointerdown', () => tip.classList.add('hidden'));
+      // mapa da batalha: ficha curta do personagem sob o mouse, atualizada ao vivo
+      const map = $('map');
+      map.addEventListener('mousemove', e => {
+        const si = G.Battle.hoverSlot, ok = si >= 0 && G.Battle.slotRt[si] && G.Battle.slotRt[si].unit;
+        this._mapTip = ok ? si : null;
+        if (!ok) { tip.classList.add('hidden'); tip.classList.remove('maptip'); return; }
+        tip.classList.add('maptip'); tip.innerHTML = this.mapTipHTML(si); tip.classList.remove('hidden'); this.placeTip(e);
+      });
+      map.addEventListener('mouseleave', () => { this._mapTip = null; tip.classList.add('hidden'); tip.classList.remove('maptip'); });
+      setInterval(() => { if (this._mapTip != null && !tip.classList.contains('hidden') && G.Battle.slotRt[this._mapTip] && G.Battle.slotRt[this._mapTip].unit) tip.innerHTML = this.mapTipHTML(this._mapTip); }, 300);
+    },
+    /* Ficha curta ao passar o mouse num personagem DO MAPA: só o necessário, com o DPS de agora */
+    mapTipHTML(si) {
+      const B = G.Battle, rt = B.slotRt[si], s = G.state, u = rt && rt.unit; if (!u) return '';
+      const d = G.UNITS[u.defId], r = G.RARITIES[d.rarity], lv = s.slotLvl[si] || 0, mult = rt.effMult || 1;
+      const dps = G.unitStats(u, lv).dps * mult, real = B.recent && B.recent[u.uid] ? B.recent[u.uid] / 5 : 0;
+      const max = lv >= G.MAX_SLOT_LVL, cost = G.Game.slotUpgradeCost(si), nxt = max ? 0 : G.unitStats(u, lv + 1).dps * mult;
+      const V = u.variant ? G.VARIANTS[u.variant] : null;
+      return '<div class="mt-name" style="color:' + (d.secret ? '#fff' : r.color) + '">' + G.esc(d.name) + (u.evo ? ' <span class="gold">' + '★'.repeat(u.evo) + '</span>' : '') + (u.shiny ? ' ✨' : '') + (V ? ' ' + V.icon : '') + '<small>Nv ' + lv + '/' + G.MAX_SLOT_LVL + '</small></div>' +
+        '<div class="mt-dps"><span>DPS</span><b>' + G.fmt(dps) + '</b></div>' +
+        (real > 0.5 ? '<div class="mt-line">⚔ causando agora: <b>' + G.fmt(real) + '/s</b></div>' : '') +
+        (mult > 1.001 ? '<div class="mt-line up">+' + Math.round((mult - 1) * 100) + '% de bônus (sinergia/suporte)</div>' : '') +
+        '<div class="mt-line">' + (max ? '⭐ Nível máximo' : '⬆ Próximo: <b class="up">+' + G.fmt(nxt - dps) + ' DPS</b> · <b class="' + (s.gold >= cost ? 'gold' : 'down') + '">💰' + G.fmt(cost) + '</b>') + '</div>';
     },
     placeTip(e) {
       const tip = $('tip'), w = tip.offsetWidth, h = tip.offsetHeight;

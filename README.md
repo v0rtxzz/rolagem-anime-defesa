@@ -358,6 +358,7 @@ Ao renascer, Dano do Clique, Treino Pesado, Ouro e Sorte voltam a 0. Rolagem Aut
 - **Fase com fim**: vencer a onda 20 dá de 1 a 3 estrelas conforme as vidas perdidas; depois dá para continuar no modo infinito.
 - **Visual por nível em campo**: cada "Melhorar" muda o personagem no mapa (círculo no chão, runas girando, aura, partículas e coroa com chamas no MÁX).
 - **Traços** têm janela própria (🧬): mostra o que o traço atual dá, o DPS sem e com traço e a tabela de todos os traços com chances.
+- **Ficha curta no mapa**: passando o mouse num personagem colocado aparece só o essencial: nível em campo, **DPS atual** (com nível, sinergia e suportes), quanto está causando agora e quanto o próximo "Melhorar" dá de DPS e custa.
 - **Ficha ao passar o mouse** em qualquer personagem: raridade, ilha, dano, DPS, brilhante, variante, traço e evolução.
 - **Eventos de variante** (a cada 45 min, duram 15 min): Diamante, Dourado, Sombra, Inferno, Gelo, Cósmico, Arco-íris e Sakura. Durante o evento, 10% das rolagens saem com a variante e dá para transformar um personagem com 💎.
 - **Personagem secreto**: cada ilha tem 1 (Kaguyah, Rogger, Zenô, Yoriichy, All For Onne, Ymirr, Lúcius, Acnológuia, Kurollo, Pochitta, Yhwachh, Padre Puchi, Kenjako, Ashborne, Blasto, Haruhy). Chance de 1 em 2.500 por rolagem (a sorte ajuda), cerca de 2x a força de um Mítico, borda arco-íris e não conta para completar o Índice.

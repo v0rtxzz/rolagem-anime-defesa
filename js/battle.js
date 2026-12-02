@@ -477,6 +477,7 @@ window.G = window.G || {};
       if (this.cutin) { this.cutin.t += realDt; if (this.cutin.t > this.cutin.dur) this.cutin = null; }
       const dt = this.cutin && this.cutin.t < 0.45 ? realDt * 0.2 : realDt;
       this.time += dt;
+      if (this.recent) { const k = Math.exp(-dt / 5); for (const id in this.recent) this.recent[id] *= k; }
       this.cutinCd = Math.max(0, this.cutinCd - realDt);
       if (this.flash) { this.flash.t += realDt; if (this.flash.t > this.flash.dur) this.flash = null; }
       if (this.comboT > 0) { this.comboT -= realDt; if (this.comboT <= 0) this.combo = 0; }
