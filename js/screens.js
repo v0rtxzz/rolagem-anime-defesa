@@ -353,9 +353,25 @@ window.G = window.G || {};
         '</table><p class="mini-desc">A cada ' + G.TRAIT_PITY + ' sorteios sem Épico, o próximo é Épico ou melhor. A 🍀 sorte aumenta as chances dos traços raros.</p></details>';
       this.modal({ title: '🧬 Traço de ' + G.esc(G.unitName(u)), html: h, buttons: [
         { text: '← Voltar', onClick: () => setTimeout(() => this.openUnit(uid), 0) },
-        { text: '🎲 Sortear (💎' + G.TRAIT_COST.roll + ')', cls: s.shards >= G.TRAIT_COST.roll ? 'primary' : 'cant', onClick: () => { g.rollTrait(uid); setTimeout(() => this.openTraits(uid), 0); } },
+        { text: '🎲 Sortear (💎' + G.TRAIT_COST.roll + ')', cls: s.shards >= G.TRAIT_COST.roll ? 'primary' : 'cant', onClick: () => setTimeout(() => this.confirmTraitRoll(uid), 0) },
         cur ? { text: '🔒 Sortear protegido (💎' + G.TRAIT_COST.protect + ')', cls: s.shards >= G.TRAIT_COST.protect ? '' : 'cant', onClick: () => { g.rollTrait(uid, true); setTimeout(() => this.openTraits(uid), 0); } } : null
       ].filter(Boolean) });
+    },
+
+    /* Traço Épico ou melhor: pergunta antes de sortear de novo (pode sair um pior) */
+    confirmTraitRoll(uid) {
+      const g = G.Game, u = g.unitByUid(uid); if (!u) return;
+      const cur = u.trait ? G.TRAIT_BY_ID[u.trait] : null;
+      const go = () => { g.rollTrait(uid); setTimeout(() => this.openTraits(uid), 0); };
+      if (!cur || cur.rarity < 3) { go(); return; }
+      const R = G.RARITIES[cur.rarity];
+      this.modal({ title: '⚠️ Sortear de novo?', html:
+        '<p>' + G.esc(G.unitName(u)) + ' tem o traço <b style="color:' + R.color + '">' + cur.name + '</b> (' + R.name + '): ' + this.traitLines(cur).join(', ') + '.</p>' +
+        '<p>Se sortear, esse traço <b>some</b> e pode vir um <b>pior</b>.</p>' +
+        '<p class="mini-desc">Dica: o <b>Sortear protegido</b> (💎' + G.TRAIT_COST.protect + ') só troca se vier um traço igual ou melhor.</p>',
+        buttons: [{ text: 'Cancelar', onClick: () => setTimeout(() => this.openTraits(uid), 0) },
+          { text: '🔒 Protegido (💎' + G.TRAIT_COST.protect + ')', onClick: () => { g.rollTrait(uid, true); setTimeout(() => this.openTraits(uid), 0); } },
+          { text: 'Sortear mesmo assim', cls: 'danger', onClick: go }] });
     },
 
     /* ---------- Ficha ao passar o mouse ---------- */
