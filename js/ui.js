@@ -87,9 +87,6 @@ G.UI = {
       fb.querySelector('.fury-txt').textContent = fu >= 100 ? fm + ' FÚRIA PRONTA! (F)' : fm + ' Fúria ' + fu + '%';
       fb.classList.toggle('ready', fu >= 100);
     }
-    // ouro no painel da batalha
-    const ye = this.$('yenVal'), gv = G.fmt(G.state.gold);
-    if (ye && ye._v !== gv) { ye._v = gv; ye.textContent = gv; }
     if (now - this.lastTop > 200) {
       this.lastTop = now; this.updateTop();
       this.$('btnCall').classList.toggle('dim', !G.Battle.canCallEarly());
