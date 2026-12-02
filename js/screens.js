@@ -87,7 +87,7 @@ window.G = window.G || {};
         }
         return '<div class="isl ' + (st === 'locked' && !canBuy ? 'locked' : '') + (canBuy ? ' glow' : '') + (cur ? ' cur' : '') + '" style="--c1:' + c1 + ';--c2:' + c2 + '">' +
           '<div class="isl-num">' + (i + 1) + '</div><div class="isl-icon">' + Z.icon + '</div>' +
-          '<div class="isl-name">' + G.esc(Z.name) + '</div><div class="isl-anime">' + G.esc(Z.anime) + '</div>' +
+          '<div class="isl-name">' + G.esc(Z.name) + '</div><div class="isl-anime">' + G.esc(Z.anime) + ' · chefão ' + G.esc(Z.boss.name) + '</div>' +
           '<div class="isl-stars">' + [1, 2, 3].map(k => '<i class="' + (k <= stars ? 'on' : '') + '">★</i>').join('') + (s.zoneBest[i] ? '<small>onda ' + s.zoneBest[i] + '</small>' : '') + '</div>' +
           state + '<div class="isl-btns">' + btns + '</div></div>';
       }).join('');

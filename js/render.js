@@ -534,7 +534,15 @@ window.G = window.G || {};
         ctx.fillStyle = ch > 0.75 ? '#ffe65a' : '#b88bff'; ctx.fillRect(sp.x - 16, sp.y + 26, 32 * ch, 4);
         if (u.evo) { ctx.fillStyle = '#ffd23d'; ctx.font = 'bold 11px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★'.repeat(u.evo), sp.x, sp.y + 41); }
         const lv = (s.slotLvl && s.slotLvl[i]) || 0;
-        if (lv) { ctx.fillStyle = lv >= G.MAX_SLOT_LVL ? '#ff5fa8' : '#3d8bff'; ctx.beginPath(); ctx.roundRect(sp.x + 14, sp.y - 46, 24, 14, 6); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '900 10px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(lv >= G.MAX_SLOT_LVL ? 'MÁX' : 'Nv' + lv, sp.x + 26, sp.y - 36); }
+        { // selo de nível bem visível (também no nível 0); maior no celular
+          const us = this.uiScale || 1; ctx.save(); ctx.translate(sp.x + 10, sp.y - 40); ctx.scale(us, us); ctx.translate(-(sp.x + 10), -(sp.y - 40));
+          const mx = lv >= G.MAX_SLOT_LVL, txt = mx ? 'MÁX' : 'Nv ' + lv, bw = mx ? 40 : 34, bx = sp.x + 10, byy = sp.y - 58;
+          ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.roundRect(bx - 1, byy + 1, bw + 2, 20, 7); ctx.fill();
+          ctx.fillStyle = mx ? '#ffd23d' : lv ? ['#ffffff', '#7df9ff', '#4dff88', '#b77bff', '#ff6fb1'][lv] : '#3a3450';
+          ctx.strokeStyle = '#120b20'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(bx, byy, bw, 18, 7); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = lv ? '#120b20' : '#d8d2e8'; ctx.font = '900 13px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(txt, bx + bw / 2, byy + 14);
+          ctx.restore();
+        }
         if (d.role) { ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(d.role === 'farm' ? '💰' : '💚', sp.x - 24, sp.y - 34); }
         if (u.shiny) { const sg = ctx.createRadialGradient(sp.x, sp.y - 20, 4, sp.x, sp.y - 20, 40); sg.addColorStop(0, 'rgba(255,246,160,0.45)'); sg.addColorStop(1, 'rgba(255,246,160,0)'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sp.x, sp.y - 20, 40, 0, 7); ctx.fill(); }
         if (u.shiny) { ctx.fillStyle = 'hsl(' + ((T * 200) % 360) + ',100%,75%)'; G.drawStar(ctx, sp.x + 20 * Math.cos(T * 3), sp.y - 30 + 10 * Math.sin(T * 3), 4, ctx.fillStyle); }
@@ -560,6 +568,8 @@ window.G = window.G || {};
       for (const e of sorted) {
         if (e.lungeT > 0 && e.lungeDir) { const L = Math.hypot(e.lungeDir.x, e.lungeDir.y) || 1, k = Math.sin(e.lungeT / 0.25 * Math.PI) * 18; ctx.save(); ctx.translate(e.lungeDir.x / L * k, e.lungeDir.y / L * k); this.drawEnemy(ctx, e); ctx.restore(); }
         else this.drawEnemy(ctx, e);
+        if (e.barrierT > 0) { const k = 0.5 + 0.5 * Math.sin(this.time * 10); ctx.strokeStyle = 'rgba(159,232,255,' + (0.5 + 0.4 * k) + ')'; ctx.fillStyle = 'rgba(159,232,255,0.12)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y - e.r * 0.3, e.r * 1.6, 0, 7); ctx.fill(); ctx.stroke(); }
+        if (e.hasteT > 0) { ctx.strokeStyle = 'rgba(255,155,47,0.7)'; ctx.lineWidth = 2; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(e.x - e.r - 6 - k * 6, e.y - 6 + k * 6); ctx.lineTo(e.x - e.r - 16 - k * 6, e.y - 6 + k * 6); ctx.stroke(); } }
       }
       // animação de morte: sobe, gira, encolhe e some
       for (const dd of this.dying) {
@@ -610,24 +620,26 @@ window.G = window.G || {};
       if (this.combo >= 3) {
         ctx.save(); ctx.textAlign = 'right'; ctx.font = '36px Bangers, Impact, sans-serif';
         ctx.lineWidth = 6; ctx.strokeStyle = '#1a0a2a'; const txt = 'COMBO x' + this.combo;
-        ctx.strokeText(txt, W - 16, 52); ctx.fillStyle = this.combo >= 30 ? '#ff5fa8' : this.combo >= 15 ? '#ffd23d' : '#7df9ff'; ctx.fillText(txt, W - 16, 52);
+        const cy = this.boss ? 112 : 52; ctx.strokeText(txt, W - 16, cy); ctx.fillStyle = this.combo >= 30 ? '#ff5fa8' : this.combo >= 15 ? '#ffd23d' : '#7df9ff'; ctx.fillText(txt, W - 16, cy);
         ctx.restore();
       }
-      if (this.boss) {
-        const b = this.boss, bw = 420, bx = W / 2 - bw / 2, by = 40;
-        ctx.fillStyle = 'rgba(10,5,20,0.75)'; ctx.beginPath(); ctx.roundRect(bx - 8, by - 26, bw + 16, 46, 10); ctx.fill();
-        ctx.fillStyle = '#ff4d6d'; ctx.font = '900 15px Nunito, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('👑 ' + b.def.name, W / 2, by - 8);
-        ctx.fillStyle = '#2a1030'; ctx.fillRect(bx, by, bw, 12);
-        const g = ctx.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, '#ff2d55'); g.addColorStop(1, '#ff9b2f');
-        ctx.fillStyle = g; ctx.fillRect(bx, by, bw * Math.max(0, b.hp / b.max), 12);
-        ctx.fillStyle = '#fff'; ctx.font = '800 10px Nunito, sans-serif'; ctx.fillText(G.fmt(Math.max(0, b.hp)) + ' / ' + G.fmt(b.max), W / 2, by + 10);
-        const sk = G.ZONES[this.zone].skill, prog = Math.min(1, b.d / this.pathLen), danger = prog > 0.75;
-        ctx.fillStyle = 'rgba(10,5,20,0.75)'; ctx.beginPath(); ctx.roundRect(bx - 8, by + 18, bw + 16, 18, 8); ctx.fill();
-        ctx.fillStyle = danger && Math.sin(this.time * 12) > 0 ? '#ff2d55' : 'rgba(255,255,255,0.25)'; ctx.fillRect(bx, by + 24, bw * prog, 6);
-        ctx.fillStyle = danger ? '#ff4d6d' : '#cfc6e8'; ctx.font = '800 10px Nunito, sans-serif'; ctx.textAlign = 'left';
-        ctx.fillText('Poder: ' + (G.SKILL_NAMES[sk] || 'Todos os poderes') + (b.enraged ? ' · 😡 Furioso' : ''), bx, by + 46);
-        ctx.textAlign = 'right'; ctx.fillText((danger ? '⚠ PERTO DA BASE! ' : 'Caminho: ') + Math.round(prog * 100) + '%', bx + bw, by + 46);
+      if (this.boss) {   // vida do chefão: caixa pequena no canto superior direito
+        const b = this.boss, bw = 220, bx = W - bw - 14, by = 12, prog = Math.min(1, b.d / this.pathLen), danger = prog > 0.75;
+        ctx.save(); ctx.globalAlpha = this.slots.some((sp, i) => G.state.placed[i] != null && sp.x > bx - 30 && sp.y < by + 90) ? 0.55 : 0.92;
+        ctx.fillStyle = 'rgba(12,10,22,0.88)'; ctx.beginPath(); ctx.roundRect(bx - 8, by, bw + 16, 62, 8); ctx.fill();
+        ctx.strokeStyle = danger ? '#ff4d6d' : 'rgba(255,255,255,0.15)'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 13px Nunito, sans-serif';
+        ctx.fillText(b.def.name + (b.enraged ? '  (furioso)' : ''), bx, by + 16);
+        ctx.fillStyle = '#2a1d2e'; ctx.fillRect(bx, by + 22, bw, 9);
+        ctx.fillStyle = b.barrierT > 0 ? '#9fe8ff' : '#e8424f'; ctx.fillRect(bx, by + 22, bw * Math.max(0, b.hp / b.max), 9);
+        ctx.fillStyle = '#d8d2e8'; ctx.font = '800 10px Nunito, sans-serif';
+        ctx.fillText(G.fmt(Math.max(0, b.hp)) + ' / ' + G.fmt(b.max), bx, by + 43);
+        ctx.textAlign = 'right'; ctx.fillStyle = danger ? '#ff6b7a' : '#a89cc4';
+        ctx.fillText((danger ? 'perto da base ' : 'caminho ') + Math.round(prog * 100) + '%', bx + bw, by + 43);
+        ctx.textAlign = 'left'; ctx.fillStyle = '#ffcf6a'; ctx.font = '800 10px Nunito, sans-serif';
+        const P = G.ZONES[this.zone].pow, nextSk = P && P.skills ? P.skills[((b.skillIdx == null ? -1 : b.skillIdx) + 1) % P.skills.length][1] : '';
+        ctx.fillText(b.barrierT > 0 ? 'Barreira ativa!' : 'Próximo poder: ' + nextSk, bx, by + 56);
+        ctx.restore();
         if (danger && Math.sin(this.time * 8) > 0) { ctx.strokeStyle = 'rgba(255,40,60,0.6)'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8); }
       }
       // prévia da próxima onda

@@ -119,6 +119,33 @@
       { 0: ['Anyah'], 1: ['Loide'], 2: ['Kiritto', 'Edo Alquimista'], 3: ['Mobb', 'Lightt'], 4: ['Megumim'], 5: ['Rimurru', 'Frierem'] }, { reb: 10 })
   ];
 
+  /* ---------- Vilões de cada anime (nomes-homenagem) e seus poderes ---------- */
+  const VIL = [
+    ['Ninja do Som', 'Ninja da Névoa', 'Orochimaro', [['summon', 'Invocação: Serpentes!'], ['heal', 'Troca de Pele!']], 'camo', 'Jutsu da Névoa Oculta'],
+    ['Marinheiro Recruta', 'Pirata Rival', 'Almirante Akainô', [['dash', 'Punho do Grande Vulcão!'], ['stun', 'Chuva de Magma!']], 'armor', 'Haki do Armamento'],
+    ['Soldado do Império', 'Saibamen', 'Imperador Friezo', [['barrier', 'Forma Final!'], ['stun', 'Bola da Morte!']], 'shield', 'Barreira de Ki'],
+    ['Oni Faminto', 'Lua Inferior', 'Kokushibô', [['dash', 'Lua Crescente: Mil Lâminas!'], ['heal', 'Regeneração Demoníaca!']], 'healer', 'Regeneração Oni'],
+    ['Nomu', 'Nomu Alado', 'Overhol', [['barrier', 'Reconstrução!'], ['stun', 'Espinhos de Pedra!']], 'armor', 'Pele Reforçada'],
+    ['Titã Puro', 'Titã Anormal', 'Titã Bestial Zekke', [['stun', 'Chuva de Pedras!'], ['summon', 'Grito: Titãs Puros!']], 'armor', 'Pele de Titã'],
+    ['Mago da Noite Branca', 'Diabinho', 'Lucífero', [['barrier', 'Gravidade Absoluta!'], ['rally', 'Ordem do Rei Diabo!']], 'shield', 'Barreira de Mana'],
+    ['Mago das Trevas', 'Demônio de Zeref', 'Mard Gir', [['summon', 'Invocar Etherias!'], ['barrier', 'Prisão de Espinhos!']], 'split', 'Magia de Ilusão'],
+    ['Formiga Soldado', 'Formiga Voadora', 'Neferpitô', [['heal', 'Doutor Blythe!'], ['dash', 'Salto Felino!']], 'healer', 'Carapaça que se fecha'],
+    ['Demônio Menor', 'Zumbi Demoníaco', 'Demônio da Arma', [['stun', 'Rajada de Mil Balas!'], ['rally', 'Massacre!']], 'split', 'Contrato Demoníaco'],
+    ['Hollow', 'Menos Grande', 'Ulquiorrá', [['barrier', 'Hierro!'], ['stun', 'Cero Oscuras!']], 'shield', 'Hierro'],
+    ['Zumbi Vampiro', 'Usuário de Stand', 'Karss', [['dash', 'Lâminas de Luz!'], ['heal', 'Forma Suprema!']], 'camo', 'Camuflagem Vampírica'],
+    ['Maldição Menor', 'Transfigurado', 'Mahitô', [['summon', 'Transfiguração!'], ['heal', 'Remodelar a Alma!']], 'split', 'Corpo Distorcido'],
+    ['Soldado de Pedra', 'Lobo de Gelo', 'Dragão Kamishe', [['stun', 'Rugido do Dragão!'], ['dash', 'Mergulho Flamejante!']], 'armor', 'Escamas de Pedra'],
+    ['Monstro Nível Lobo', 'Monstro Nível Tigre', 'Lorde Boross', [['barrier', 'Armadura de Energia!'], ['stun', 'Canhão do Colapso Estelar!']], 'armor', 'Corpo Monstruoso'],
+    ['Sombra do Multiverso', 'Eco Dimensional', 'Devorador de Mundos', [['summon', 'Rasgo Dimensional!'], ['barrier', 'Casulo do Vazio!'], ['rally', 'Fim de Todos os Mundos!'], ['stun', 'Olhar do Vazio!']], 'shield', 'Pele do Vazio']
+  ];
+  G.ZONES.forEach((Z, i) => {
+    const v = VIL[i]; if (!v) return;
+    Z.enemy = Object.assign({}, Z.enemy, { name: v[0] });
+    Z.fast = Object.assign({}, Z.fast, { name: v[1] });
+    Z.boss = Object.assign({}, Z.boss, { name: v[2] });
+    Z.pow = { skills: v[3], mod: v[4], modName: v[5] };
+  });
+
   /* ---------- Raridade dentro da ilha e poder pelo nível da ilha ---------- */
   const byName = {};
   G.UNITS.forEach(u => { byName[u.name] = u; });

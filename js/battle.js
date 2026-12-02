@@ -39,6 +39,7 @@ window.G = window.G || {};
       const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
       if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
       this.scale = this.canvas.width / W;
+      this.uiScale = Math.min(2.2, Math.max(1, 700 / r.width));   // textos do mapa maiores em tela pequena
     },
     toLogical(e) {
       const r = this.canvas.getBoundingClientRect();
@@ -305,6 +306,8 @@ window.G = window.G || {};
         if (w >= 9) pool.push(['camo', 0.1]);
         if (w >= 12) pool.push(['healer', 0.06]);
         let acc = 0; for (const [m, c] of pool) { acc += c; if (r < acc) return m; }
+        const P = G.ZONES[z].pow;   // poder típico dos inimigos deste anime
+        if (P && P.mod && Math.random() < 0.18 + w * 0.006) return P.mod;
         return null;
       };
       if (w % 10 === 0) {
@@ -537,6 +540,8 @@ window.G = window.G || {};
         e.wob += dt * (e.speed / 12);
         let sp = e.speed;
         if (e.dashT > 0) { e.dashT -= dt; sp *= 3; }
+        if (e.hasteT > 0) { e.hasteT -= dt; sp *= 1.5; }
+        if (e.barrierT > 0) e.barrierT -= dt;
         if (e.slowT > 0) sp *= 0.5;
         if (this.auras && this.auras.some(a => Math.hypot(a.x - e.x, a.y - e.y) < a.r)) sp *= 0.6;
         e.d += sp * dt;

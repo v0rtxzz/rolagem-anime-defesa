@@ -12,6 +12,7 @@ window.G = window.G || {};
       if (!e || e.hp <= 0) return;
       if (e.elite > 0 && src && !quiet) { e.elite--; this.floater('🛡 bloqueou', e.x, e.y - e.r - 14, '#ffd23d', 13, 0.6); this.addFx('ring', e.x, e.y, '#ffd23d', e.r + 10, 0.25); return; }
       let resisted = false;
+      if (e.barrierT > 0 && src !== 'true') { amount *= 0.15; if (!quiet && Math.random() < 0.15) this.floater('barreira', e.x, e.y - e.r - 20, '#9fe8ff', 12, 0.5); }
       if (src && typeof src === 'object') {
         if (e.armor && src.el === 'F') { amount *= 0.4; resisted = true; }
         if (e.shield && src.el === 'E' && !src.antiMagic) { amount *= 0.4; resisted = true; }
@@ -149,9 +150,18 @@ window.G = window.G || {};
       ctx.restore();
     },
     bossSkill(e) {
-      let sk = G.ZONES[this.zone].skill;
-      if (sk === 'all') sk = G.pick(['summon', 'heal', 'dash', 'stun']);
-      this.floater(G.SKILL_NAMES[sk], e.x, e.y - 60, '#ff4d6d', 24, 1.4);
+      const Z = G.ZONES[this.zone], list = (Z.pow && Z.pow.skills) || [[Z.skill === 'all' ? G.pick(['summon', 'heal', 'dash', 'stun']) : Z.skill, null]];
+      e.skillIdx = ((e.skillIdx == null ? -1 : e.skillIdx) + 1) % list.length;   // usa os poderes em sequência
+      const [sk, nm] = list[e.skillIdx];
+      e.lastSkill = nm || G.SKILL_NAMES[sk];
+      this.floater(e.lastSkill, e.x, e.y - 60, '#ff4d6d', 22, 1.4);
+      if (sk === 'barrier') {   // quase invulnerável por um tempo
+        e.barrierT = 3; this.addFx('ring', e.x, e.y, '#9fe8ff', 90, 0.8); G.Sfx.zap(); return;
+      }
+      if (sk === 'rally') {     // acelera e cura os inimigos em campo
+        this.enemies.forEach(o => { o.hasteT = 3; if (!o.boss) o.hp = Math.min(o.max, o.hp + o.max * 0.15); });
+        this.addFx('ring', e.x, e.y, '#ff9b2f', 200, 0.8); return;
+      }
       if (sk === 'summon') {
         for (let i = 0; i < 4; i++) {
           const p = this.waveParams(this.zone, this.wave());
@@ -335,12 +345,13 @@ window.G = window.G || {};
       if (e.atkPose) { ctx.fillStyle = '#ff2d55'; ctx.font = '900 ' + Math.round(r) + 'px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', 0, -r * 1.6 - Math.sin(this.time * 20) * 2); }
       ctx.restore();
       if (opts && opts.noBar) return;
-      // barra de vida
-      const bw = e.boss ? 70 : 32, by = e.y - r - (e.boss ? 30 : 16);
-      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(e.x - bw / 2 - 1, by - 1, bw + 2, 6);
+      // barra de vida fininha, só depois de levar dano (a do chefão fica no canto da tela)
+      if (e.boss && !e.raid || e.hp >= e.max || !isFinite(e.max)) return;
+      const bw = e.boss ? 60 : 26, by = e.y - r - 12;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(e.x - bw / 2 - 1, by - 1, bw + 2, 5);
       const pct = Math.max(0, e.hp / e.max);
-      ctx.fillStyle = pct > 0.5 ? '#4dff88' : pct > 0.25 ? '#ffd23d' : '#ff4d6d';
-      ctx.fillRect(e.x - bw / 2, by, bw * pct, 4);
+      ctx.fillStyle = pct > 0.5 ? '#6be08a' : pct > 0.25 ? '#ffd23d' : '#ff4d6d';
+      ctx.fillRect(e.x - bw / 2, by, bw * pct, 3);
     }
   });
 })();

@@ -112,7 +112,9 @@ G.UI = {
   },
   updateAcc() {
     const a = G.state.acc, need = G.Progress.xpNeed(a.lvl);
-    this.$('accLvl').textContent = 'Nv ' + a.lvl + ' · ' + G.state.profile.name + (G.state.profile.title ? ' «' + G.state.profile.title + '»' : '');
+    this.$('accNum').textContent = a.lvl;
+    this.$('accLvl').textContent = G.state.profile.name + (G.state.profile.title ? ' «' + G.state.profile.title + '»' : '');
+    this.$('accXp').textContent = a.lvl >= G.ACC.maxLvl ? 'nível máximo' : G.fmt(a.xp) + ' / ' + G.fmt(need) + ' XP';
     document.querySelector('.brand').classList.toggle('rainbow', !!G.state.indexClaimed[5]);
     this.$('accFill').style.width = Math.min(100, a.xp / need * 100) + '%';
     this.$('accBox').title = 'Nível de conta ' + a.lvl + ' — ' + G.fmt(a.xp) + '/' + G.fmt(need) + ' XP (toque para ver)';
@@ -570,7 +572,7 @@ G.UI = {
         : '<div class="rc-desc">' + (i > 0 ? 'Conclua a onda ' + G.WAVES_PER_ZONE + ' de "' + G.ZONES[i - 1].name + '"' : '') + (needReb ? ' · <b class="lockreb">🌅 precisa de ' + z.reb + ' renascimento(s) (você tem ' + s.prestige + ')</b>' : '') + ' · 💰' + G.fmt(z.unlock) + '</div>';
       return '<div class="row-card zone z' + i + (cur ? ' cur' : '') + (st === 'locked' ? ' locked' : '') + '"><div class="rc-icon">' + z.icon + '</div><div class="rc-body">' +
         '<div class="rc-name">' + z.name + ' <small class="danime">(' + z.anime + ')</small>' + (s.zoneCleared[i] ? ' <span class="ok">✔ concluída</span>' : '') + '</div>' +
-        '<div class="rc-desc">Inimigos: ' + z.enemy.name + ', ' + z.fast.name + ' · Chefão: <b>' + z.boss.name + '</b> (' + (G.SKILL_NAMES[z.skill] || 'Todos os poderes!') + ')</div>' +
+        '<div class="rc-desc">Inimigos: ' + z.enemy.name + ', ' + z.fast.name + ' · Chefão: <b>' + z.boss.name + '</b> (' + (z.pow ? z.pow.skills.map(x => x[1]).join(' / ') : G.SKILL_NAMES[z.skill] || 'Todos os poderes!') + ')' + (z.pow ? ' · Poder dos inimigos: ' + z.pow.modName : '') + '</div>' +
         '<div class="rc-eff">Melhor onda: ' + s.zoneBest[i] + ' · Poder da ilha x' + G.fmt(Math.pow(G.ISLAND.unitGrowth, i)) + ' · ' + z.units.length + ' personagens</div>' + req + '</div>' + btn + '</div>';
     }).join('');
     }

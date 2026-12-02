@@ -490,7 +490,7 @@ window.G = window.G || {};
   G.unitImg = u => G.getUnitImg(u.defId, u.evo, false, u.variant);
 
   /* ---------- Atributos ---------- */
-  G.EVO_MULT = [1, 1.8, 3.2];
+  G.EVO_MULT = [1, 2.2, 4.5];
   G.EVO_NAMES = ['', 'Desperto', 'Ascendido'];
 
   // quanto cada tipo de ataque rende em média (para DPS e auto-posicionar)
