@@ -252,13 +252,13 @@ G.Roll = {
   showResult(def, isNew, sold, pityHit, auto, fresh) {
     return new Promise(resolve => {
       const ov = document.getElementById('rollOverlay');
-      const rar = G.RARITIES[def.rarity];
+      const rar = G.rarOf(def);
       const st = G.unitStats({ defId: def.id, evo: 0 });
       const box = document.createElement('div');
       box.className = 'roll-result r' + def.rarity + (def.secret ? ' secret' : '');
       box.innerHTML =
         '<div class="rr-rays"></div>' +
-        (def.secret ? '<div class="rr-rarity rr-secret">❓ SECRETO ❓</div>' : '<div class="rr-rarity" style="color:' + rar.color + '">' + rar.name.toUpperCase() + '</div>') +
+        (def.secret ? '<div class="rr-rarity rr-secret">SECRETO</div>' : '<div class="rr-rarity" style="color:' + rar.color + '">' + rar.name.toUpperCase() + '</div>') +
         (isNew ? '<div class="rr-new">NOVO!</div>' : '') +
         (pityHit ? '<div class="rr-pity">✨ Piedade ativada!</div>' : '') +
         '<img class="rr-img" src="' + G.getUnitImg(def.id, 0) + '" alt="">' +

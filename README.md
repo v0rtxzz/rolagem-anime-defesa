@@ -389,7 +389,7 @@ Poderes novos: **Barreira** (o chefão leva só 15% do dano por 3 s, com bolha a
 - **Ficha curta no mapa**: passando o mouse num personagem colocado aparece só o essencial: nível em campo, **DPS atual** (com nível, sinergia e suportes), quanto está causando agora e quanto o próximo "Melhorar" dá de DPS e custa.
 - **Ficha ao passar o mouse** em qualquer personagem: raridade, ilha, dano, DPS, brilhante, variante, traço e evolução.
 - **Eventos de variante** (a cada 45 min, duram 15 min): Diamante, Dourado, Sombra, Inferno, Gelo, Cósmico, Arco-íris e Sakura. Durante o evento, 10% das rolagens saem com a variante e dá para transformar um personagem com 💎.
-- **Personagem secreto**: cada ilha tem 1 (Kaguyah, Rogger, Zenô, Yoriichy, All For Onne, Ymirr, Lúcius, Acnológuia, Kurollo, Pochitta, Yhwachh, Padre Puchi, Kenjako, Ashborne, Blasto, Haruhy). Chance de 1 em 2.500 por rolagem (a sorte ajuda), cerca de 2x a força de um Mítico, borda arco-íris e não conta para completar o Índice.
+- **Personagem secreto** (categoria própria, na cor preta, com filtro "Secreto" na tela Unidades): cada ilha tem 1 (Kaguyah, Rogger, Zenô, Yoriichy, All For Onne, Ymirr, Lúcius, Acnológuia, Kurollo, Pochitta, Yhwachh, Padre Puchi, Kenjako, Ashborne, Blasto, Haruhy). Chance de 1 em 2.500 por rolagem (a sorte ajuda), cerca de 2x a força de um Mítico e não conta para completar o Índice.
 - **Vender devolve o que você pagou na rolagem**: o preço de 1 rolagem no banner da ilha do personagem (evoluídos ★ valem 3 rolagens e ★★ valem 9), mais ✨ essência.
 - **Venda automática** fica na tela Rolar: escolha as raridades; nunca vende novos, brilhantes, variantes ou travados.
 

@@ -52,7 +52,7 @@ window.G = window.G || {};
     const evo = opt.evo || 0, t = opt.t || 0;
     const L = G.lookOf(def, evo);
     const F = k => L.feat.indexOf(k) >= 0;
-    const rar = G.RARITIES[def.rarity];
+    const rar = G.rarOf(def);
     const split = L.hair === 'split';
     const hair = split ? '#f4f4ff' : L.hair;
     const hairDark = split ? '#9a9aa8' : shade(L.hair, -0.45);

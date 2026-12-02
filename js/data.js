@@ -201,6 +201,9 @@ G.SKILL_NAMES = { summon: 'Invocação!', heal: 'Regeneração!', dash: 'Investi
    os nós de baixo só abrem quando o nó de cima chega ao nível pedido (req). */
 /* Personagem secreto: 1 por ilha. Chance por rolagem (a sorte ajuda pela raiz) e força em relação a um Mítico */
 G.SECRET = { chance: 1 / 2500, power: 2.2 };
+/* O Secreto é uma categoria própria, na cor preta */
+G.SECRET_RAR = { id: 6, name: 'Secreto', color: '#0b0b10', dark: '#000000', light: '#ffffff' };
+G.rarOf = d => d && d.secret ? G.SECRET_RAR : G.RARITIES[d.rarity];
 
 /* Quanto cada melhoria dá POR NÍVEL (ganhos pequenos; o custo cresce rápido) */
 G.UPG_EFF = {

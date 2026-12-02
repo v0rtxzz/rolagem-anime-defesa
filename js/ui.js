@@ -286,7 +286,7 @@ G.UI = {
       '</div>';
   },
   detailHTML(u) {
-    const d = G.UNITS[u.defId], rar = G.RARITIES[d.rarity], st = G.unitStats(u);
+    const d = G.UNITS[u.defId], rar = G.rarOf(d), st = G.unitStats(u);
     const t = u.trait ? G.TRAIT_BY_ID[u.trait] : null;
     const mats = G.Game.evolveMaterials(u).length;
     const placed = G.Game.isPlaced(u.uid);
@@ -294,7 +294,7 @@ G.UI = {
       '<img src="' + G.unitImg(u) + '" alt="">' +
       '<div class="dinfo">' +
       '<div class="dname">' + G.esc(G.unitName(u)) + ' ' + (u.evo ? '<span class="gold">' + '★'.repeat(u.evo) + '</span>' : '') + '</div>' +
-      '<div class="drar" style="color:' + rar.color + '">' + (d.secret ? '<span class="rainbow-txt">❓ SECRETO</span>' : rar.name) + ' · ' + G.ATTACK_TYPES[d.type].icon + ' ' + G.ATTACK_TYPES[d.type].name + '</div>' +
+      '<div class="drar" style="color:' + rar.color + '">' + (d.secret ? '<span class="secret-tag">SECRETO</span>' : rar.name) + ' · ' + G.ATTACK_TYPES[d.type].icon + ' ' + G.ATTACK_TYPES[d.type].name + '</div>' +
       '<div class="dstats"><span>⚔ ' + G.fmt(st.dmg) + '</span><span>⚡ ' + st.spd.toFixed(2) + '/s</span><span>🎯 ' + Math.round(st.range) + '</span><span>📈 DPS ' + G.fmt(st.dps) + '</span></div>' +
       '<div class="danime">Inspirado em: ' + G.esc(d.anime) + ' · Dano: ' + G.EL_NAMES[G.elementOf(d)] + (u.shiny ? ' · ✨ Brilhante' : '') + '</div>' +
       (d.role === 'farm' ? '<div class="dskill">💰 <b>Unidade de ouro</b>: rende ouro a cada onda concluída (mais com nível e evolução).</div>' : '') +
@@ -608,7 +608,7 @@ G.UI = {
       const reg = Z.units.filter(u => !u.secret), got = reg.filter(u => s.discovered[u.id]).length, done = got === reg.length;
       h += '<div class="idx-rar idx-isl">' + Z.icon + ' ' + G.esc(Z.name) + ' <small>' + G.esc(Z.anime) + ' · ' + got + '/' + reg.length + (Z.secret ? (s.discovered[Z.secret.id] ? ' · ❓ secreto ✔' : ' · ❓ secreto') : '') + (done ? ' · ✔ +' + Math.round(G.INDEX_BONUS.anime * 100) + '% dano para esta ilha' : '') + (zi > s.maxZone ? ' · 🔒 ilha fechada' : '') + '</small></div><div class="inv-grid idx">';
       Z.units.slice().sort((a, b) => a.rarity - b.rarity).forEach(u => {
-        const has = s.discovered[u.id], r = G.RARITIES[u.rarity];
+        const has = s.discovered[u.id], r = G.rarOf(u);
         const owned = s.units.filter(x => x.defId === u.id).length;
         h += '<div class="ucard r' + r.id + (u.secret ? ' secret' : '') + (has ? '' : ' unknown') + '" title="' + (has ? G.esc(u.name) : '???') + ' · ' + (u.secret ? 'SECRETO' : r.name) + '"' + (has ? ' data-act="summon" data-id="' + u.id + '"' : '') + '>' +
           '<img src="' + G.getUnitImg(u.id, 0, !has) + '" alt="" draggable="false"><div class="uname">' + (has ? G.esc(u.name) : '???') + '</div>' +
@@ -778,7 +778,7 @@ G.UI = {
     setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, Math.min(ms || 2600, 7000));
   },
   rollToast(def, isNew, sold) {
-    const r = G.RARITIES[def.rarity];
+    const r = G.rarOf(def);
     this.toast('<img src="' + G.getUnitImg(def.id, 0) + '" class="t-img"><span><b style="color:' + r.color + '">' + r.name + '</b> ' + G.esc(def.name) + (isNew ? ' <i class="newtag">NOVO</i>' : '') +
       (sold ? ' <small>(vendida +' + G.fmt(sold) + ')</small>' : '') + '</span>', r.color, 1800);
   }

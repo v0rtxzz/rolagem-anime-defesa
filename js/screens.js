@@ -180,7 +180,7 @@ window.G = window.G || {};
         const d = G.UNITS[u.defId], si = s.placed.indexOf(u.uid);
         const free = s.placed.slice(0, g.slotCount()).some(x => x == null);
         const st = si >= 0 ? '<span class="tstate on">✔ Nv ' + (s.slotLvl[si] || 0) + '</span>' : !free ? '<span class="tstate no">🧩 sem espaço</span>' : '<span class="tstate ok">toque e coloque</span>';
-        return '<div class="tcard r' + d.rarity + (this.selUid === u.uid ? ' sel' : '') + (si >= 0 ? ' placed' : '') + (si < 0 && free ? ' afford' : '') + '" data-uid="' + u.uid + '" data-team="1">' +
+        return '<div class="tcard r' + d.rarity + (d.secret ? ' secret' : '') + (this.selUid === u.uid ? ' sel' : '') + (si >= 0 ? ' placed' : '') + (si < 0 && free ? ' afford' : '') + '" data-uid="' + u.uid + '" data-team="1">' +
           '<img src="' + G.unitImg(u) + '" alt=""><div class="tname">' + G.esc(d.name) + '</div>' + st + '</div>';
       }).join('');
       const el = $('teamBar'); if (el._h !== html) { el._h = html; el.innerHTML = html; }
@@ -216,7 +216,7 @@ window.G = window.G || {};
       const ch = G.Roll.chances(G.Game.luck());
       const sec = Z.secret, secGot = sec && s.discovered[sec.id], secPct = G.SECRET.chance * Math.sqrt(G.Game.luck()) * 100;
       $('rollPool').innerHTML = '<h3>📋 Personagens deste banner</h3>' +
-        (sec ? '<div class="prow secret-row"' + (secGot ? ' data-def="' + sec.id + '"' : '') + '><img src="' + G.getUnitImg(sec.id, 0, !secGot) + '" alt=""><span class="pname">' + (secGot ? G.esc(sec.name) : '❓ Personagem secreto') + '<small class="rainbow-txt">SECRETO</small></span><span class="ppct">' + secPct.toFixed(3) + '%</span><span class="pown">' + (secGot ? 'x' + s.units.filter(x => x.defId === sec.id).length : '') + '</span></div>' : '') +
+        (sec ? '<div class="prow secret-row"' + (secGot ? ' data-def="' + sec.id + '"' : '') + '><img src="' + G.getUnitImg(sec.id, 0, !secGot) + '" alt=""><span class="pname">' + (secGot ? G.esc(sec.name) : '❓ Personagem secreto') + '<small class="secret-tag">SECRETO</small></span><span class="ppct">' + secPct.toFixed(3) + '%</span><span class="pown">' + (secGot ? 'x' + s.units.filter(x => x.defId === sec.id).length : '') + '</span></div>' : '') +
         Z.units.filter(u => !u.secret).sort((a, b) => b.rarity - a.rarity).map(u => {
         const n = Z.units.filter(x => x.rarity === u.rarity && !x.secret).length, pct = ch[u.rarity] / n, got = s.discovered[u.id], own = s.units.filter(x => x.defId === u.id).length;
         return '<div class="prow" data-def="' + u.id + '"><img src="' + G.getUnitImg(u.id, 0, !got) + '" alt=""><span class="pname">' + (got ? G.esc(u.name) : '???') + '<small style="color:' + G.RARITIES[u.rarity].color + '">' + G.RARITIES[u.rarity].name + '</small></span>' +
@@ -240,7 +240,7 @@ window.G = window.G || {};
     renderInv() {
       const s = G.state, g = G.Game;
       const f = this.invF = this.invF || { island: -1, kind: 'all' };
-      let list = this.sortedUnits().filter(u => this.filter < 0 || G.UNITS[u.defId].rarity === this.filter);
+      let list = this.sortedUnits().filter(u => { const d = G.UNITS[u.defId]; return this.filter < 0 || (this.filter === 6 ? !!d.secret : d.rarity === this.filter && !d.secret); });
       if (f.island >= 0) list = list.filter(u => G.UNITS[u.defId].island === f.island);
       const K = { team: u => g.inTeam(u.uid), dmg: u => !G.UNITS[u.defId].role, support: u => G.UNITS[u.defId].role === 'support', farm: u => G.UNITS[u.defId].role === 'farm',
         evolve: u => g.canEvolve(u), shiny: u => u.shiny, variant: u => !!u.variant, locked: u => u.locked };
@@ -254,7 +254,7 @@ window.G = window.G || {};
         '<select id="invKind" class="input" aria-label="Filtro">' + [['all', 'Todos'], ['team', '⚔️ Na equipe'], ['dmg', '🗡️ Dano'], ['support', '💚 Suporte'], ['farm', '💰 Ouro'], ['evolve', '⬆ Pode evoluir'], ['shiny', '✨ Brilhantes'], ['variant', '🎨 Variantes'], ['locked', '🔒 Travados']].map(([k, t]) => '<option value="' + k + '"' + (f.kind === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
         '<select id="invSort" class="input" aria-label="Ordenar">' + [['rarity', 'Raridade'], ['dps', 'Poder'], ['recent', 'Recentes'], ['level', 'Nível']].map(([k, t]) => '<option value="' + k + '"' + ((this.sortBy || 'rarity') === k ? ' selected' : '') + '>↕ ' + t + '</option>').join('') + '</select></div>';
       h += '<div class="filters"><button class="chipbtn ' + (this.filter < 0 ? 'on' : '') + '" data-act="filter" data-r="-1">Todas</button>' +
-        G.RARITIES.map(r => '<button class="chipbtn ' + (this.filter === r.id ? 'on' : '') + '" style="--c:' + r.color + '" data-act="filter" data-r="' + r.id + '">' + r.name + '</button>').join('') +
+        G.RARITIES.map(r => '<button class="chipbtn ' + (this.filter === r.id ? 'on' : '') + '" style="--c:' + r.color + '" data-act="filter" data-r="' + r.id + '">' + r.name + '</button>').join('') + '<button class="chipbtn secret-chip ' + (this.filter === 6 ? 'on' : '') + '" data-act="filter" data-r="6">Secreto</button>' +
         '<span class="count">' + s.units.length + '/' + G.INV_MAX + '</span>' +
         '<details class="more"><summary class="chipbtn">⋯ Ações</summary><div class="more-menu">' +
         '<button class="btn xs" data-act="evolveall">🌟 Evoluir tudo</button><button class="btn xs" data-act="history">📜 Histórico</button>' +
@@ -360,7 +360,7 @@ window.G = window.G || {};
 
     /* ---------- Ficha ao passar o mouse ---------- */
     tipHTML(u, def) {
-      const d = def || G.UNITS[u.defId], r = G.RARITIES[d.rarity], Z = G.ZONES[d.island];
+      const d = def || G.UNITS[u.defId], r = G.rarOf(d), Z = G.ZONES[d.island];
       const st = u ? G.unitStats(u) : G.unitStats({ defId: d.id, evo: 0 });
       const tags = [];
       if (u && u.shiny) tags.push('<span class="tt-tag" style="--c:#fff6a0">✨ Brilhante +15%</span>');
@@ -403,11 +403,11 @@ window.G = window.G || {};
     /* Ficha curta ao passar o mouse num personagem DO MAPA: só o necessário, com o DPS de agora */
     mapTipHTML(si) {
       const B = G.Battle, rt = B.slotRt[si], s = G.state, u = rt && rt.unit; if (!u) return '';
-      const d = G.UNITS[u.defId], r = G.RARITIES[d.rarity], lv = s.slotLvl[si] || 0, mult = rt.effMult || 1;
+      const d = G.UNITS[u.defId], r = G.rarOf(d), lv = s.slotLvl[si] || 0, mult = rt.effMult || 1;
       const dps = G.unitStats(u, lv).dps * mult, real = B.recent && B.recent[u.uid] ? B.recent[u.uid] / 5 : 0;
       const max = lv >= G.MAX_SLOT_LVL, cost = G.Game.slotUpgradeCost(si), nxt = max ? 0 : G.unitStats(u, lv + 1).dps * mult;
       const V = u.variant ? G.VARIANTS[u.variant] : null;
-      return '<div class="mt-name" style="color:' + (d.secret ? '#fff' : r.color) + '">' + G.esc(d.name) + (u.evo ? ' <span class="gold">' + '★'.repeat(u.evo) + '</span>' : '') + (u.shiny ? ' ✨' : '') + (V ? ' ' + V.icon : '') + '<small>Nv ' + lv + '/' + G.MAX_SLOT_LVL + '</small></div>' +
+      return '<div class="mt-name' + (d.secret ? ' secret-name' : '') + '" style="color:' + (d.secret ? '#fff' : r.color) + '">' + G.esc(d.name) + (u.evo ? ' <span class="gold">' + '★'.repeat(u.evo) + '</span>' : '') + (u.shiny ? ' ✨' : '') + (V ? ' ' + V.icon : '') + '<small>Nv ' + lv + '/' + G.MAX_SLOT_LVL + '</small></div>' +
         '<div class="mt-dps"><span>DPS</span><b>' + G.fmt(dps) + '</b></div>' +
         (real > 0.5 ? '<div class="mt-line">⚔ causando agora: <b>' + G.fmt(real) + '/s</b></div>' : '') +
         (mult > 1.001 ? '<div class="mt-line up">+' + Math.round((mult - 1) * 100) + '% de bônus (sinergia/suporte)</div>' : '') +

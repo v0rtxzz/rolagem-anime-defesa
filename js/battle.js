@@ -415,7 +415,7 @@ window.G = window.G || {};
       const list = Object.keys(m).map(k => {
         if (k === 'click') return { name: '👆 Seus toques', dmg: m[k], col: '#7df9ff' };
         const u = G.Game.unitByUid(+k); if (!u) return null;
-        return { name: G.UNITS[u.defId].name, dmg: m[k], col: G.RARITIES[G.UNITS[u.defId].rarity].color, defId: u.defId, evo: u.evo };
+        return { name: G.UNITS[u.defId].name, dmg: m[k], col: G.rarOf(G.UNITS[u.defId]).color, defId: u.defId, evo: u.evo };
       }).filter(Boolean).sort((a, b) => b.dmg - a.dmg).slice(0, 5);
       this.lastMeter = list;
       if (list.length) this.meterShow = { list, t: 0, dur: 3.2, total: list.reduce((a, b) => a + b.dmg, 0) };

@@ -113,7 +113,7 @@ G.Progress = {
     s.essence -= c;
     G.Game.addUnit(defId);
     G.Sfx.reveal(G.UNITS[defId].rarity);
-    G.UI.toast('✨ ' + G.esc(G.UNITS[defId].name) + ' invocado com essência!', G.RARITIES[G.UNITS[defId].rarity].color);
+    G.UI.toast('✨ ' + G.esc(G.UNITS[defId].name) + ' invocado com essência!', G.rarOf(G.UNITS[defId]).color);
     G.bus.emit('inv');
   },
 

@@ -476,7 +476,7 @@ window.G = window.G || {};
           ctx.fillStyle = selecting ? 'rgba(255,230,90,' + (0.25 + pulse * 0.3) + ')' : 'rgba(255,255,255,0.18)';
           ctx.beginPath(); ctx.ellipse(0, 14, 28, 11, 0, 0, 7); ctx.fill();
           ctx.setLineDash(rt.unit ? [] : [5, 5]); ctx.lineWidth = 2;
-          ctx.strokeStyle = rt.unit ? G.RARITIES[G.UNITS[rt.unit.defId].rarity].color : selecting ? '#ffe65a' : 'rgba(255,255,255,0.8)';
+          ctx.strokeStyle = rt.unit ? (G.UNITS[rt.unit.defId].secret ? '#ffffff' : G.rarOf(G.UNITS[rt.unit.defId]).color) : selecting ? '#ffe65a' : 'rgba(255,255,255,0.8)';
           ctx.stroke(); ctx.setLineDash([]);
           if (!rt.unit) { ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = 'bold 18px ' + G.FONT; ctx.textAlign = 'center'; ctx.fillText('+', 0, 20); }
         }
@@ -501,7 +501,7 @@ window.G = window.G || {};
       // unidades
       this.slots.forEach((sp, i) => {
         const rt = this.slotRt[i]; if (!rt.unit) return;
-        const u = rt.unit, d = G.UNITS[u.defId], rar = G.RARITIES[d.rarity];
+        const u = rt.unit, d = G.UNITS[u.defId], rar = G.rarOf(d);
         const bob = Math.sin(T * 3 + i) * 2;
         const a = rt.anim / 0.22;
         const img = G.getUnitCanvas(u.defId, u.evo, false, u.variant);
@@ -519,7 +519,7 @@ window.G = window.G || {};
         if (d.rarity >= 4) {
           for (let k = 0; k < 3; k++) {
             const ang = T * 2 + k * 2.1, px = Math.cos(ang) * 26, py = -20 + Math.sin(ang) * 10;
-            ctx.fillStyle = d.rarity === 5 ? 'hsl(' + ((T * 120 + k * 120) % 360) + ',100%,65%)' : rar.color;
+            ctx.fillStyle = d.secret ? (k % 2 ? '#000000' : '#ffffff') : d.rarity === 5 ? 'hsl(' + ((T * 120 + k * 120) % 360) + ',100%,65%)' : rar.color;
             ctx.beginPath(); ctx.arc(px, py, 2.5, 0, 7); ctx.fill();
           }
         }

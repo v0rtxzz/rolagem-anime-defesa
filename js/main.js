@@ -131,7 +131,7 @@ G.Game = {
     G.UI.selUid = null;
     G.Sfx.place();
     G.Battle.dropIn(si);
-    G.Battle.addFx('ring', G.Battle.slots[si].x, G.Battle.slots[si].y, G.RARITIES[G.UNITS[u.defId].rarity].color, 50, 0.5);
+    G.Battle.addFx('ring', G.Battle.slots[si].x, G.Battle.slots[si].y, (G.UNITS[u.defId].secret ? '#ffffff' : G.rarOf(G.UNITS[u.defId]).color), 50, 0.5);
     G.bus.emit('inv'); G.bus.emit('placed'); G.bus.emit('team');
     return true;
   },
@@ -279,7 +279,7 @@ G.Game = {
     s.stats.evolves++;
     if (!silent) {
       G.Sfx.evolve();
-      G.FX.burst(innerWidth / 2, innerHeight / 2, [G.RARITIES[G.UNITS[u.defId].rarity].color, '#fff', '#ffd23d'], 80, 10);
+      G.FX.burst(innerWidth / 2, innerHeight / 2, [G.rarOf(G.UNITS[u.defId]).color, '#fff', '#ffd23d'], 80, 10);
       G.UI.toast('🌟 ' + G.UNITS[u.defId].name + ' evoluiu para ' + G.EVO_NAMES[u.evo] + '!', '#ffd23d');
       G.bus.emit('inv');
     }
