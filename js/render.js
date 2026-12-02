@@ -637,7 +637,7 @@ window.G = window.G || {};
         ctx.textAlign = 'right'; ctx.fillStyle = danger ? '#ff6b7a' : '#a89cc4';
         ctx.fillText((danger ? 'perto da base ' : 'caminho ') + Math.round(prog * 100) + '%', bx + bw, by + 43);
         ctx.textAlign = 'left'; ctx.fillStyle = '#ffcf6a'; ctx.font = '800 10px ' + G.FONT;
-        const P = G.ZONES[this.zone].pow, nextSk = P && P.skills ? P.skills[((b.skillIdx == null ? -1 : b.skillIdx) + 1) % P.skills.length][1] : '';
+        const P = G.ZONES[this.zone].pow, SL = b.def.skills || (P && P.skills), nextSk = SL ? SL[((b.skillIdx == null ? -1 : b.skillIdx) + 1) % SL.length][1] : '';
         ctx.fillText(b.barrierT > 0 ? 'Barreira ativa!' : 'Próximo poder: ' + nextSk, bx, by + 56);
         ctx.restore();
         if (danger && Math.sin(this.time * 8) > 0) { ctx.strokeStyle = 'rgba(255,40,60,0.6)'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8); }

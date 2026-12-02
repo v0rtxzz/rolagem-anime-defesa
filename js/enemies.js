@@ -150,7 +150,7 @@ window.G = window.G || {};
       ctx.restore();
     },
     bossSkill(e) {
-      const Z = G.ZONES[this.zone], list = (Z.pow && Z.pow.skills) || [[Z.skill === 'all' ? G.pick(['summon', 'heal', 'dash', 'stun']) : Z.skill, null]];
+      const Z = G.ZONES[this.zone], list = e.def.skills || (Z.pow && Z.pow.skills) || [[Z.skill === 'all' ? G.pick(['summon', 'heal', 'dash', 'stun']) : Z.skill, null]];
       e.skillIdx = ((e.skillIdx == null ? -1 : e.skillIdx) + 1) % list.length;   // usa os poderes em sequência
       const [sk, nm] = list[e.skillIdx];
       e.lastSkill = nm || G.SKILL_NAMES[sk];
@@ -239,14 +239,37 @@ window.G = window.G || {};
         ctx.fillStyle = G.shade(col, -0.2); for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.arc(i * r * 0.35, -r * 0.75, r * 0.12, 0, 7); ctx.fill(); }
         if (e.boss) { ctx.fillStyle = acc; ctx.beginPath(); ctx.ellipse(0, -r * 0.75, r * 0.5, r * 0.3, 0, Math.PI, 0); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(r * 0.6, r * 0.5); ctx.quadraticCurveTo(r * 1.4, r * 0.6 + bob * 5, r * 1.3, -r * 0.2); ctx.stroke(); }
         eyeW = '#ff3355'; pupil = '#2a0010'; eyeY = -r * 0.25;
-      } else if (k === 'titan') {
+      } else if (k === 'titan') {   // titãs: corpo humano grande, sorriso, cabelo; transformados com visual próprio
+        const D = e.def, sh = D.shape || '', hair = D.hair;
         ctx.translate(0, Math.abs(bob) * -3);
-        ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(-r * 0.75, -r * 0.1, r * 1.5, r * 1.05, r * 0.4); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.ellipse(0, -r * 0.55, r * 0.7, r * 0.6, 0, 0, 7); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#fff'; ctx.fillRect(-r * 0.45, -r * 0.3, r * 0.9, r * 0.18);
-        ctx.strokeStyle = '#7a3a2a'; ctx.lineWidth = 1; for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(i * r * 0.12, -r * 0.3); ctx.lineTo(i * r * 0.12, -r * 0.12); ctx.stroke(); }
-        if (e.boss) { ctx.strokeStyle = acc; ctx.lineWidth = 1.5; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(-r * 0.6 + i * r * 0.3, -r * 1.1); ctx.lineTo(-r * 0.6 + i * r * 0.3, r * 0.6); ctx.stroke(); } ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(G.rand(-r, r), -r * 1.2 - G.rand(0, 10), 8, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+        if (sh === 'thin') ctx.scale(0.82, 1.12);
+        const sk = col, skD = G.shade(col, -0.25);
+        // braços pendurados balançando
+        ctx.strokeStyle = skD; ctx.lineCap = 'round'; ctx.lineWidth = r * (sh === 'thin' ? 0.22 : 0.3);
+        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * r * 0.7, r * 0.05); ctx.quadraticCurveTo(sd * r * 1.05, r * 0.5, sd * r * (0.85 + Math.sin(t * 2.4 + sd) * 0.08), r * (sh === 'thin' ? 1.0 : 0.85)); ctx.stroke(); }
+        ctx.lineCap = 'butt'; ctx.strokeStyle = '#1a0a14'; ctx.lineWidth = 2;
+        ctx.fillStyle = sk; ctx.beginPath(); ctx.roundRect(-r * 0.75, -r * 0.1, r * 1.5, r * 1.05, r * 0.4); ctx.fill(); ctx.stroke();
+        if (sh === 'beast') { ctx.fillStyle = hair; for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.ellipse(i * r * 0.22, 0, r * 0.18, r * 0.32, 0, 0, 7); ctx.fill(); } }
+        ctx.fillStyle = sk; ctx.beginPath(); ctx.ellipse(0, -r * 0.55, r * 0.7, r * 0.6, 0, 0, 7); ctx.fill(); ctx.stroke();
+        // cabelo
+        if (hair && sh !== 'beast') {
+          ctx.fillStyle = hair; ctx.beginPath(); ctx.ellipse(0, -r * 0.9, r * 0.68, r * 0.32, 0, Math.PI, 0); ctx.fill();
+          if (sh === 'female') for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * r * 0.6, -r * 0.35, r * 0.18, r * 0.5, 0, 0, 7); ctx.fill(); }
+        }
+        if (sh === 'beast') { ctx.fillStyle = hair; ctx.beginPath(); ctx.ellipse(0, -r * 0.95, r * 0.75, r * 0.35, 0, Math.PI, 0); ctx.fill(); for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * r * 0.62, -r * 0.55, r * 0.2, r * 0.35, 0, 0, 7); ctx.fill(); } }
+        // sorriso de titã (ou mandíbula fechada nos transformados)
+        if (sh === 'colossal' || sh === 'armored') { ctx.fillStyle = '#5a1a14'; ctx.fillRect(-r * 0.4, -r * 0.28, r * 0.8, r * 0.14); ctx.fillStyle = '#fff'; for (let i = -3; i <= 3; i++) ctx.fillRect(i * r * 0.11 - r * 0.03, -r * 0.28, r * 0.06, r * 0.14); }
+        else { ctx.fillStyle = '#fff'; ctx.fillRect(-r * 0.45, -r * 0.3, r * 0.9, r * 0.18); ctx.strokeStyle = '#7a3a2a'; ctx.lineWidth = 1; for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(i * r * 0.12, -r * 0.3); ctx.lineTo(i * r * 0.12, -r * 0.12); ctx.stroke(); } }
+        if (sh === 'armored') {   // placas de cristal
+          ctx.fillStyle = acc; ctx.strokeStyle = '#8a7a60'; ctx.lineWidth = 1.2;
+          for (const [x, y, w2, h2] of [[-0.55, 0.0, 0.5, 0.45], [0.05, 0.0, 0.5, 0.45], [-0.5, -1.0, 1.0, 0.28], [-0.62, -0.62, 0.22, 0.32], [0.4, -0.62, 0.22, 0.32]]) { ctx.beginPath(); ctx.roundRect(x * r, y * r, w2 * r, h2 * r, 3); ctx.fill(); ctx.stroke(); }
+        }
+        if (sh === 'colossal') {   // músculos expostos e vapor
+          ctx.strokeStyle = acc; ctx.lineWidth = 1.5; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(-r * 0.6 + i * r * 0.3, -r * 1.1); ctx.lineTo(-r * 0.6 + i * r * 0.3, r * 0.6); ctx.stroke(); }
+        }
+        if (e.boss || sh === 'colossal') { ctx.globalAlpha = 0.45; ctx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { const ph = (this.time * 0.8 + i * 0.25) % 1; ctx.beginPath(); ctx.arc(Math.sin(i * 2.1 + this.time) * r * 0.7, -r * 1.1 - ph * r * 1.2, r * 0.18 * (1 + ph), 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
         eyeY = -r * 0.7; eyeSep = 0.3;
+        if (sh === 'female') { eyeW = '#bfe6ff'; pupil = '#1a3a6a'; }
       } else if (k === 'curse') {
         ctx.translate(0, bob * 2);
         ctx.fillStyle = col; ctx.beginPath();

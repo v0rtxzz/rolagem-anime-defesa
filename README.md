@@ -362,7 +362,7 @@ Cada ilha tem inimigos e chefão com nomes-homenagem aos vilões do anime e pode
 | Dragon Ball | Imperador Friezo | Forma Final (barreira) · Bola da Morte | Barreira de Ki |
 | Demon Slayer | Kokushibô | Lua Crescente · Regeneração Demoníaca | Regeneração Oni |
 | My Hero Academia | Overhol | Reconstrução (barreira) · Espinhos de Pedra | Pele Reforçada |
-| Attack on Titan | Titã Bestial Zekke | Chuva de Pedras · Grito: Titãs Puros | Pele de Titã |
+| Attack on Titan | Titãs transformados, um por marco: Encouraçado (onda 10), Colossal (onda 20), Bestial e Fêmea (infinito) | Endurecimento · Investida Blindada / Explosão de Vapor · Chuva de Titãs / Arremesso de Pedras / Corrida Implacável · Cristalização | Pele de Titã (inimigos: Titã Puro, Titã Anormal e Titã de 15 Metros, maiores e sem voar) |
 | Black Clover | Lucífero | Gravidade Absoluta · Ordem do Rei Diabo | Barreira de Mana |
 | Fairy Tail | Mard Gir | Invocar Etherias · Prisão de Espinhos | Magia de Ilusão (se divide) |
 | Hunter x Hunter | Neferpitô | Doutor Blythe · Salto Felino | Carapaça que se fecha |
@@ -390,6 +390,7 @@ Poderes novos: **Barreira** (o chefão leva só 15% do dano por 3 s, com bolha a
 - **Ficha ao passar o mouse** em qualquer personagem: raridade, ilha, dano, DPS, brilhante, variante, traço e evolução.
 - **Eventos de variante** (a cada 45 min, duram 15 min): Diamante, Dourado, Sombra, Inferno, Gelo, Cósmico, Arco-íris e Sakura. Durante o evento, 10% das rolagens saem com a variante e dá para transformar um personagem com 💎.
 - **Personagem secreto**: cada ilha tem 1 (Kaguyah, Rogger, Zenô, Yoriichy, All For Onne, Ymirr, Lúcius, Acnológuia, Kurollo, Pochitta, Yhwachh, Padre Puchi, Kenjako, Ashborne, Blasto, Haruhy). Chance de 1 em 2.500 por rolagem (a sorte ajuda), cerca de 2x a força de um Mítico, borda arco-íris e não conta para completar o Índice.
+- **Vender devolve o que você pagou na rolagem**: o preço de 1 rolagem no banner da ilha do personagem (evoluídos ★ valem 3 rolagens e ★★ valem 9), mais ✨ essência.
 - **Venda automática** fica na tela Rolar: escolha as raridades; nunca vende novos, brilhantes, variantes ou travados.
 
 ## 🌅 Renascimento e ⭐ Loja de Estrelas (dias)

@@ -224,7 +224,7 @@ window.G = window.G || {};
       }).join('');
       // venda automática (fácil de achar)
       const as = s.settings.autoSell;
-      $('autoSellBox').innerHTML = '<h3>♻️ Venda automática</h3><p class="mini-desc">Repetidos dessas raridades viram ouro e ✨ essência na hora.</p>' +
+      $('autoSellBox').innerHTML = '<h3>♻️ Venda automática</h3><p class="mini-desc">Repetidos dessas raridades são vendidos na hora: você recebe de volta o 💰 que pagou na rolagem, mais ✨ essência.</p>' +
         '<div class="as-grid">' + G.RARITIES.slice(0, 5).map(r => '<button class="as-btn ' + (as[r.id] ? 'on' : '') + '" style="--c:' + r.color + '" data-sell="' + r.id + '"><b>' + (as[r.id] ? '✔' : '') + '</b>' + r.name + '</button>').join('') + '</div>' +
         '<p class="mini-desc">Nunca vende: personagens novos, brilhantes, com variante ou travados.</p>';
       this.renderRollBox();
@@ -289,7 +289,7 @@ window.G = window.G || {};
       B.push({ text: '🧬 Traço' + (u.trait ? ': ' + G.TRAIT_BY_ID[u.trait].name : ''), cls: s.shards >= 1 && !u.trait ? 'glow' : '', onClick: () => setTimeout(() => this.openTraits(uid), 0) });
       if (ev.active && u.variant !== ev.variant) { const V = G.VARIANTS[ev.variant]; B.push({ text: V.icon + ' Virar ' + V.name + ' (💎' + G.Events.transformCost(u) + ')', cls: 'glow', onClick: () => { G.Events.transform(uid); setTimeout(() => this.openUnit(uid), 0); } }); }
       B.push({ text: u.locked ? '🔓 Destravar' : '🔒 Travar', onClick: () => { u.locked = !u.locked; G.bus.emit('inv'); setTimeout(() => this.openUnit(uid), 0); } });
-      if (!u.locked) B.push({ text: '💰 Vender', cls: 'danger', onClick: () => {
+      if (!u.locked) B.push({ text: '💰 Vender (+' + G.fmt(g.sellValue(u)) + ')', cls: 'danger', onClick: () => {
         const sell = () => { const copy = Object.assign({}, u); const v = g.sell(uid); if (v) { g.undoBuf = [copy]; g.undoGold = v; g.undoEss = g.lastEssence || 0; this.toastAction('Vendido por 💰' + G.fmt(v) + ' e ✨' + G.fmt(g.lastEssence || 0), '#ffd23d', '↩ Desfazer', () => g.undoSale()); } };
         if (d.rarity >= 3 || u.variant || u.shiny) setTimeout(() => this.modal({ title: 'Vender ' + G.esc(G.unitName(u)) + '?', html: '<p>Tem certeza? Este personagem é especial.</p>', buttons: [{ text: 'Cancelar' }, { text: 'Vender', cls: 'danger', onClick: sell }] }), 0);
         else sell();

@@ -138,12 +138,34 @@
     ['Monstro Nível Lobo', 'Monstro Nível Tigre', 'Lorde Boross', [['barrier', 'Armadura de Energia!'], ['stun', 'Canhão do Colapso Estelar!']], 'armor', 'Corpo Monstruoso'],
     ['Sombra do Multiverso', 'Eco Dimensional', 'Devorador de Mundos', [['summon', 'Rasgo Dimensional!'], ['barrier', 'Casulo do Vazio!'], ['rally', 'Fim de Todos os Mundos!'], ['stun', 'Olhar do Vazio!']], 'shield', 'Pele do Vazio']
   ];
+  /* Attack on Titan: titãs de verdade (grandes, sem voar) e um titã transformado diferente em cada marco */
+  const AOT = {
+    enemy: { name: 'Titã Puro', kind: 'titan', color: '#e8b89a', hair: '#5a3a2a', size: 1.3 },
+    fast:  { name: 'Titã Anormal', kind: 'titan', color: '#d9a488', hair: '#2a1a12', size: 1.2, shape: 'thin' },
+    tank:  { name: 'Titã de 15 Metros', kind: 'titan', color: '#d49a80', hair: '#8a6a3a', size: 1.5 },
+    bosses: [
+      { name: 'Titã Encouraçado', kind: 'titan', color: '#e0c8a8', accent: '#f4ecdc', hair: '#e8d8a8', size: 1.35, shape: 'armored',
+        skills: [['barrier', 'Endurecimento!'], ['dash', 'Investida Blindada!']] },
+      { name: 'Titã Colossal', kind: 'titan', color: '#c8463a', accent: '#ffe0c8', size: 1.6, shape: 'colossal',
+        skills: [['stun', 'Explosão de Vapor!'], ['summon', 'Chuva de Titãs Puros!']] },
+      { name: 'Titã Bestial', kind: 'titan', color: '#9a7a5a', accent: '#c8a878', hair: '#6a4a2a', size: 1.45, shape: 'beast',
+        skills: [['stun', 'Arremesso de Pedras!'], ['summon', 'Grito: Titãs Puros!']] },
+      { name: 'Titã Fêmea', kind: 'titan', color: '#f0c8b0', accent: '#ffe08a', hair: '#ffd86a', size: 1.3, shape: 'female',
+        skills: [['dash', 'Corrida Implacável!'], ['barrier', 'Cristalização!'], ['rally', 'Grito: Chamar Titãs!']] }
+    ]
+  };
+
   G.ZONES.forEach((Z, i) => {
     const v = VIL[i]; if (!v) return;
     Z.enemy = Object.assign({}, Z.enemy, { name: v[0] });
     Z.fast = Object.assign({}, Z.fast, { name: v[1] });
     Z.boss = Object.assign({}, Z.boss, { name: v[2] });
     Z.pow = { skills: v[3], mod: v[4], modName: v[5] };
+    if (Z.anime === 'Attack on Titan') {
+      Z.enemy = AOT.enemy; Z.fast = AOT.fast; Z.tank = AOT.tank; Z.noFly = true;
+      Z.bossSeq = AOT.bosses; Z.boss = AOT.bosses[0];
+      Z.pow.skills = AOT.bosses[0].skills;
+    }
   });
 
   /* ---------- Raridade dentro da ilha e poder pelo nível da ilha ---------- */

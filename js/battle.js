@@ -311,13 +311,14 @@ window.G = window.G || {};
         return null;
       };
       if (w % 10 === 0) {
-        q.push({ boss: true, mod: z >= 2 ? (z % 2 ? 'shield' : 'armor') : null, hp: p.hp * (w >= 20 ? 45 : 30), gold: p.gold * 40, speed: 24 + z * 2, def: Z.boss, r: 34 });
+        const bdef = Z.bossSeq ? Z.bossSeq[(w / 10 - 1) % Z.bossSeq.length] : Z.boss;   // um chefão diferente em cada marco
+        q.push({ boss: true, mod: z >= 2 ? (z % 2 ? 'shield' : 'armor') : null, hp: p.hp * (w >= 20 ? 45 : 30), gold: p.gold * 40, speed: 24 + z * 2, def: bdef, r: 34 });
         for (let i = 0; i < Math.floor(p.count / 2); i++) q.push({ hp: p.hp, gold: p.gold, speed: p.speed, def: Z.enemy, r: 15 });
         return q;
       }
       for (let i = 0; i < p.count; i++) {
-        if (w >= 5 && i % 6 === 5) { q.push({ hp: p.hp * 3, gold: p.gold * 2.5, speed: p.speed * 0.6, def: Z.enemy, r: 19, tank: true, mod: pickMod() }); continue; }
-        if (w >= 8 && i % 7 === 4) { q.push({ hp: p.hp * 0.8, gold: p.gold * 1.4, speed: p.speed * 1.2, def: Z.fast, r: 13, fly: true }); continue; }
+        if (w >= 5 && i % 6 === 5) { q.push({ hp: p.hp * 3, gold: p.gold * 2.5, speed: p.speed * 0.6, def: Z.tank || Z.enemy, r: 19, tank: true, mod: pickMod() }); continue; }
+        if (w >= 8 && i % 7 === 4) { q.push({ hp: p.hp * 0.8, gold: p.gold * 1.4, speed: p.speed * 1.2, def: Z.fast, r: 13, fly: !Z.noFly }); continue; }
         const fast = w >= 3 && i % 4 === 3;
         q.push(fast
           ? { hp: p.hp * 0.6, gold: p.gold * 1.2, speed: p.speed * 1.55, def: Z.fast, r: 13, mod: pickMod() }
@@ -361,7 +362,7 @@ window.G = window.G || {};
     },
     spawn(q) {
       const e = {
-        id: this.eid++, d: 0, hp: q.hp, max: q.hp, speed: q.speed, gold: q.gold, def: q.def, r: q.r,
+        id: this.eid++, d: 0, hp: q.hp, max: q.hp, speed: q.speed, gold: q.gold, def: q.def, r: q.r * ((q.def && q.def.size) || 1),
         boss: !!q.boss, golden: !!q.golden, flash: 0, wob: Math.random() * 6, skillT: 5, dashT: 0, x: 0, y: 0,
         burnT: 0, burnDps: 0, burnTick: 0, slowT: 0, freezeT: 0, healT: 2,
         tank: !!q.tank, fly: !!q.fly, elite: q.elite || 0, enraged: false, raid: !!q.raid

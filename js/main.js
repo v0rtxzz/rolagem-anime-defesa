@@ -184,9 +184,11 @@ G.Game = {
     G.bus.emit('inv');
     return true;
   },
+  /* Vender devolve o que foi pago na rolagem: o preço de 1 rolagem no banner da ilha do personagem
+     (evoluídos juntaram 3 ou 9 cópias, então valem 3 ou 9 rolagens) */
   sellValue(u) {
-    const r = G.UNITS[u.defId].rarity;
-    return Math.round(G.RARITIES[r].sell * [1, 3, 9][u.evo || 0] * this.rollCostAt(G.state.maxZone) / 20);
+    const d = G.UNITS[u.defId];
+    return Math.round(this.rollCostAt(d.island || 0) * [1, 3, 9][u.evo || 0]);
   },
   sell(uid, silent) {
     const s = G.state, u = this.unitByUid(uid);
