@@ -97,7 +97,7 @@ while (S.t < END) {
   if (S.cleared[S.maxZone] || S.wave > (S.bestW || 0)) { if (S.wave > (S.bestW || 0)) S.bestW = S.wave; }
   if (blocked && S.t - (S.lastReb || 0) > 1200) {
     const pts = S.cleared.reduce((a, c, i) => a + (c ? 20 : 0) * Math.pow(G.REBIRTH.zoneBase, i), 0), gain = Math.floor(2 * Math.sqrt(pts / 20));
-    if (gain >= G.REBIRTH.minStars) { S.stars += gain; S.rebirths++; S.lastReb = S.t; S.lastProg = S.t; mark('renasceu #' + S.rebirths + ' (+' + gain + ' ⭐, total ' + S.stars + ')'); S.gold = 50; S.zone = 0; S.maxZone = 0; S.wave = 1; S.cleared = []; S.upg.click = S.upg.gold = S.upg.luck = 0; }
+    if (gain >= G.REBIRTH.minStars) { S.stars += gain; S.rebirths++; S.lastReb = S.t; S.lastProg = S.t; mark('renasceu #' + S.rebirths + ' (+' + gain + ' ⭐, total ' + S.stars + ')'); S.gold = 50; S.zone = 0; S.maxZone = 0; S.wave = 1; S.cleared = []; }
   }
 }
 const fmtT = t => { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60); return (h ? h + 'h' : '') + String(m).padStart(2, '0') + 'm'; };

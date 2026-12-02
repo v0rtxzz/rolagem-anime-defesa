@@ -426,7 +426,7 @@ G.UI = {
       case 'travel': g.travel(+a.dataset.z); this.toast('Viajando para ' + G.ZONES[+a.dataset.z].name + '...', '#7df9ff'); break;
       case 'unlockzone': g.unlockZone(+a.dataset.z); break;
       case 'prestige':
-        this.modal({ title: '🌅 Renascer?', html: '<p>Você ganha <b>+' + G.Progress.rebirthGain() + ' ⭐ Estrelas</b> e +' + Math.round(G.REBIRTH.passiveGold * 100) + '% de ouro passivo.</p><p>Volta para a primeira fase com 50 de ouro e zera <b>Dano do Clique, Ouro por Inimigo e Sorte</b>.</p><p>Mantém unidades, fragmentos, essência, Nível de Conta, Índice, Velocidade de Rolagem, Espaços e Auto-roll.</p>',
+        this.modal({ title: '🌅 Renascer?', html: '<p>Você ganha <b>+' + G.Progress.rebirthGain() + ' ⭐ Estrelas</b> e +' + Math.round(G.REBIRTH.passiveGold * 100) + '% de ouro passivo.</p><p><b>Você perde:</b> o ouro (volta a 50) e o progresso das ilhas (volta para a ilha 1).</p><p><b>Você mantém:</b> todos os personagens, equipe, fragmentos, essência, melhorias, Nível de Conta, Índice e estrelas.</p>',
           buttons: [{ text: 'Cancelar' }, { text: 'Renascer!', cls: 'primary', onClick: () => g.doPrestige() }] });
         break;
       case 'star': G.Progress.buyStar(a.dataset.id); break;
@@ -575,7 +575,7 @@ G.UI = {
     const P = G.Progress, gain = P.rebirthGain(), can = P.canRebirth();
     h += '<div class="sec-title">🌅 Renascimento <small>' + s.prestige + ' feitos · +' + Math.round(G.REBIRTH.passiveGold * 100 * s.prestige) + '% ouro passivo</small></div>' +
       '<div class="row-card prest"><div class="rc-body"><div class="rc-desc">Ganhe ⭐ <b>Estrelas</b> pelo progresso desta rodada (melhor onda em cada fase, fases mais altas valem muito mais). ' +
-      'Reseta ouro, fases, ondas e as melhorias Dano do Clique, Ouro por Inimigo e Sorte. Mantém unidades, fragmentos, essência, Nível de Conta, Índice, Velocidade de Rolagem, Espaços e Auto-roll.</div>' +
+      'Perde só o ouro e volta para a ilha 1. Mantém personagens, equipe, fragmentos, essência, melhorias, Nível de Conta, Índice e estrelas.</div>' +
       '<div class="rc-eff">Pontos da rodada: ' + G.fmt(P.rebirthPoints()) + ' · ganho agora: <b>' + gain + ' ⭐</b>' + (can ? '' : ' (precisa de pelo menos ' + G.REBIRTH.minStars + ')') + '</div></div>' +
       '<button class="btn sm ' + (can ? 'glow' : '') + '" data-act="prestige" ' + (can ? '' : 'disabled') + '>🌅 Renascer: +' + gain + ' ⭐</button></div>';
     h += '<div class="sec-title">⭐ Loja de Estrelas <small>você tem ' + s.stars + ' ⭐</small></div>';

@@ -266,7 +266,7 @@ window.G = window.G || {};
         }).join('') + '</div>').join('') + '</div>';
       h += '<div class="row-card"><div class="rc-icon">🤖</div><div class="rc-body"><div class="rc-name">Rolagem Automática</div><div class="rc-desc">Rola sozinho sempre que houver ouro. Liga/desliga no botão Auto da tela Rolar.' + (g.rebUnlocked('auto') ? '' : ' <b>🔒 ' + G.REB_UNLOCKS.auto.reb + ' renascimentos</b>') + '</div></div>' +
         (s.autoUnlocked ? '<button class="btn sm" disabled>✔ Comprado</button>' : '<button class="btn sm buy" data-act="auto" data-cost="' + G.AUTO_ROLL_COST + '">💰 ' + G.fmt(G.AUTO_ROLL_COST) + '</button>') + '</div>';
-      h += '<p class="mini-desc">Ao renascer, Dano do Clique, Treino Pesado, Ouro e Sorte voltam a 0. O resto fica.</p>';
+      h += '<p class="mini-desc">As melhorias ficam com você mesmo depois de renascer.</p>';
       this.content.innerHTML = h;
       this.refreshAfford();
     },

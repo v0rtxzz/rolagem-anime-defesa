@@ -348,7 +348,7 @@ Três galhos. O nó de baixo só abre quando o de cima chega ao nível indicado.
 | 🏯 Campo | Espaços no Caminho (3 a 10) → Treinador (−4% no custo de melhorar no mapa) → Recompensa (+5% de ouro) → Turno da Noite (+3% AFK) |
 | 🍀 Fortuna | Ouro por Inimigo → Sorte → Velocidade de Rolagem → Alquimista (+10% essência) |
 
-Ao renascer, Dano do Clique, Treino Pesado, Ouro e Sorte voltam a 0. Rolagem Automática continua sendo comprada à parte (2 renascimentos).
+As melhorias ficam com você mesmo depois de renascer. Rolagem Automática continua sendo comprada à parte (2 renascimentos).
 
 ## 🗺️ Telas e equipe (Parte 2)
 - Telas separadas: **Mapa**, **Batalha**, **Rolar**, **Unidades**, **Melhorias**, Índice, Missões e Config (barra fixa embaixo no celular).
@@ -366,8 +366,8 @@ Ao renascer, Dano do Clique, Treino Pesado, Ouro e Sorte voltam a 0. Rolagem Aut
 
 ## 🌅 Renascimento e ⭐ Loja de Estrelas (dias)
 - Pontos da rodada = soma de (melhor onda desta rodada na fase × 3^fase). Estrelas ganhas = `floor(2 × √(pontos / 20))`. Só libera com ganho de 3 ⭐ ou mais.
-- Reseta: ouro (volta a 50), fases, ondas e as melhorias Dano do Clique, Ouro por Inimigo e Sorte.
-- Mantém: unidades, fragmentos, essência, Nível de Conta, Índice, Velocidade de Rolagem, Espaços, Auto-roll e estrelas. Cada renascimento dá +10% de ouro passivo.
+- Perde: o ouro (volta a 50) e o progresso das ilhas (volta para a ilha 1).
+- Mantém: personagens, equipe, fragmentos, essência, todas as melhorias, Nível de Conta, Índice, Auto-roll e estrelas. Cada renascimento dá +10% de ouro passivo.
 
 | Item | Efeito por nível | Custo | Máx |
 |---|---|---|---|
