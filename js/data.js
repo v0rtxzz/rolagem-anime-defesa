@@ -194,6 +194,7 @@ G.ZONES = [
     skill: 'all', ambient: 'embers' }
 ];
 
+G.FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";   // fonte do sistema (sem baixar nada)
 G.SKILL_NAMES = { summon: 'Invocação!', heal: 'Regeneração!', dash: 'Investida!', stun: 'Atordoar!' };
 
 /* Árvore de melhorias (compradas com ouro). Cada galho começa numa raiz;

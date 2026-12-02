@@ -340,9 +340,9 @@ window.G = window.G || {};
         const k = 1 - e.skillT / G.BOSS_WARN;
         ctx.strokeStyle = 'rgba(255,45,85,' + (0.4 + 0.5 * Math.sin(this.time * 18)) + ')'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]);
         ctx.beginPath(); ctx.arc(0, -r * 0.1, r * (1.6 + 1.2 * (1 - k)), 0, 7); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = '#ff2d55'; ctx.font = '900 ' + Math.round(r * 0.7) + 'px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!!', 0, -r * 2.1);
+        ctx.fillStyle = '#ff2d55'; ctx.font = '900 ' + Math.round(r * 0.7) + 'px ' + G.FONT; ctx.textAlign = 'center'; ctx.fillText('!!', 0, -r * 2.1);
       }
-      if (e.atkPose) { ctx.fillStyle = '#ff2d55'; ctx.font = '900 ' + Math.round(r) + 'px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', 0, -r * 1.6 - Math.sin(this.time * 20) * 2); }
+      if (e.atkPose) { ctx.fillStyle = '#ff2d55'; ctx.font = '900 ' + Math.round(r) + 'px ' + G.FONT; ctx.textAlign = 'center'; ctx.fillText('!', 0, -r * 1.6 - Math.sin(this.time * 20) * 2); }
       ctx.restore();
       if (opts && opts.noBar) return;
       // barra de vida fininha, só depois de levar dano (a do chefão fica no canto da tela)

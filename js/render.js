@@ -478,7 +478,7 @@ window.G = window.G || {};
           ctx.setLineDash(rt.unit ? [] : [5, 5]); ctx.lineWidth = 2;
           ctx.strokeStyle = rt.unit ? G.RARITIES[G.UNITS[rt.unit.defId].rarity].color : selecting ? '#ffe65a' : 'rgba(255,255,255,0.8)';
           ctx.stroke(); ctx.setLineDash([]);
-          if (!rt.unit) { ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = 'bold 18px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('+', 0, 20); }
+          if (!rt.unit) { ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = 'bold 18px ' + G.FONT; ctx.textAlign = 'center'; ctx.fillText('+', 0, 20); }
         }
         ctx.restore();
       });
@@ -532,7 +532,7 @@ window.G = window.G || {};
         const ch = (rt.count % d.ult.every) / d.ult.every;
         ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(sp.x - 16, sp.y + 26, 32, 4);
         ctx.fillStyle = ch > 0.75 ? '#ffe65a' : '#b88bff'; ctx.fillRect(sp.x - 16, sp.y + 26, 32 * ch, 4);
-        if (u.evo) { ctx.fillStyle = '#ffd23d'; ctx.font = 'bold 11px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★'.repeat(u.evo), sp.x, sp.y + 41); }
+        if (u.evo) { ctx.fillStyle = '#ffd23d'; ctx.font = 'bold 11px ' + G.FONT; ctx.textAlign = 'center'; ctx.fillText('★'.repeat(u.evo), sp.x, sp.y + 41); }
         const lv = (s.slotLvl && s.slotLvl[i]) || 0;
         { // selo de nível bem visível (também no nível 0); maior no celular
           const us = this.uiScale || 1; ctx.save(); ctx.translate(sp.x + 10, sp.y - 40); ctx.scale(us, us); ctx.translate(-(sp.x + 10), -(sp.y - 40));
@@ -540,15 +540,15 @@ window.G = window.G || {};
           ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.roundRect(bx - 1, byy + 1, bw + 2, 20, 7); ctx.fill();
           ctx.fillStyle = mx ? '#ffd23d' : lv ? ['#ffffff', '#7df9ff', '#4dff88', '#b77bff', '#ff6fb1'][lv] : '#3a3450';
           ctx.strokeStyle = '#120b20'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(bx, byy, bw, 18, 7); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = lv ? '#120b20' : '#d8d2e8'; ctx.font = '900 13px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(txt, bx + bw / 2, byy + 14);
+          ctx.fillStyle = lv ? '#120b20' : '#d8d2e8'; ctx.font = '900 13px ' + G.FONT; ctx.textAlign = 'center'; ctx.fillText(txt, bx + bw / 2, byy + 14);
           ctx.restore();
         }
         if (d.role) { ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(d.role === 'farm' ? '💰' : '💚', sp.x - 24, sp.y - 34); }
         if (u.shiny) { const sg = ctx.createRadialGradient(sp.x, sp.y - 20, 4, sp.x, sp.y - 20, 40); sg.addColorStop(0, 'rgba(255,246,160,0.45)'); sg.addColorStop(1, 'rgba(255,246,160,0)'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sp.x, sp.y - 20, 40, 0, 7); ctx.fill(); }
         if (u.shiny) { ctx.fillStyle = 'hsl(' + ((T * 200) % 360) + ',100%,75%)'; G.drawStar(ctx, sp.x + 20 * Math.cos(T * 3), sp.y - 30 + 10 * Math.sin(T * 3), 4, ctx.fillStyle); }
-        if (rt.reposT > 0) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(sp.x, sp.y - 20, 26, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '900 13px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⏳ ' + rt.reposT.toFixed(1), sp.x, sp.y - 16); }
-        if (rt.ultReady) { const pz = 0.5 + 0.5 * Math.sin(T * 8); ctx.strokeStyle = 'rgba(255,230,90,' + (0.5 + pz * 0.5) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sp.x, sp.y - 20, 34 + pz * 4, 0, 7); ctx.stroke(); ctx.fillStyle = '#ffe65a'; ctx.font = '900 13px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚡ TOQUE', sp.x, sp.y - 60); }
-        if (this.mode === 'challenge' && this.md.rule === 'commons' && d.rarity > 0) { ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.arc(sp.x, sp.y - 20, 28, 0, 7); ctx.fill(); ctx.fillStyle = '#ff9b2f'; ctx.font = '900 11px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🚫 só Comuns', sp.x, sp.y - 16); }
+        if (rt.reposT > 0) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(sp.x, sp.y - 20, 26, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '900 13px ' + G.FONT; ctx.textAlign = 'center'; ctx.fillText('⏳ ' + rt.reposT.toFixed(1), sp.x, sp.y - 16); }
+        if (rt.ultReady) { const pz = 0.5 + 0.5 * Math.sin(T * 8); ctx.strokeStyle = 'rgba(255,230,90,' + (0.5 + pz * 0.5) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sp.x, sp.y - 20, 34 + pz * 4, 0, 7); ctx.stroke(); ctx.fillStyle = '#ffe65a'; ctx.font = '900 13px ' + G.FONT; ctx.textAlign = 'center'; ctx.fillText('⚡ TOQUE', sp.x, sp.y - 60); }
+        if (this.mode === 'challenge' && this.md.rule === 'commons' && d.rarity > 0) { ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.arc(sp.x, sp.y - 20, 28, 0, 7); ctx.fill(); ctx.fillStyle = '#ff9b2f'; ctx.font = '900 11px ' + G.FONT; ctx.textAlign = 'center'; ctx.fillText('🚫 só Comuns', sp.x, sp.y - 16); }
         if (rt.stun > 0) { // estrelinhas girando na cabeça
           for (let k = 0; k < 3; k++) { const a = T * 6 + k * 2.09; G.drawStar(ctx, sp.x + Math.cos(a) * 18, sp.y - 52 + Math.sin(a) * 5, 5, '#ffe14a'); }
         }
@@ -596,7 +596,7 @@ window.G = window.G || {};
         const k = f.t / f.dur;
         ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
         const sc = k < 0.12 ? 0.6 + k / 0.12 * 0.4 : 1;
-        ctx.font = '900 ' + Math.round(f.size * sc) + 'px Nunito, sans-serif';
+        ctx.font = '900 ' + Math.round(f.size * sc) + 'px ' + G.FONT;
         const hw = ctx.measureText(f.text).width / 2 + 4, fx = Math.max(hw, Math.min(W - hw, f.x)), fy = Math.max(16, f.y);
         ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.strokeText(f.text, fx, fy);
         ctx.fillStyle = f.color; ctx.fillText(f.text, fx, fy);
@@ -618,7 +618,7 @@ window.G = window.G || {};
       else if (this.mode === 'raid') this.pill(ctx, 12, 18, '🐉 Chefão semanal · ⏱ ' + G.fmtTime(this.md.t) + ' · Dano: ' + G.fmt(this.md.dmg), '#ff9b2f', 'left');
       else this.pill(ctx, 12, 18, (s.diff ? G.DIFFS[s.diff].icon + ' ' : '') + G.ZONES[z].icon + ' ' + wl + (s.settings.repeat ? '  🔁' : ''), '#fff', 'left');
       if (this.combo >= 3) {
-        ctx.save(); ctx.textAlign = 'right'; ctx.font = '36px Bangers, Impact, sans-serif';
+        ctx.save(); ctx.textAlign = 'right'; ctx.font = '900 36px ' + G.FONT;
         ctx.lineWidth = 6; ctx.strokeStyle = '#1a0a2a'; const txt = 'COMBO x' + this.combo;
         const cy = this.boss ? 112 : 52; ctx.strokeText(txt, W - 16, cy); ctx.fillStyle = this.combo >= 30 ? '#ff5fa8' : this.combo >= 15 ? '#ffd23d' : '#7df9ff'; ctx.fillText(txt, W - 16, cy);
         ctx.restore();
@@ -628,15 +628,15 @@ window.G = window.G || {};
         ctx.save(); ctx.globalAlpha = this.slots.some((sp, i) => G.state.placed[i] != null && sp.x > bx - 30 && sp.y < by + 90) ? 0.55 : 0.92;
         ctx.fillStyle = 'rgba(12,10,22,0.88)'; ctx.beginPath(); ctx.roundRect(bx - 8, by, bw + 16, 62, 8); ctx.fill();
         ctx.strokeStyle = danger ? '#ff4d6d' : 'rgba(255,255,255,0.15)'; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 13px Nunito, sans-serif';
+        ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 13px ' + G.FONT;
         ctx.fillText(b.def.name + (b.enraged ? '  (furioso)' : ''), bx, by + 16);
         ctx.fillStyle = '#2a1d2e'; ctx.fillRect(bx, by + 22, bw, 9);
         ctx.fillStyle = b.barrierT > 0 ? '#9fe8ff' : '#e8424f'; ctx.fillRect(bx, by + 22, bw * Math.max(0, b.hp / b.max), 9);
-        ctx.fillStyle = '#d8d2e8'; ctx.font = '800 10px Nunito, sans-serif';
+        ctx.fillStyle = '#d8d2e8'; ctx.font = '800 10px ' + G.FONT;
         ctx.fillText(G.fmt(Math.max(0, b.hp)) + ' / ' + G.fmt(b.max), bx, by + 43);
         ctx.textAlign = 'right'; ctx.fillStyle = danger ? '#ff6b7a' : '#a89cc4';
         ctx.fillText((danger ? 'perto da base ' : 'caminho ') + Math.round(prog * 100) + '%', bx + bw, by + 43);
-        ctx.textAlign = 'left'; ctx.fillStyle = '#ffcf6a'; ctx.font = '800 10px Nunito, sans-serif';
+        ctx.textAlign = 'left'; ctx.fillStyle = '#ffcf6a'; ctx.font = '800 10px ' + G.FONT;
         const P = G.ZONES[this.zone].pow, nextSk = P && P.skills ? P.skills[((b.skillIdx == null ? -1 : b.skillIdx) + 1) % P.skills.length][1] : '';
         ctx.fillText(b.barrierT > 0 ? 'Barreira ativa!' : 'Próximo poder: ' + nextSk, bx, by + 56);
         ctx.restore();
@@ -653,21 +653,21 @@ window.G = window.G || {};
         ctx.save(); ctx.globalAlpha = a;
         const mx = 12, my = H - 30 - M.list.length * 22 - 20;
         ctx.fillStyle = 'rgba(10,5,20,0.8)'; ctx.beginPath(); ctx.roundRect(mx, my, 250, M.list.length * 22 + 26, 10); ctx.fill();
-        ctx.fillStyle = '#ffd0ea'; ctx.font = '900 12px Nunito, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('📊 Dano nesta onda', mx + 10, my + 16);
+        ctx.fillStyle = '#ffd0ea'; ctx.font = '900 12px ' + G.FONT; ctx.textAlign = 'left'; ctx.fillText('📊 Dano nesta onda', mx + 10, my + 16);
         M.list.forEach((it, i) => {
           const y = my + 24 + i * 22, frac = it.dmg / M.list[0].dmg;
           ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(mx + 10, y, 230, 18);
           ctx.fillStyle = G.rgba(it.col, 0.55); ctx.fillRect(mx + 10, y, 230 * frac, 18);
-          ctx.fillStyle = '#fff'; ctx.font = '800 11px Nunito, sans-serif'; ctx.fillText(it.name, mx + 14, y + 13);
+          ctx.fillStyle = '#fff'; ctx.font = '800 11px ' + G.FONT; ctx.fillText(it.name, mx + 14, y + 13);
           ctx.textAlign = 'right'; ctx.fillText(G.fmt(it.dmg) + ' (' + Math.round(it.dmg / M.total * 100) + '%)', mx + 236, y + 13); ctx.textAlign = 'left';
         });
         ctx.restore();
       }
       if (G.paused) {
         ctx.fillStyle = 'rgba(10,5,20,0.55)'; ctx.fillRect(0, 0, W, H);
-        ctx.textAlign = 'center'; ctx.font = '56px Bangers, Impact, sans-serif'; ctx.lineWidth = 8; ctx.strokeStyle = '#1a0a2a';
+        ctx.textAlign = 'center'; ctx.font = '900 56px ' + G.FONT; ctx.lineWidth = 8; ctx.strokeStyle = '#1a0a2a';
         ctx.strokeText('⏸ PAUSADO', W / 2, H / 2); ctx.fillStyle = '#fff'; ctx.fillText('⏸ PAUSADO', W / 2, H / 2);
-        ctx.font = '800 16px Nunito, sans-serif'; ctx.fillText('Toque em ⏸ ou aperte P para continuar', W / 2, H / 2 + 34);
+        ctx.font = '800 16px ' + G.FONT; ctx.fillText('Toque em ⏸ ou aperte P para continuar', W / 2, H / 2 + 34);
       }
       if (this.phase === 'idle') this.pill(ctx, W / 2, H / 2, this.slotRt.some(r => r.unit) ? 'Preparando...' : (G.state.team.some(x => x != null) ? '👉 Toque numa carta da equipe e num espaço +, ou em ⚡ Escalar Top DPS' : '🎲 Role personagens na aba Rolar para montar sua equipe'), '#ffe65a');
       if (selecting) { const u = G.Game.unitByUid(G.UI.selUid); if (u) this.pill(ctx, W / 2, H - 78, 'Toque num espaço para posicionar: ' + G.unitName(u), '#ffe65a'); }
@@ -678,9 +678,9 @@ window.G = window.G || {};
         const sc = k < 0.15 ? 1.4 - k / 0.15 * 0.4 : 1;
         ctx.save(); ctx.globalAlpha = alpha; ctx.translate(W / 2, H / 2 - 40); ctx.scale(sc, sc);
         ctx.textAlign = 'center';
-        ctx.font = '48px Bangers, Impact, sans-serif'; ctx.lineWidth = 8; ctx.strokeStyle = '#1a0a2a';
+        ctx.font = '900 48px ' + G.FONT; ctx.lineWidth = 8; ctx.strokeStyle = '#1a0a2a';
         ctx.strokeText(b.text, 0, 0); ctx.fillStyle = b.color; ctx.fillText(b.text, 0, 0);
-        if (b.sub) { ctx.font = '900 18px Nunito, sans-serif'; ctx.lineWidth = 5; ctx.strokeText(b.sub, 0, 30); ctx.fillStyle = '#fff'; ctx.fillText(b.sub, 0, 30); }
+        if (b.sub) { ctx.font = '900 18px ' + G.FONT; ctx.lineWidth = 5; ctx.strokeText(b.sub, 0, 30); ctx.fillStyle = '#fff'; ctx.fillText(b.sub, 0, 30); }
         ctx.restore();
       }
       if (this.cutin) this.drawCutin(ctx, this.cutin);
@@ -708,9 +708,9 @@ window.G = window.G || {};
       ctx.restore();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 190); ctx.lineTo(W, 150); ctx.moveTo(0, 390); ctx.lineTo(W, 350); ctx.stroke();
       ctx.textAlign = 'left'; ctx.lineJoin = 'round';
-      if (!c.player) { ctx.font = '900 22px Nunito, sans-serif'; ctx.lineWidth = 5; ctx.strokeStyle = '#000'; ctx.strokeText(c.who, 330, 225); ctx.fillStyle = '#fff'; ctx.fillText(c.who, 330, 225); }
-      let size = 54; ctx.font = size + 'px Bangers, Impact, sans-serif';
-      while (ctx.measureText(c.name).width > 600 && size > 26) { size -= 2; ctx.font = size + 'px Bangers, Impact, sans-serif'; }
+      if (!c.player) { ctx.font = '900 22px ' + G.FONT; ctx.lineWidth = 5; ctx.strokeStyle = '#000'; ctx.strokeText(c.who, 330, 225); ctx.fillStyle = '#fff'; ctx.fillText(c.who, 330, 225); }
+      let size = 54; ctx.font = '900 ' + size + 'px ' + G.FONT;
+      while (ctx.measureText(c.name).width > 600 && size > 26) { size -= 2; ctx.font = '900 ' + size + 'px ' + G.FONT; }
       const sc = 1 + Math.max(0, 0.3 - c.t) * 1.5;
       ctx.save(); ctx.translate(330, 290); ctx.scale(sc, sc);
       ctx.lineWidth = 9; ctx.strokeStyle = '#1a0a2a'; ctx.strokeText(c.name, 0, 0);
@@ -720,7 +720,7 @@ window.G = window.G || {};
     },
 
     pill(ctx, x, y, text, color, align) {
-      ctx.font = '800 14px Nunito, sans-serif';
+      ctx.font = '800 14px ' + G.FONT;
       const w = ctx.measureText(text).width + 20;
       const bx = Math.max(6, Math.min(W - w - 6, align === 'left' ? x : x - w / 2));
       // fica quase transparente se houver um personagem atrás (nunca esconde quem está em campo)

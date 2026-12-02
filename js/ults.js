@@ -147,9 +147,9 @@ window.G = window.G || {};
       ctx.restore();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 190); ctx.lineTo(W, 150); ctx.moveTo(0, 390); ctx.lineTo(W, 350); ctx.stroke();
       ctx.textAlign = 'left'; ctx.lineJoin = 'round';
-      if (!c.player) { ctx.font = '900 22px Nunito, sans-serif'; ctx.lineWidth = 5; ctx.strokeStyle = '#000'; ctx.strokeText(c.who, 330, 225); ctx.fillStyle = '#fff'; ctx.fillText(c.who, 330, 225); }
-      let size = 54; ctx.font = size + 'px Bangers, Impact, sans-serif';
-      while (ctx.measureText(c.name).width > 600 && size > 26) { size -= 2; ctx.font = size + 'px Bangers, Impact, sans-serif'; }
+      if (!c.player) { ctx.font = '900 22px ' + G.FONT; ctx.lineWidth = 5; ctx.strokeStyle = '#000'; ctx.strokeText(c.who, 330, 225); ctx.fillStyle = '#fff'; ctx.fillText(c.who, 330, 225); }
+      let size = 54; ctx.font = '900 ' + size + 'px ' + G.FONT;
+      while (ctx.measureText(c.name).width > 600 && size > 26) { size -= 2; ctx.font = '900 ' + size + 'px ' + G.FONT; }
       const sc = 1 + Math.max(0, 0.3 - c.t) * 1.5;
       ctx.save(); ctx.translate(330, 290); ctx.scale(sc, sc);
       ctx.lineWidth = 9; ctx.strokeStyle = '#1a0a2a'; ctx.strokeText(c.name, 0, 0);
