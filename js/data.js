@@ -195,13 +195,28 @@ G.ZONES = [
 
 G.SKILL_NAMES = { summon: 'Invocação!', heal: 'Regeneração!', dash: 'Investida!', stun: 'Atordoar!' };
 
-G.UPGRADES = [
-  { id: 'click', icon: '👆', name: 'Dano do Clique',  base: 25,  mult: 1.55, max: 60, desc: 'Aumenta o dano ao tocar nos inimigos.' },
-  { id: 'gold',  icon: '💰', name: 'Ouro por Inimigo', base: 50,  mult: 1.7,  max: 25, desc: '+15% de ouro por inimigo (multiplicativo).' },
-  { id: 'speed', icon: '⚡', name: 'Velocidade de Rolagem', base: 100, mult: 2.2, max: 10, desc: 'Animação e rolagem automática mais rápidas.' },
-  { id: 'luck',  icon: '🍀', name: 'Sorte',            base: 200, mult: 1.9,  max: 30,  desc: '+10% de Sorte (aumenta chance de raridades altas).' },
-  { id: 'slots', icon: '🧩', name: 'Espaços no Caminho', base: 150, mult: 3.2, max: 7,  desc: '+1 espaço para posicionar unidades (máx. 10).' }
+/* Árvore de melhorias (compradas com ouro). Cada galho começa numa raiz;
+   os nós de baixo só abrem quando o nó de cima chega ao nível pedido (req). */
+G.UPG_BRANCHES = [
+  { id: 'atk',  icon: '⚔️', name: 'Combate',  color: '#ff5f6d' },
+  { id: 'camp', icon: '🏯', name: 'Campo',    color: '#7df9ff' },
+  { id: 'luck', icon: '🍀', name: 'Fortuna',  color: '#4dff88' }
 ];
+G.UPGRADES = [
+  { id: 'click',   br: 'atk',  icon: '👆', name: 'Dano do Clique',    base: 25,   mult: 1.55, max: 60, desc: 'Mais dano ao tocar nos inimigos.' },
+  { id: 'power',   br: 'atk',  icon: '💪', name: 'Treino Pesado',     base: 300,  mult: 1.8,  max: 20, req: ['click', 5],  desc: '+5% de dano para todos os personagens.' },
+  { id: 'range',   br: 'atk',  icon: '🎯', name: 'Olhar de Águia',    base: 2000, mult: 2.1,  max: 10, req: ['power', 4],  desc: '+3% de alcance para todos.' },
+  { id: 'crit',    br: 'atk',  icon: '💥', name: 'Golpe Certeiro',    base: 8000, mult: 2.3,  max: 10, req: ['range', 3],  desc: '+2% de chance de crítico (x2) para todos.' },
+  { id: 'slots',   br: 'camp', icon: '🧩', name: 'Espaços no Caminho', base: 150, mult: 3.2,  max: 7,  desc: '+1 espaço para posicionar (máx. 10).' },
+  { id: 'yen',     br: 'camp', icon: '💴', name: 'Cofre Inicial',     base: 400,  mult: 1.9,  max: 10, req: ['slots', 1],  desc: '+60 ienes no começo de cada partida.' },
+  { id: 'yenKill', br: 'camp', icon: '🪙', name: 'Recompensa',        base: 1500, mult: 2.0,  max: 10, req: ['yen', 3],    desc: '+6% de ienes por inimigo derrotado.' },
+  { id: 'afk',     br: 'camp', icon: '🌙', name: 'Turno da Noite',    base: 5000, mult: 2.2,  max: 10, req: ['yenKill', 3], desc: '+3% de rendimento AFK (limite de 10 h).' },
+  { id: 'gold',    br: 'luck', icon: '💰', name: 'Ouro por Inimigo',  base: 50,   mult: 1.7,  max: 25, desc: '+15% de ouro por inimigo (multiplicativo).' },
+  { id: 'luck',    br: 'luck', icon: '🍀', name: 'Sorte',             base: 200,  mult: 1.9,  max: 30, req: ['gold', 2],   desc: '+10% de Sorte (mais chance de raridades altas).' },
+  { id: 'speed',   br: 'luck', icon: '⚡', name: 'Velocidade de Rolagem', base: 100, mult: 2.2, max: 10, req: ['luck', 2], desc: 'Rolagem e rolagem automática mais rápidas.' },
+  { id: 'essence', br: 'luck', icon: '✨', name: 'Alquimista',        base: 3000, mult: 2.0,  max: 10, req: ['speed', 3],  desc: '+10% de essência ao vender.' }
+];
+G.UPG_BY_ID = {}; G.UPGRADES.forEach(u => { G.UPG_BY_ID[u.id] = u; });
 G.AUTO_ROLL_COST = 400;
 
 G.QUEST_POOL = [
@@ -350,7 +365,7 @@ G.STAR_SHOP = [
   { id: 'atalho',    icon: '🗺️', name: 'Atalho',         desc: 'Renasce com mais uma fase já aberta',            max: 4,  cost: n => 5 * (n + 1), val: 1 },
   { id: 'piedade',   icon: '🎯', name: 'Destino',        desc: 'Piedade do Épico −10 rolagens (100 → 50)',       max: 5,  cost: n => 4 + 2 * n, val: 10 },
   { id: 'fragmento', icon: '💎', name: 'Caçador',        desc: '+1 fragmento por chefão',                         max: 5,  cost: n => 3 + 2 * n, val: 1 },
-  { id: 'offline',   icon: '🌙', name: 'Vigília',        desc: '+2 h de limite offline e +5% de taxa',           max: 4,  cost: n => 3 + 2 * n, val: 1 },
+  { id: 'offline',   icon: '🌙', name: 'Vigília',        desc: '+5% de rendimento AFK (limite fixo de 10 h)',   max: 4,  cost: n => 3 + 2 * n, val: 1 },
   { id: 'campo',     icon: '🛡️', name: 'Veterano',       desc: 'Nível de campo não zera ao trocar de fase',      max: 1,  cost: n => 8,         val: 1 },
   { id: 'essencia',  icon: '✨', name: 'Alquimia',       desc: '+25% de essência',                                max: 8,  cost: n => 2 + n,     val: 0.25 },
   { id: 'clique',    icon: '👊', name: 'Mão Pesada',     desc: '+50% de dano de clique e de Fúria',              max: 20, cost: n => 1 + n,     val: 0.5 }
@@ -451,4 +466,40 @@ G.REB_UNLOCKS = {
   x10:    { reb: 1, name: '🎲 Rolar x10' },
   auto:   { reb: 2, name: '🤖 Rolagem automática' },
   speed3: { reb: 3, name: '⏩ Velocidade x3' }
+};
+
+/* =========================================================
+   Partida: ienes (moeda que só existe dentro da partida) e equipe de 6
+   ========================================================= */
+G.TEAM_SIZE = 6;
+G.YEN = {
+  start: 500,                               // ienes ao começar uma ilha
+  place: [100, 180, 320, 600, 1100, 2000],  // custo para colocar no mapa, por raridade
+  upg: 0.6,                                 // melhorar no mapa: custo de colocar × 0,6 × (nível+1)
+  refund: 0.5,                              // tirar do mapa devolve 50% do que foi gasto
+  kill: 6, boss: 300, wave: 60, perWave: 6, // ganhos: inimigo, chefão, onda concluída (+6 por número da onda)
+  farm: [60, 90, 140, 220, 340, 500]        // unidades de ouro rendem ienes a cada onda (por raridade)
+};
+
+/* =========================================================
+   Variantes (estilos únicos) e eventos de transformação
+   Um evento começa a cada 45 min e dura 15 min. Durante o evento:
+   - rolagens têm 10% de chance de sair com a variante do evento
+   - dá para transformar um personagem que você já tem (custa fragmentos)
+   ========================================================= */
+G.VARIANTS = {
+  diamond: { name: 'Diamante',   icon: '💎', color: '#9fe8ff', dmg: 0.25, desc: '+25% de dano' },
+  gold:    { name: 'Dourado',    icon: '👑', color: '#ffd23d', dmg: 0.20, gold: 0.25, desc: '+20% de dano e +25% de ouro nos abates' },
+  shadow:  { name: 'Sombrio',    icon: '🌑', color: '#8a3ad8', dmg: 0.30, desc: '+30% de dano' },
+  inferno: { name: 'Infernal',   icon: '🔥', color: '#ff5a1a', dmg: 0.25, burn: 0.3, desc: '+25% de dano e queima os inimigos' },
+  frost:   { name: 'Glacial',    icon: '❄️', color: '#bfe9ff', dmg: 0.20, slow: true, desc: '+20% de dano e deixa os inimigos lentos' },
+  cosmic:  { name: 'Cósmico',    icon: '🌌', color: '#5a7aff', dmg: 0.35, desc: '+35% de dano' },
+  rainbow: { name: 'Arco-íris',  icon: '🌈', color: '#ff5cf0', dmg: 0.30, desc: '+30% de dano' },
+  sakura:  { name: 'Sakura',     icon: '🌸', color: '#ff9cc8', dmg: 0.20, spd: 0.15, desc: '+20% de dano e +15% de velocidade' }
+};
+G.EVENT = {
+  period: 45 * 60000,      // um evento novo a cada 45 minutos
+  duration: 15 * 60000,    // cada evento dura 15 minutos
+  rollChance: 0.10,        // chance de a rolagem sair com a variante do evento
+  transformCost: [1, 2, 3, 5, 8, 12] // fragmentos para transformar, por raridade
 };

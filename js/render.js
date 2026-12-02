@@ -189,8 +189,66 @@ window.G = window.G || {};
       }
       return o;
     },
+    /* Visual que muda a cada "Melhorar" no mapa:
+       Nv1 círculo no chão · Nv2 runas girando · Nv3 aura · Nv4 partículas subindo · Nv5 coroa e chamas */
+    lvlColor(lv, rar) { return ['#ffffff', '#7df9ff', '#4dff88', '#b05cff', '#ff5fa8', '#ffd23d'][lv] || rar.color; },
+    drawLevelBack(ctx, rt, sp, d, rar) {
+      const lv = rt.lv, T = this.time; if (!lv) return;
+      const c = this.lvlColor(lv, rar);
+      ctx.save(); ctx.translate(sp.x, sp.y + 12);
+      ctx.strokeStyle = G.rgba(c, 0.8); ctx.lineWidth = 2 + lv * 0.4;
+      ctx.beginPath(); ctx.ellipse(0, 0, 24 + lv * 2, 8 + lv * 0.7, 0, 0, 7); ctx.stroke();
+      if (lv >= 2) {
+        ctx.fillStyle = c;
+        for (let k = 0; k < 4 + lv; k++) { const a = T * 1.5 + k * Math.PI * 2 / (4 + lv); ctx.beginPath(); ctx.arc(Math.cos(a) * (24 + lv * 2), Math.sin(a) * (8 + lv * 0.7), 2.2, 0, 7); ctx.fill(); }
+      }
+      ctx.restore();
+      if (lv >= 3) {
+        const r = 40 + lv * 4 + Math.sin(T * 3) * 4, g = ctx.createRadialGradient(sp.x, sp.y - 22, 6, sp.x, sp.y - 22, r);
+        g.addColorStop(0, G.rgba(c, 0.38)); g.addColorStop(1, G.rgba(c, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sp.x, sp.y - 22, r, 0, 7); ctx.fill();
+      }
+      if (lv >= 5) { // chamas douradas atrás
+        ctx.save(); ctx.globalAlpha = 0.55;
+        for (let k = 0; k < 7; k++) {
+          const x = sp.x - 24 + k * 8, h = 26 + 14 * Math.abs(Math.sin(T * 6 + k * 1.3));
+          ctx.fillStyle = k % 2 ? '#ffd23d' : '#ff7a2f'; ctx.beginPath(); ctx.moveTo(x - 6, sp.y + 10); ctx.quadraticCurveTo(x, sp.y + 10 - h * 1.6, x + 6, sp.y + 10); ctx.fill();
+        }
+        ctx.restore();
+      }
+      if (rt.lvlT > 0) { // onda ao subir de nível
+        const k = 1 - rt.lvlT / 0.8; ctx.strokeStyle = G.rgba(c, 1 - k); ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sp.x, sp.y - 20, 20 + k * 60, 0, 7); ctx.stroke();
+      }
+    },
+    drawLevelFront(ctx, rt, sp, d, rar) {
+      const lv = rt.lv, T = this.time; if (!lv) return;
+      const c = this.lvlColor(lv, rar);
+      if (lv >= 4) {
+        for (let k = 0; k < 5; k++) {
+          const ph = (T * 0.8 + k / 5) % 1, x = sp.x + Math.sin(k * 2.3 + T) * 22, y = sp.y + 8 - ph * 70;
+          ctx.globalAlpha = 1 - ph; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (lv >= 5) { // coroa
+        const y = sp.y - 78 + Math.sin(T * 3) * 2;
+        ctx.fillStyle = '#ffd23d'; ctx.strokeStyle = '#8a5a00'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(sp.x - 11, y + 8); ctx.lineTo(sp.x - 11, y); ctx.lineTo(sp.x - 5, y + 4); ctx.lineTo(sp.x, y - 4); ctx.lineTo(sp.x + 5, y + 4); ctx.lineTo(sp.x + 11, y); ctx.lineTo(sp.x + 11, y + 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ff3d5a'; ctx.beginPath(); ctx.arc(sp.x, y + 4, 1.8, 0, 7); ctx.fill();
+      }
+    },
     drawUnitPose(ctx, rt, sp, img, bob, d, rar) {
       const o = this.poseOf(rt, sp), face = rt.face || 1, P = rt.pose;
+      // entrada: cai do céu e amassa ao tocar o chão
+      if (rt.dropT > 0) { const k = rt.dropT / 0.45; o.oy -= 260 * k * k; o.sy *= 1 + 0.25 * k; o.sx *= 1 - 0.15 * k; }
+      // pulinho ao derrotar um inimigo
+      if (rt.hopT > 0) { const k = rt.hopT / 0.35; o.oy -= Math.sin(k * Math.PI) * 12; }
+      // giro ao subir de nível
+      if (rt.spinT > 0) { o.sx *= Math.cos((1 - rt.spinT / 0.5) * Math.PI * 4); }
+      // cresce um pouco a cada nível em campo
+      if (rt.lv) { o.sx *= 1 + 0.04 * rt.lv; o.sy *= 1 + 0.04 * rt.lv; }
+      // respirando quando parado
+      if (!P && !(rt.dropT > 0)) { const b = Math.sin(this.time * 2.2 + sp.x * 0.05); o.sy *= 1 + b * 0.025; o.sx *= 1 - b * 0.015; }
       const bx = sp.x + o.ox, by = sp.y + 14 + o.oy;
       // aura crescente do especial
       if (o.flare > 0) {
@@ -446,7 +504,7 @@ window.G = window.G || {};
         const u = rt.unit, d = G.UNITS[u.defId], rar = G.RARITIES[d.rarity];
         const bob = Math.sin(T * 3 + i) * 2;
         const a = rt.anim / 0.22;
-        const img = G.getUnitCanvas(u.defId, u.evo);
+        const img = G.getUnitCanvas(u.defId, u.evo, false, u.variant);
         if (rt.cloneT > 0) {
           ctx.save(); ctx.globalAlpha = 0.5;
           for (const off of [-26, 26]) ctx.drawImage(img, sp.x + off - 30, sp.y - 44 + Math.sin(T * 5 + off) * 2, 60, 60);
@@ -466,7 +524,10 @@ window.G = window.G || {};
           }
         }
         ctx.restore();
+        rt.lv = (s.slotLvl && s.slotLvl[i]) || 0;
+        this.drawLevelBack(ctx, rt, sp, d, rar);
         this.drawUnitPose(ctx, rt, sp, img, bob, d, rar);
+        this.drawLevelFront(ctx, rt, sp, d, rar);
         // barrinha de carga do especial
         const ch = (rt.count % d.ult.every) / d.ult.every;
         ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(sp.x - 16, sp.y + 26, 32, 4);

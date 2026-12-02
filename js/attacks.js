@@ -123,6 +123,10 @@ window.G = window.G || {};
         if (!rt.unit) continue;
         rt.anim = Math.max(0, rt.anim - dt);
         if (rt.pose) { rt.pose.t += dt; if (rt.pose.t > rt.pose.dur) rt.pose = null; }
+        if (rt.dropT > 0) { rt.dropT -= dt; if (rt.dropT <= 0) { this.addFx('puff', this.slots[i].x, this.slots[i].y + 12, '#e8dcc8', 34, 0.45); this.shake = Math.max(this.shake, 0.08); } }
+        if (rt.hopT > 0) rt.hopT -= dt;
+        if (rt.spinT > 0) rt.spinT -= dt;
+        if (rt.lvlT > 0) rt.lvlT -= dt;
         rt.cloneT = Math.max(0, rt.cloneT - dt);
         if (rt.stun > 0) { rt.stun -= dt; continue; }
         if (rt.reposT > 0) { rt.reposT -= dt; continue; }
@@ -189,6 +193,8 @@ window.G = window.G || {};
         if (a.execute && !e.boss) dm = Math.max(dm, e.hp + 1);
         this.damage(e, dm, crit, st);
         this.status(e, a, dm);
+        if (st.vBurn) this.status(e, { burn: st.vBurn }, dm);
+        if (st.vSlow && Math.random() < 0.35) this.status(e, { slow: 1 }, dm);
       };
     },
     doAtk(i, rt, target, a, mult) {

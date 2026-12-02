@@ -413,14 +413,67 @@ window.G = window.G || {};
 
   /* ---------- Cache de imagens ---------- */
   const canvasCache = {}, urlCache = {};
-  G.getUnitCanvas = function (defId, evo, sil) {
-    const key = defId + '_' + (evo || 0) + (sil ? 's' : '');
+  /* Visual das variantes: pinta por cima do boneco (source-atop) e põe brilho atrás */
+  function paintVariant(ctx, v) {
+    const V = G.VARIANTS[v]; if (!V) return;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-atop';
+    let g;
+    switch (v) {
+      case 'diamond':
+        g = ctx.createLinearGradient(0, 0, 128, 128); g.addColorStop(0, 'rgba(220,250,255,0.55)'); g.addColorStop(0.5, 'rgba(120,210,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0.55)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.2;
+        for (let i = 0; i < 9; i++) { const x = (i * 37) % 128, y = (i * 53) % 128; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 14, y + 22); ctx.lineTo(x - 8, y + 30); ctx.closePath(); ctx.stroke(); }
+        break;
+      case 'gold':
+        g = ctx.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(255,240,150,0.6)'); g.addColorStop(0.5, 'rgba(255,190,40,0.5)'); g.addColorStop(1, 'rgba(160,100,0,0.55)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.moveTo(10, 128); ctx.lineTo(50, 0); ctx.lineTo(64, 0); ctx.lineTo(24, 128); ctx.fill();
+        break;
+      case 'shadow':
+        ctx.fillStyle = 'rgba(30,0,50,0.62)'; ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = 'rgba(200,60,255,0.35)'; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc((i * 41) % 128, 20 + (i * 29) % 100, 10, 0, 7); ctx.fill(); }
+        break;
+      case 'inferno':
+        g = ctx.createLinearGradient(0, 128, 0, 0); g.addColorStop(0, 'rgba(255,60,0,0.65)'); g.addColorStop(0.6, 'rgba(255,160,0,0.35)'); g.addColorStop(1, 'rgba(255,230,120,0.15)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+        break;
+      case 'frost':
+        g = ctx.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(240,250,255,0.6)'); g.addColorStop(1, 'rgba(140,200,255,0.5)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = 'rgba(255,255,255,0.9)'; for (let i = 0; i < 14; i++) { ctx.beginPath(); ctx.arc((i * 47) % 128, (i * 31) % 128, 1.6, 0, 7); ctx.fill(); }
+        break;
+      case 'cosmic':
+        g = ctx.createLinearGradient(0, 0, 128, 128); g.addColorStop(0, 'rgba(20,10,80,0.7)'); g.addColorStop(1, 'rgba(90,40,160,0.6)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+        for (let i = 0; i < 26; i++) { ctx.fillStyle = 'rgba(255,255,255,' + (0.5 + (i % 3) * 0.2) + ')'; ctx.fillRect((i * 43) % 128, (i * 67) % 128, 1.6, 1.6); }
+        break;
+      case 'rainbow':
+        g = ctx.createLinearGradient(0, 0, 128, 128);
+        ['#ff4d6d', '#ffb13d', '#fff35c', '#4dff88', '#4dc9ff', '#9b5cff'].forEach((c, i) => g.addColorStop(i / 5, c));
+        ctx.globalAlpha = 0.45; ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128); ctx.globalAlpha = 1;
+        break;
+      case 'sakura':
+        ctx.fillStyle = 'rgba(255,170,210,0.4)'; ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = 'rgba(255,255,255,0.8)'; for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.ellipse((i * 39) % 128, (i * 57) % 128, 3.5, 2, i, 0, 7); ctx.fill(); }
+        break;
+    }
+    // brilho em volta
+    ctx.globalCompositeOperation = 'destination-over';
+    const gl = ctx.createRadialGradient(64, 70, 10, 64, 70, 62); gl.addColorStop(0, G.rgba(V.color, 0.55)); gl.addColorStop(1, G.rgba(V.color, 0));
+    ctx.fillStyle = gl; ctx.fillRect(0, 0, 128, 128);
+    ctx.restore();
+  }
+  G.getUnitCanvas = function (defId, evo, sil, variant) {
+    const key = defId + '_' + (evo || 0) + (sil ? 's' : '') + (variant ? '_' + variant : '');
     if (canvasCache[key]) return canvasCache[key];
     const c = document.createElement('canvas');
     c.width = 128; c.height = 128;
     const ctx = c.getContext('2d');
     ctx.translate(64, 69); ctx.scale(1.0, 1.0);
     G.drawChibi(ctx, G.UNITS[defId], { evo: evo || 0, t: 0.6 });
+    if (variant && !sil) paintVariant(ctx, variant);
     if (sil) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalCompositeOperation = 'source-in';
@@ -429,11 +482,12 @@ window.G = window.G || {};
     canvasCache[key] = c;
     return c;
   };
-  G.getUnitImg = function (defId, evo, sil) {
-    const key = defId + '_' + (evo || 0) + (sil ? 's' : '');
-    if (!urlCache[key]) urlCache[key] = G.getUnitCanvas(defId, evo, sil).toDataURL();
+  G.getUnitImg = function (defId, evo, sil, variant) {
+    const key = defId + '_' + (evo || 0) + (sil ? 's' : '') + (variant ? '_' + variant : '');
+    if (!urlCache[key]) urlCache[key] = G.getUnitCanvas(defId, evo, sil, variant).toDataURL();
     return urlCache[key];
   };
+  G.unitImg = u => G.getUnitImg(u.defId, u.evo, false, u.variant);
 
   /* ---------- Atributos ---------- */
   G.EVO_MULT = [1, 2.5, 6];
@@ -471,18 +525,21 @@ window.G = window.G || {};
     const ev = G.EVO_MULT[u.evo || 0];
     const t = u.trait ? G.TRAIT_BY_ID[u.trait] : null;
     const tr = k => (t && t[k]) || 0;
-    const dmg = d.dmg * ev * (1 + tr('dmg')) * G.Game.dmgMult() * (u.shiny ? 1.15 : 1) * (1 + 0.3 * lvl) * G.Progress.animeBonus(d);
-    const spd = d.spd * (1 + tr('spd')) * (1 + 0.05 * (u.evo || 0)) * (1 + 0.03 * lvl);
-    const range = d.range * (1 + 0.08 * (u.evo || 0)) * (1 + tr('range')) * (1 + 0.04 * lvl);
-    const crit = tr('crit') + (d.atk.critBase || 0), critMult = (t && t.critMult) || 2;
-    const gold = 1 + tr('gold');
+    const V = u.variant ? G.VARIANTS[u.variant] : null;
+    const dmg = d.dmg * ev * (1 + tr('dmg')) * G.Game.dmgMult() * (u.shiny ? 1.15 : 1) * (1 + 0.3 * lvl) * G.Progress.animeBonus(d) * (1 + (V ? V.dmg : 0));
+    const spd = d.spd * (1 + tr('spd')) * (1 + 0.05 * (u.evo || 0)) * (1 + 0.03 * lvl) * (1 + ((V && V.spd) || 0));
+    const UP = G.state ? G.state.upg : {};
+    const range = d.range * (1 + 0.08 * (u.evo || 0)) * (1 + tr('range')) * (1 + 0.04 * lvl) * (1 + 0.03 * (UP.range || 0));
+    const crit = tr('crit') + (d.atk.critBase || 0) + 0.02 * (UP.crit || 0), critMult = (t && t.critMult) || 2;
+    const gold = 1 + tr('gold') + ((V && V.gold) || 0);
     const ultF = 1 + (d.ult.mult || 4) / (d.ult.every || 6) * 0.6;
     const roleF = d.role ? 0.6 : 1;
     return { dmg, spd, range, crit, critMult, gold, type: d.type, el: G.elementOf(d), antiMagic: !!d.atk.antiMagic, detect: d.rarity >= 2, melee: ['melee', 'multi', 'barrage'].indexOf(d.atk.k) >= 0,
+      vBurn: (V && V.burn) || 0, vSlow: !!(V && V.slow),
       dps: dmg * spd * (1 + crit * (critMult - 1)) * atkFactor(d.atk) * ultF * roleF };
   };
   G.unitName = function (u) {
     const d = G.UNITS[u.defId];
-    return d.name + (u.evo ? ' ' + G.EVO_NAMES[u.evo] : '');
+    return d.name + (u.variant && G.VARIANTS[u.variant] ? ' ' + G.VARIANTS[u.variant].name : '') + (u.evo ? ' ' + G.EVO_NAMES[u.evo] : '');
   };
 })();

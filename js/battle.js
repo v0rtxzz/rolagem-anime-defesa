@@ -50,7 +50,8 @@ window.G = window.G || {};
     },
 
     /* ---------- Caminho ---------- */
-    setZone(z) {
+    setZone(z, keepMatch) {
+      if (!keepMatch && this.zone !== undefined) G.Game.newMatch();
       this.zone = z;
       if (G.Music) G.Music.setZone(z);
       const cyc = Math.floor(z / PATHS.length) % 3, mx = cyc === 1, my = cyc === 2;
@@ -207,6 +208,66 @@ window.G = window.G || {};
       this.exitMode();
     },
 
+    /* ---------- Auto-jogar: escolhe espaços que cobrem mais caminho ---------- */
+    coverage(si, range) {
+      const key = si + ':' + Math.round(range / 10); this._cov = this._cov || {};
+      if (this._cov[key] != null) return this._cov[key];
+      const sp = this.slots[si]; let n = 0;
+      for (let d = 0; d < this.pathLen; d += 15) { const p = this.posAt(d); if (Math.hypot(p.x - sp.x, p.y - sp.y) <= range) n++; }
+      return (this._cov[key] = n);
+    },
+    bestSlotFor(u) {
+      const s = G.state, n = G.Game.slotCount(), st = G.unitStats(u), sup = G.UNITS[u.defId].role === 'support';
+      let best = -1, bv = -1;
+      for (let i = 0; i < n; i++) {
+        if (s.placed[i] != null) continue;
+        let v = this.coverage(i, st.range);
+        if (sup) v = this.slots.reduce((a, sp, j) => a + (s.placed[j] != null && Math.hypot(sp.x - this.slots[i].x, sp.y - this.slots[i].y) < st.range + 20 ? 10 : 0), 0) + v * 0.1;
+        if (v > bv) { bv = v; best = i; }
+      }
+      return best;
+    },
+    autoPlayStep(manual) {
+      const s = G.state, g = G.Game; let did = 0;
+      const team = g.teamUnits().filter(Boolean);
+      // 1) coloca quem ainda não está no mapa (unidades de ouro primeiro, depois maior DPS)
+      const waiting = team.filter(u => s.placed.indexOf(u.uid) < 0).sort((a, b) => (G.UNITS[b.defId].role === 'farm') - (G.UNITS[a.defId].role === 'farm') || G.unitStats(b).dps - G.unitStats(a).dps);
+      for (const u of waiting) {
+        if (s.yen < g.placeCost(u)) break;
+        const si = this.bestSlotFor(u); if (si < 0) break;
+        if (g.placeUnit(u.uid, si)) did++;
+        if (!manual) return did;
+      }
+      // 2) depois melhora o de maior DPS que couber no bolso
+      if (!waiting.length || !manual) {
+        const opts = s.placed.map((uid, i) => ({ i, u: uid != null ? g.unitByUid(uid) : null })).filter(o => o.u && (s.slotLvl[o.i] || 0) < G.MAX_SLOT_LVL)
+          .sort((a, b) => G.unitStats(b.u).dps - G.unitStats(a.u).dps);
+        for (const o of opts) { if (s.yen >= g.slotUpgradeCost(o.i)) { g.upgradeSlot(o.i, true); did++; if (!manual) return did; } }
+      }
+      // 3) sem espaço livre: troca o mais fraco em campo por alguém da equipe com DPS bem maior
+      const left = team.filter(u => s.placed.indexOf(u.uid) < 0 && !G.UNITS[u.defId].role);
+      if (left.length && this.bestSlotFor(left[0]) < 0) {
+        const cand = left.sort((a, b) => G.unitStats(b).dps - G.unitStats(a).dps)[0];
+        const weak = s.placed.map((uid, i) => ({ i, u: uid != null ? g.unitByUid(uid) : null })).filter(o => o.u && !G.UNITS[o.u.defId].role && !(s.slotLvl[o.i] > 0))
+          .sort((a, b) => G.unitStats(a.u).dps - G.unitStats(b.u).dps)[0];
+        if (weak && G.unitStats(cand).dps > G.unitStats(weak.u).dps * 1.5 && s.yen >= g.placeCost(cand)) { g.unplace(weak.u.uid, true); if (g.placeUnit(cand.uid, weak.i)) did++; }
+      }
+      return did;
+    },
+    dropIn(si) { const rt = this.slotRt[si]; if (rt) { rt.dropT = 0.45; } },
+    victory(z, stars, first) {
+      const s = G.state;
+      G.Sfx.win(); this.burstAt(W / 2, H / 2, ['#ffd23d', '#ffffff', '#ff5fa8'], 120);
+      if (s.autoPlay && !first) { this.showBanner('VITÓRIA! ' + '⭐'.repeat(stars), 'Continuando no modo infinito', '#ffd23d', 2.5); return; }
+      G.paused = true;
+      const next = z < G.ZONES.length - 1 ? G.ZONES[z + 1] : null;
+      G.UI.modal({ title: '🏆 VITÓRIA em ' + G.esc(G.ZONES[z].name) + '!', dismiss: false,
+        html: '<div class="victory"><div class="vstars">' + [1, 2, 3].map(k => '<span class="' + (k <= stars ? 'on' : '') + '">★</span>').join('') + '</div>' +
+          '<p>' + (stars === 3 ? 'Perfeito! Nenhuma vida perdida.' : stars === 2 ? 'Muito bem! Perdeu poucas vidas.' : 'Vitória apertada! Tente com menos vidas perdidas para 3 estrelas.') + '</p>' +
+          (first && next ? '<p>🔓 Agora dá para abrir <b>' + next.icon + ' ' + G.esc(next.name) + '</b> no Mapa' + (next.reb > s.prestige ? ' (precisa de ' + next.reb + ' renascimento(s))' : '') + '.</p>' : '') + '</div>',
+        buttons: [{ text: '♾️ Continuar (modo infinito)', onClick: () => { G.paused = false; } }, { text: '🗺️ Voltar ao mapa', cls: 'primary', onClick: () => { G.paused = false; G.UI.setTab('map'); } }] });
+    },
+
     /* Monta a fila de uma onda sem efeitos colaterais (usada também na prévia) */
     buildWave(z, w) {
       const p = this.waveParams(z, w), Z = G.ZONES[z], q = [];
@@ -302,8 +363,8 @@ window.G = window.G || {};
         if (!rt.unit) return;
         const d = G.UNITS[rt.unit.defId], sp = this.slots[i];
         if (d.role === 'farm') {
-          const g = G.Game.rollCost() * d.farm * (1 + 0.5 * (s.slotLvl[i] || 0)) * (1 + rt.unit.evo) * G.Game.goldMult() * 0.25;
-          G.Game.addGold(g); this.floater('💰+' + G.fmt(g), sp.x, sp.y - 50, '#ffd23d', 16, 1.4, true);
+          const y = Math.round(G.YEN.farm[d.rarity] * (1 + 0.5 * (s.slotLvl[i] || 0)) * (1 + 0.5 * rt.unit.evo));
+          s.yen += y; this.floater('💴+' + y, sp.x, sp.y - 50, '#ffd23d', 16, 1.4, true);
         }
         if (d.aura && d.aura.lives) { this.lives = Math.min(MAX_LIVES, this.lives + d.aura.lives); this.floater('❤+' + d.aura.lives, sp.x, sp.y - 34, '#ff7ab8', 14, 1.2, true); }
       });
@@ -313,12 +374,13 @@ window.G = window.G || {};
       G.Progress.onWave(z, w);
       this.lives = Math.min(MAX_LIVES, this.lives + 2);
       if (w % 10 === 0) this.lives = MAX_LIVES;
-      if (w === G.WAVES_PER_ZONE && !s.zoneCleared[z]) {
+      s.yen += G.YEN.wave + G.YEN.perWave * w; // ienes por onda concluída
+      if (w === G.WAVES_PER_ZONE) { // fim da fase: vitória com 1 a 3 estrelas
+        const first = !s.zoneCleared[z];
         s.zoneCleared[z] = true;
-        if (z < G.ZONES.length - 1) {
-          G.UI.toast('🎉 Fase concluída! "' + G.ZONES[z + 1].name + '" pode ser desbloqueada na aba Zonas.', '#ffd23d', 6000);
-          G.UI.markTab('zones');
-        } else G.UI.toast('👑 Você conquistou o Castelo Infinito! Continue nas ondas infinitas ou faça Prestígio.', '#ffd23d', 6000);
+        const stars = this.lives >= MAX_LIVES ? 3 : this.lives >= MAX_LIVES / 2 ? 2 : 1, key = (s.diff || 0) + ':' + z;
+        s.stageStars[key] = Math.max(s.stageStars[key] || 0, stars);
+        this.victory(z, stars, first);
       }
       if (!s.settings.repeat || early) s.zoneWave[z] = w + 1;
       this.phase = 'inter'; this.interT = 3;

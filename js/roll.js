@@ -129,13 +129,18 @@ G.Roll = {
     s.discovered[def.id] = true;
     G.Progress.onRoll(def, isNew);
     let unit = null, sold = 0;
-    if (!isNew && !shiny && s.settings.autoSell[r] && G.Progress.unlocked('autoSell')) {
+    const ev = G.Events.now(), variant = ev.active && Math.random() < G.EVENT.rollChance ? ev.variant : null;
+    if (!isNew && !shiny && !variant && s.settings.autoSell[r]) {
       sold = G.Game.sellValue({ defId: def.id, evo: 0 });
       G.Game.addGold(sold, true);
       s.essence += G.Progress.sellEssence({ defId: def.id, evo: 0 });
-    } else unit = G.Game.addUnit(def.id, shiny);
+    } else {
+      unit = G.Game.addUnit(def.id, shiny);
+      if (variant) { unit.variant = variant; const V = G.VARIANTS[variant]; setTimeout(() => G.UI.toast(V.icon + ' <b>' + G.esc(G.unitName(unit)) + '</b>! (evento ' + V.name + ')', V.color, 4000), 300); }
+      if (s.team.indexOf(null) >= 0) G.Game.addToTeam(unit.uid, true);   // entra na equipe se houver vaga
+    }
     s.rollHistory = s.rollHistory || [];
-    s.rollHistory.unshift({ id: def.id, r, t: Date.now(), shiny: shiny ? 1 : 0, isNew: isNew ? 1 : 0 });
+    s.rollHistory.unshift({ id: def.id, r, t: Date.now(), shiny: shiny ? 1 : 0, isNew: isNew ? 1 : 0, v: variant || undefined });
     if (s.rollHistory.length > 50) s.rollHistory.length = 50;
     return { r, def, shiny, isNew, pityHit, unit, sold };
   },

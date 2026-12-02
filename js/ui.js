@@ -7,7 +7,7 @@ G.UI = {
   init() {
     this.$ = id => document.getElementById(id);
     this.content = this.$('tabContent');
-    document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => this.setTab(b.dataset.tab)));
+    document.querySelectorAll('#nav button').forEach(b => b.addEventListener('click', () => this.setTab(b.dataset.tab)));
     this.$('rollBtn').addEventListener('click', () => { G.Sfx.unlock(); G.Roll.roll(false); });
     this.$('roll10Btn').addEventListener('click', () => { G.Sfx.unlock(); G.Roll.roll10(); });
     this.$('islandPick').addEventListener('click', e => {
@@ -46,7 +46,7 @@ G.UI = {
       this.showSlotInfo(si);
     });
     this.$('btnRepeat').addEventListener('click', () => { const s = G.state.settings; s.repeat = !s.repeat; this.renderMapCtrls(); });
-    this.$('btnAutoPlace').addEventListener('click', () => G.Game.autoPlace());
+    this.$('btnAutoPlace').addEventListener('click', () => G.Game.toggleTopDps());
     this.$('btnFury').addEventListener('click', () => { G.Sfx.unlock(); G.Battle.furyAttack(); });
     this.$('modal').addEventListener('click', e => { if (e.target.id === 'modal' && this.modalDismiss) this.closeModal(); });
     document.addEventListener('keydown', e => {
@@ -270,7 +270,7 @@ G.UI = {
     const d = G.UNITS[u.defId], placed = G.Game.isPlaced(u.uid);
     const t = u.trait ? G.TRAIT_BY_ID[u.trait] : null;
     return '<div class="ucard r' + d.rarity + (u.shiny ? ' shiny' : '') + (this.selUid === u.uid ? ' sel' : '') + (this.detailUid === u.uid ? ' det' : '') + '" data-uid="' + u.uid + '">' +
-      '<img src="' + G.getUnitImg(u.defId, u.evo) + '" alt="" draggable="false">' +
+      '<img src="' + G.unitImg(u) + '" alt="" draggable="false">' +
       '<div class="uname">' + G.esc(d.name) + '</div>' +
       (u.evo ? '<div class="ustars">' + '★'.repeat(u.evo) + '</div>' : '') +
       (t ? '<div class="utrait" style="--c:' + G.RARITIES[t.rarity].color + '">' + G.esc(t.name) + '</div>' : '') +
@@ -287,7 +287,7 @@ G.UI = {
     const mats = G.Game.evolveMaterials(u).length;
     const placed = G.Game.isPlaced(u.uid);
     return '<div class="detail r' + d.rarity + '">' +
-      '<img src="' + G.getUnitImg(u.defId, u.evo) + '" alt="">' +
+      '<img src="' + G.unitImg(u) + '" alt="">' +
       '<div class="dinfo">' +
       '<div class="dname">' + G.esc(G.unitName(u)) + ' ' + (u.evo ? '<span class="gold">' + '★'.repeat(u.evo) + '</span>' : '') + '</div>' +
       '<div class="drar" style="color:' + rar.color + '">' + rar.name + ' · ' + G.ATTACK_TYPES[d.type].icon + ' ' + G.ATTACK_TYPES[d.type].name + '</div>' +
@@ -296,7 +296,7 @@ G.UI = {
       (d.role === 'farm' ? '<div class="dskill">💰 <b>Unidade de ouro</b>: rende ouro a cada onda concluída (mais com nível e evolução).</div>' : '') +
       (d.role === 'support' ? '<div class="dskill">💚 <b>Suporte</b>: ' + G.UI.auraText(d.aura) + ' para aliados no alcance.</div>' : '') +
       '<div class="dskill">' + G.UI.skillText(d) + '</div>' +
-      '<div class="dtrait">' + (t ? 'Traço: <b style="color:' + G.RARITIES[t.rarity].color + '">' + t.name + '</b> — ' + t.desc : 'Sem traço') + '</div>' +
+      '<div class="dtrait">' + (t ? '🧬 Traço <b style="color:' + G.RARITIES[t.rarity].color + '">' + t.name + '</b>: ' + G.UI.traitLines(t).join(' · ') : '🧬 Sem traço <small>(toque em Traço para ganhar um bônus de dano, velocidade, alcance ou crítico)</small>') + '</div>' +
       '</div></div>' +
       '<div class="dbtns">' +
       (placed ? '<button class="btn sm" data-act="unplace">↩ Tirar do mapa</button>' : '<button class="btn sm primary" data-act="place">📍 Posicionar</button>') +
@@ -333,7 +333,7 @@ G.UI = {
       '<span class="count">' + s.units.length + '/' + G.INV_MAX + '</span></div>';
     h += '<div class="inv-tools"><input id="invSearch" class="input" placeholder="🔍 Buscar nome ou anime" value="' + G.esc(this.search || '') + '" autocomplete="off">' +
       '<select id="invSort" class="input" aria-label="Ordenar">' + [['rarity', 'Raridade'], ['dps', 'DPS'], ['recent', 'Mais recente'], ['level', 'Nível']].map(([k, t]) => '<option value="' + k + '"' + ((this.sortBy || 'rarity') === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>';
-    h += '<div class="bulk"><button class="btn xs" data-act="autoplace">⚡ Auto-posicionar</button><button class="btn xs" data-act="evolveall">🌟 Evoluir tudo</button>' +
+    h += '<div class="bulk"><button class="btn xs" data-act="autoplace">⚡ Escalar Top DPS</button><button class="btn xs" data-act="evolveall">🌟 Evoluir tudo</button>' +
       '<button class="btn xs" data-act="history">📜 Histórico</button>' +
       '<button class="btn xs danger" data-act="sellr" data-r="0">Vender Comuns</button><button class="btn xs danger" data-act="sellr" data-r="1">Vender Incomuns</button>' +
       '<button class="btn xs danger" data-act="sellbest">🧹 Vender repetidos (mantém o melhor)</button></div>';
@@ -478,7 +478,7 @@ G.UI = {
       if (!dragging && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) {
         dragging = true;
         const u = G.Game.unitByUid(uid);
-        ghost.src = G.getUnitImg(u.defId, u.evo); ghost.classList.remove('hidden');
+        ghost.src = G.unitImg(u); ghost.classList.remove('hidden');
         this.selUid = uid; G.bus.emit('select');
       }
       if (dragging) { ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; }
@@ -503,7 +503,7 @@ G.UI = {
     const T = { first: '🏃 Primeiro', last: '🐢 Último', strong: '💪 Mais forte', close: '📍 Mais perto' };
     const st = G.Battle.slotRt[si] && G.Battle.slotRt[si].stats;
     const html = this.detailHTML(u).replace(/<div class="dbtns">[\s\S]*$/, '') +
-      '<div class="slotbox"><b>⬆ Nível em campo: ' + lv + '/' + G.MAX_SLOT_LVL + '</b> <small>(+30% dano, +4% alcance e +3% velocidade por nível; volta a 0 ao trocar de fase)</small>' +
+      '<div class="slotbox"><b>⬆ Nível em campo: ' + lv + '/' + G.MAX_SLOT_LVL + '</b> <small>(+30% dano, +4% alcance e +3% velocidade por nível. O visual muda a cada nível: círculo, runas, aura, partículas e coroa no MÁX. Volta a 0 ao trocar de fase)</small>' +
       (st ? '<div class="rc-eff">Agora no mapa: ⚔ ' + G.fmt(st.dmg) + ' · ⚡ ' + st.spd.toFixed(2) + '/s · 🎯 ' + Math.round(st.range) + '</div>' : '') +
       '<div class="row">' + (max ? '<button class="btn sm" disabled>Nível máximo</button>' : '<button class="btn sm buy' + (G.state.gold < cost ? ' cant' : '') + '" data-mact="up">⬆ Melhorar 💰' + G.fmt(cost) + '</button>') + '</div>' +
       '<div class="row"><b>🎯 Mirar em:</b> ' + (G.Progress.unlocked('target') ? '' : '<small>' + G.Progress.lockText('target') + '</small> ') + Object.keys(T).map(k => '<button class="chipbtn ' + (tg === k ? 'on' : '') + '" data-mact="tgt" data-v="' + k + '">' + T[k] + '</button>').join('') + '</div></div>';
@@ -559,6 +559,7 @@ G.UI = {
       '<div class="row-card"><div class="rc-icon">🐉</div><div class="rc-body"><div class="rc-name">Chefão semanal: ' + ri.boss.name + ' ' + (G.Progress.unlocked('raid') ? '' : '<small>' + G.Progress.lockText('raid') + '</small>') + '</div>' +
       '<div class="rc-desc">Vida infinita por ' + G.RAID_TIME / 60 + ' minutos: cause o máximo de dano. Recompensa (1x por semana) depende do dano.</div><div class="rc-eff">Recorde: ' + G.fmt((s.raid && s.raid.best) || 0) + (raidDone ? ' · recompensa da semana coletada' : '') + '</div></div>' +
       '<button class="btn sm" data-act="raid" ' + (Bt.mode !== 'normal' ? 'disabled' : '') + '>Lutar</button></div>';
+    if (this.tab !== 'map') {
     h += '<div class="sec-title">Zonas</div><div class="filters diffs">' + G.DIFFS.map(D => {
       const lock = D.unlock && !G.Progress.unlocked(D.unlock);
       return '<button class="chipbtn ' + (s.diff === D.id ? 'on' : '') + '" style="--c:' + D.color + '" data-act="diff" data-d="' + D.id + '">' + D.icon + ' ' + D.name + (lock ? ' 🔒' + G.UNLOCKS[D.unlock].lvl : '') + '</button>';
@@ -578,6 +579,7 @@ G.UI = {
         '<div class="rc-desc">Inimigos: ' + z.enemy.name + ', ' + z.fast.name + ' · Chefão: <b>' + z.boss.name + '</b> (' + (G.SKILL_NAMES[z.skill] || 'Todos os poderes!') + ')</div>' +
         '<div class="rc-eff">Melhor onda: ' + s.zoneBest[i] + ' · Poder da ilha x' + G.fmt(Math.pow(G.ISLAND.unitGrowth, i)) + ' · ' + z.units.length + ' personagens</div>' + req + '</div>' + btn + '</div>';
     }).join('');
+    }
     const P = G.Progress, gain = P.rebirthGain(), can = P.canRebirth();
     h += '<div class="sec-title">🌅 Renascimento <small>' + s.prestige + ' feitos · +' + Math.round(G.REBIRTH.passiveGold * 100 * s.prestige) + '% ouro passivo</small></div>' +
       '<div class="row-card prest"><div class="rc-body"><div class="rc-desc">Ganhe ⭐ <b>Estrelas</b> pelo progresso desta rodada (melhor onda em cada fase, fases mais altas valem muito mais). ' +

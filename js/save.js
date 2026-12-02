@@ -3,7 +3,7 @@ window.G = window.G || {};
 
 G.Save = {
   KEY: 'rolagemAnimeDefesa_save_v3', // versão 3: jogo novo com ilhas, todos começam do zero
-  OFFLINE_CAP: 8 * 3600,      // limite de 8 horas
+  OFFLINE_CAP: 10 * 3600,     // limite de 10 horas (fixo)
   OFFLINE_RATE: 0.25,         // 25% do ouro/segundo recente
 
   merge(def, saved) {
@@ -124,7 +124,7 @@ G.Save = {
   offlineGain(seconds) {
     const s = G.state;
     const vig = G.Progress.star('offline');
-    const cap = this.OFFLINE_CAP + vig * 2 * 3600, rate = this.OFFLINE_RATE + vig * 0.05;
+    const cap = this.OFFLINE_CAP, rate = this.OFFLINE_RATE + vig * 0.05 + 0.03 * (s.upg.afk || 0);
     const secs = Math.min(cap, Math.max(0, seconds));
     if (secs < 60) return 0;
     const gold = Math.floor((s.gps || 0) * secs * rate);

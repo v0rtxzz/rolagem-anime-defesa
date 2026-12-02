@@ -339,8 +339,28 @@ Junte **3 iguais do mesmo nível** (destravados): ★ **Desperto** (dano x2,5) e
 ### ✨ Traços
 Gaste **1 💎** para rolar um traço numa unidade: Afiado, Ágil, Visão Aguçada, Forte, Veloz, Crítico, Ganancioso, Destruidor, Celestial e Singularidade (do mais comum ao mais raro).
 
-## ⬆️ Melhorias
-Dano do Clique, Ouro por Inimigo (depois do nível 50 cada nível dá 1,05x), Velocidade de Rolagem, Sorte, Espaços no Caminho (3 a 10) e Rolagem Automática.
+## 🌳 Árvore de Melhorias (ouro)
+Três galhos. O nó de baixo só abre quando o de cima chega ao nível indicado.
+
+| Galho | Nós (em ordem) |
+|---|---|
+| ⚔️ Combate | Dano do Clique → Treino Pesado (+5% dano, Clique Nv 5) → Olhar de Águia (+3% alcance) → Golpe Certeiro (+2% crítico) |
+| 🏯 Campo | Espaços no Caminho (3 a 10) → Cofre Inicial (+60 💴 no início) → Recompensa (+6% 💴 por abate) → Turno da Noite (+3% AFK) |
+| 🍀 Fortuna | Ouro por Inimigo → Sorte → Velocidade de Rolagem → Alquimista (+10% essência) |
+
+Ao renascer, Dano do Clique, Treino Pesado, Ouro e Sorte voltam a 0. Rolagem Automática continua sendo comprada à parte (2 renascimentos).
+
+## 🗺️ Telas, equipe e ienes (Parte 2)
+- Telas separadas: **Mapa**, **Batalha**, **Rolar**, **Unidades**, **Melhorias**, Índice, Missões e Config (barra fixa embaixo no celular).
+- **Mapa das ilhas**: trilha com as 16 ilhas, estrelas (1 a 3) de cada fase e botões Jogar/Rolar. Quando a próxima ilha pode ser aberta, aparece o aviso **NOVA ILHA LIBERADA!** com o botão "Abrir e ir agora".
+- **Equipe de 6** e **💴 ienes da partida**: colocar e melhorar personagens custa ienes, ganhos derrotando inimigos; zeram a cada partida. Novas rolagens entram na equipe se houver vaga.
+- **⚡ Escalar Top DPS**: liga um modo que coloca e melhora sozinho os personagens de maior DPS da equipe (e troca o mais fraco quando chega alguém bem mais forte). Em Unidades, **⚡ Top 6 DPS** monta a equipe.
+- **Fase com fim**: vencer a onda 20 dá de 1 a 3 estrelas conforme as vidas perdidas; depois dá para continuar no modo infinito.
+- **Visual por nível em campo**: cada "Melhorar" muda o personagem no mapa (círculo no chão, runas girando, aura, partículas e coroa com chamas no MÁX).
+- **Traços** têm janela própria (🧬): mostra o que o traço atual dá, o DPS sem e com traço e a tabela de todos os traços com chances.
+- **Ficha ao passar o mouse** em qualquer personagem: raridade, ilha, dano, DPS, brilhante, variante, traço e evolução.
+- **Eventos de variante** (a cada 45 min, duram 15 min): Diamante, Dourado, Sombra, Inferno, Gelo, Cósmico, Arco-íris e Sakura. Durante o evento, 10% das rolagens saem com a variante e dá para transformar um personagem com 💎.
+- **Venda automática** fica na tela Rolar: escolha as raridades; nunca vende novos, brilhantes, variantes ou travados.
 
 ## 🌅 Renascimento e ⭐ Loja de Estrelas (dias)
 - Pontos da rodada = soma de (melhor onda desta rodada na fase × 3^fase). Estrelas ganhas = `floor(2 × √(pontos / 20))`. Só libera com ganho de 3 ⭐ ou mais.
@@ -355,7 +375,7 @@ Dano do Clique, Ouro por Inimigo (depois do nível 50 cada nível dá 1,05x), Ve
 | 🗺️ Atalho | renasce com mais uma fase aberta | 5 × (nível+1) | 4 |
 | 🎯 Destino | piedade −10 (100 → 50) | 4 + 2×nível | 5 |
 | 💎 Caçador | +1 fragmento por chefão | 3 + 2×nível | 5 |
-| 🌙 Vigília | +2 h de limite offline e +5% de taxa | 3 + 2×nível | 4 |
+| 🌙 Vigília | +5% de rendimento AFK (limite fixo de 10 h) | 3 + 2×nível | 4 |
 | 🛡️ Veterano | nível de campo não zera ao trocar de fase | 8 | 1 |
 | ✨ Alquimia | +25% essência | 2 + nível | 8 |
 | 👊 Mão Pesada | +50% dano de clique e de Fúria | 1 + nível | 20 |
@@ -395,7 +415,7 @@ Dano do Clique, Ouro por Inimigo (depois do nível 50 cada nível dá 1,05x), Ve
 ## 💾 Salvamento
 - Automático a cada 10 segundos e ao fechar.
 - Exportar/Importar e Resetar (com confirmação) na aba Config.
-- Ganho offline: 25% do ouro/segundo recente, até 8 horas.
+- Ganho AFK (offline): 25% do ouro/segundo recente, até **10 horas** (limite fixo).
 
 ---
 
@@ -409,6 +429,7 @@ js/roster.js   # mais 88 personagens (total 112) com golpes, especiais, suportes
 js/state.js    # estado padrão, eventos e formatação
 js/audio.js    # sons gerados com Web Audio API
 js/units.js    # desenho chibi dos personagens em Canvas e atributos
+js/screens.js  # telas: mapa, equipe, rolar, unidades, árvore, traços, ficha, eventos
 js/save.js     # salvar, carregar, exportar, importar, resetar, ganho offline
 js/text.js     # textos da interface (G.TXT), base para tradução
 js/progress.js # nível de conta, marcos, renascimento, essência, Índice, conquistas, login e roda

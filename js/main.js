@@ -15,7 +15,9 @@ G.Game = {
     const s = G.state, P = G.Progress;
     return this.goldUpgMult(s.upg.gold) * P.accGold() * (1 + P.starVal('ouro')) * (1 + G.REBIRTH.passiveGold * s.prestige) * this.buffMult('gold');
   },
-  dmgMult() { const P = G.Progress; return P.accDmg() * (1 + P.starVal('dano')); },
+  dmgMult() { const P = G.Progress; return P.accDmg() * (1 + P.starVal('dano')) * (1 + 0.05 * (G.state.upg.power || 0)); },
+  upgReqOk(u) { return !u.req || (G.state.upg[u.req[0]] || 0) >= u.req[1]; },
+  yenStart() { return G.YEN.start + 60 * (G.state.upg.yen || 0); },
   rebUnlocked(k) { return G.state.prestige >= G.REB_UNLOCKS[k].reb; },
   clickDmg() { const l = G.state.upg.click; return (5 + 4 * l) * Math.pow(1.12, l) * this.dmgMult() * (1 + G.Progress.starVal('clique')); },
   pityMax() { return G.PITY - G.Progress.starVal('piedade'); },
@@ -57,55 +59,109 @@ G.Game = {
     G.state.units.push(u); return u;
   },
   isPlaced(uid) { return G.state.placed.indexOf(uid) >= 0 && G.state.placed.indexOf(uid) < this.slotCount(); },
+  /* Nova partida (ao trocar de ilha): devolve tudo para a equipe e reinicia os ienes */
+  newMatch() {
+    const s = G.state;
+    s.placed = s.placed.map(() => null); s.slotLvl = s.slotLvl.map(() => 0); s.slotSpent = s.slotSpent.map(() => 0);
+    s.yen = this.yenStart();
+    G.bus.emit('team');
+  },
+  /* ---------- Equipe de 6 ---------- */
+  inTeam(uid) { return G.state.team.indexOf(uid) >= 0; },
+  teamUnits() { return G.state.team.map(uid => uid != null ? this.unitByUid(uid) : null); },
+  addToTeam(uid, quiet) {
+    const s = G.state;
+    if (this.inTeam(uid)) return true;
+    const i = s.team.indexOf(null);
+    if (i < 0) { if (!quiet) G.UI.toast('A equipe já tem ' + G.TEAM_SIZE + ' personagens. Tire alguém primeiro.', '#ff9b2f'); return false; }
+    s.team[i] = uid; G.bus.emit('team'); return true;
+  },
+  removeFromTeam(uid) {
+    const s = G.state, i = s.team.indexOf(uid);
+    if (i < 0) return;
+    s.team[i] = null; this.unplace(uid, true); G.bus.emit('team');
+  },
+  /* monta a melhor equipe: os de maior DPS, com 1 suporte e 1 de ouro se valerem a pena */
+  autoTeam() {
+    const s = G.state, dps = u => G.unitStats(u).dps;
+    const best = (list) => list.slice().sort((a, b) => dps(b) - dps(a));
+    const seen = new Set(), pick = [];
+    const add = u => { if (u && pick.length < G.TEAM_SIZE && !seen.has(u.uid)) { pick.push(u); seen.add(u.uid); } };
+    const fighters = best(s.units.filter(u => !G.UNITS[u.defId].role));
+    add(best(s.units.filter(u => G.UNITS[u.defId].role === 'farm'))[0]);
+    add(best(s.units.filter(u => G.UNITS[u.defId].role === 'support'))[0]);
+    // evita 2 cópias do mesmo personagem quando há opções
+    fighters.forEach(u => { if (!pick.some(p => p.defId === u.defId)) add(u); });
+    fighters.forEach(add);
+    s.units.forEach(add);
+    s.placed.forEach((uid, i) => { if (uid != null && !pick.some(p => p.uid === uid)) this.unplace(uid, true); });
+    s.team = pick.map(u => u.uid); while (s.team.length < G.TEAM_SIZE) s.team.push(null);
+    G.bus.emit('team'); G.bus.emit('inv');
+    return pick.length;
+  },
+
+  /* ---------- Colocar no mapa (custa ienes) ---------- */
+  placeCost(u) { return G.YEN.place[G.UNITS[u.defId].rarity]; },
   placeUnit(uid, si) {
     const s = G.state;
-    if (si < 0 || si >= this.slotCount()) { G.UI.toast('🔒 Espaço bloqueado. Compre mais espaços em Melhorias.', '#ff9b2f'); G.Sfx.error(); return; }
-    const u = this.unitByUid(uid); if (!u) return;
+    if (si < 0 || si >= this.slotCount()) { G.UI.toast('🔒 Espaço bloqueado. Compre mais espaços em Melhorias.', '#ff9b2f'); G.Sfx.error(); return false; }
+    const u = this.unitByUid(uid); if (!u) return false;
+    if (!this.inTeam(uid)) { if (!this.addToTeam(uid)) return false; }
     const old = s.placed.indexOf(uid);
-    if (old >= 0) { s.placed[old] = null; s.slotLvl[si] = s.slotLvl[old]; s.slotLvl[old] = 0; }
-    else if (s.placed[si] !== uid) s.slotLvl[si] = 0;
+    if (old === si) return false;
+    if (old >= 0) { // mover de um espaço para outro é grátis
+      if (s.placed[si] != null) this.unplace(s.placed[si]);
+      s.placed[old] = null; s.slotLvl[si] = s.slotLvl[old]; s.slotLvl[old] = 0; s.slotSpent[si] = s.slotSpent[old]; s.slotSpent[old] = 0;
+    } else {
+      const c = this.placeCost(u);
+      if (s.yen < c) { G.Sfx.error(); G.UI.toast('💴 Faltam ienes: colocar ' + G.esc(G.UNITS[u.defId].name) + ' custa ' + c + ' (você tem ' + Math.floor(s.yen) + '). Derrote inimigos para ganhar ienes.', '#ff9b2f', 3500); return false; }
+      if (s.placed[si] != null) this.unplace(s.placed[si]);
+      s.yen -= c; s.slotSpent[si] = c; s.slotLvl[si] = 0;
+    }
     s.placed[si] = uid;
-    // 4.6 reposicionar durante uma onda deixa a unidade 3 s sem atacar
+    // reposicionar durante uma onda deixa a unidade 3 s sem atacar
     if ((G.Battle.phase === 'spawning' || G.Battle.phase === 'fighting') && G.Battle.enemies.length) { G.Battle.dirty = true; G.Battle.refreshSlots(); G.Battle.slotRt[si].reposT = 3; }
     G.UI.selUid = null;
     G.Sfx.place();
+    G.Battle.dropIn(si);
     G.Battle.addFx('ring', G.Battle.slots[si].x, G.Battle.slots[si].y, G.RARITIES[G.UNITS[u.defId].rarity].color, 50, 0.5);
-    G.bus.emit('inv'); G.bus.emit('placed');
+    G.bus.emit('inv'); G.bus.emit('placed'); G.bus.emit('team');
+    return true;
   },
-  unplace(uid) {
-    const i = G.state.placed.indexOf(uid);
-    if (i >= 0) { G.state.placed[i] = null; G.state.slotLvl[i] = 0; G.bus.emit('inv'); }
+  unplace(uid, noRefund) {
+    const s = G.state, i = s.placed.indexOf(uid);
+    if (i < 0) return;
+    if (!noRefund && s.slotSpent[i]) { const back = Math.floor(s.slotSpent[i] * G.YEN.refund); s.yen += back; G.UI.toast('💴 +' + back + ' ienes devolvidos', '#ffd23d', 1500); }
+    s.placed[i] = null; s.slotLvl[i] = 0; s.slotSpent[i] = 0;
+    G.bus.emit('inv'); G.bus.emit('team');
   },
-  autoPlace() {
-    const s = G.state, n = this.slotCount();
-    const byDps = (a, b) => G.unitStats(b).dps - G.unitStats(a).dps;
-    const role = r => s.units.filter(u => G.UNITS[u.defId].role === r).sort((a, b) => G.UNITS[b.defId].rarity - G.UNITS[a.defId].rarity || b.evo - a.evo)[0];
-    const picks = [];
-    if (n >= 4) { const f = role('farm'); if (f) picks.push(f); }
-    if (n >= 5) { const sp = role('support'); if (sp) picks.push(sp); }
-    const ranked = picks.concat(s.units.filter(u => picks.indexOf(u) < 0 && !G.UNITS[u.defId].role).sort(byDps)).slice(0, n);
-    if (!ranked.length) { G.UI.toast('Você ainda não tem unidades. Role primeiro!', '#ff9b2f'); return; }
-    const prev = s.placed.slice();
-    for (let i = 0; i < 10; i++) { s.placed[i] = i < n ? (ranked[i] ? ranked[i].uid : null) : null; if (s.placed[i] !== prev[i]) s.slotLvl[i] = 0; }
-    G.Sfx.place(); G.UI.toast('⚡ Melhores unidades posicionadas!', '#7df9ff');
-    G.bus.emit('inv'); G.bus.emit('placed');
+  autoPlace() { const n = G.Battle.autoPlayStep(true); if (!n) G.UI.toast('Seus melhores DPS já estão em campo (ou faltam ienes).', '#aaa'); },
+  /* Escalar Top DPS: liga/desliga o modo que coloca e melhora sozinho os personagens de maior DPS da equipe */
+  toggleTopDps() {
+    const s = G.state;
+    if (!s.team.some(x => x != null)) this.autoTeam();
+    s.autoPlay = !s.autoPlay;
+    if (s.autoPlay) { G.Battle.autoPlayStep(true); G.UI.toast('⚡ <b>Escalar Top DPS ligado</b>: seus personagens mais fortes entram e sobem de nível sozinhos.', '#7df9ff', 3500); }
+    else G.UI.toast('⚡ Escalar Top DPS desligado: você escolhe onde colocar.', '#aaa');
+    G.Sfx.tick(); G.UI.renderTeamBar();
   },
   slotUpgradeCost(i) {
     const s = G.state, u = this.unitByUid(s.placed[i]);
     if (!u) return Infinity;
-    const r = G.UNITS[u.defId].rarity;
-    return Math.round(this.rollCost() * 1.5 * (1 + r) * Math.pow(1.75, s.slotLvl[i] || 0));
+    return Math.round(this.placeCost(u) * G.YEN.upg * ((s.slotLvl[i] || 0) + 1));
   },
-  upgradeSlot(i) {
+  upgradeSlot(i, quiet) {
     const s = G.state;
     if ((s.slotLvl[i] || 0) >= G.MAX_SLOT_LVL) return false;
     const c = this.slotUpgradeCost(i);
-    if (!this.spend(c)) { G.Sfx.error(); G.UI.toast('💰 Precisa de ' + G.fmt(c) + ' de ouro.', '#ff4d6d'); return false; }
+    if (s.yen < c) { if (!quiet) { G.Sfx.error(); G.UI.toast('💴 Precisa de ' + c + ' ienes.', '#ff4d6d'); } return false; }
+    s.yen -= c; s.slotSpent[i] = (s.slotSpent[i] || 0) + c;
     s.slotLvl[i] = (s.slotLvl[i] || 0) + 1;
     G.Sfx.buy();
     const sp = G.Battle.slots[i];
     G.Battle.addFx('nova', sp.x, sp.y, '#3d8bff', 60, 0.5);
     G.Battle.floater('NÍVEL ' + s.slotLvl[i] + '!', sp.x, sp.y - 50, '#7df9ff', 18, 1.2);
+    if (G.Battle.slotRt[i]) { G.Battle.slotRt[i].spinT = 0.5; G.Battle.slotRt[i].lvlT = 0.8; }
     G.bus.emit('inv');
     return true;
   },
@@ -119,6 +175,7 @@ G.Game = {
     const v = this.sellValue(u), ess = G.Progress.sellEssence(u);
     this.unplace(uid);
     s.units = s.units.filter(x => x !== u);
+    const ti = s.team.indexOf(uid); if (ti >= 0) { s.team[ti] = null; G.bus.emit('team'); }
     this.addGold(v, true);
     s.essence += ess; this.lastEssence = ess;
     if (G.UI.selUid === uid) G.UI.selUid = null;
@@ -193,6 +250,8 @@ G.Game = {
       if (m.shiny) u.shiny = true;
       const pi = s.placed.indexOf(m.uid);
       if (pi >= 0) { s.placed[pi] = this.isPlaced(u.uid) ? null : u.uid; s.slotLvl[pi] = 0; }
+      if (m.variant && !u.variant) u.variant = m.variant;
+      const ti = s.team.indexOf(m.uid); if (ti >= 0) s.team[ti] = this.inTeam(u.uid) ? null : u.uid;
       s.units = s.units.filter(x => x !== m);
     });
     u.evo++;
@@ -236,8 +295,10 @@ G.Game = {
       G.UI.toast('🔒 Saiu ' + pick.name + ' (' + G.RARITIES[pick.rarity].name + '), pior que o atual. Traço <b>' + cur.name + '</b> mantido.', '#7df9ff', 4000);
       G.bus.emit('inv'); return;
     }
+    const before = G.unitStats(u).dps;
     u.trait = pick.id;
     s.stats.traits++;
+    this.lastTraitRoll = { uid, before, after: G.unitStats(u).dps, pick: pick.id, prev: cur ? cur.id : null };
     const rar = G.RARITIES[pick.rarity];
     G.Sfx.reveal(Math.min(5, pick.rarity));
     if (pick.rarity >= 3) G.FX.burst(innerWidth / 2, innerHeight / 2, [rar.color, '#fff'], 60, 9);
@@ -253,6 +314,7 @@ G.Game = {
   buyUpgrade(id) {
     const u = G.UPGRADES.find(x => x.id === id), s = G.state;
     if (s.upg[id] >= u.max) return;
+    if (!this.upgReqOk(u)) { G.Sfx.error(); G.UI.toast('🔒 Primeiro leve ' + G.UPG_BY_ID[u.req[0]].name + ' ao nível ' + u.req[1] + '.', '#ff9b2f'); return; }
     const c = this.upgradeCost(id);
     if (!this.spend(c)) { G.Sfx.error(); G.UI.toast('💰 Ouro insuficiente.', '#ff4d6d'); return; }
     s.upg[id]++;
@@ -391,7 +453,7 @@ G.Game = {
 G.Tutorial = {
   steps: [
     { text: 'Toque em <b>ROLAR</b> — a primeira rolagem é grátis!', target: () => document.getElementById('rollBtn') },
-    { text: 'Toque na sua nova unidade para selecioná-la.', target: () => document.querySelector('#tabContent .ucard') },
+    { text: 'Ele já entrou na sua <b>equipe</b>! Toque na carta dele.', target: () => document.querySelector('#teamBar .tcard[data-uid]') },
     { text: 'Agora toque num espaço <b>+</b> ao lado do tapete vermelho.', target: () => {
       const i = G.Battle.slots.findIndex((_, k) => k < G.Game.slotCount() && G.state.placed[k] == null);
       return { slot: i < 0 ? 0 : i };
@@ -406,7 +468,7 @@ G.Tutorial = {
     this.bubble = this.el.querySelector('.tut-bubble');
     this.arrow = this.el.querySelector('.tut-arrow');
     this.clicks = 0;
-    G.bus.on('rollDone', () => { if (G.state.tutorial === 0) { G.state.tutorial = 1; G.UI.setTab('inv'); } });
+    G.bus.on('rollDone', () => { if (G.state.tutorial === 0) { G.state.tutorial = 1; G.UI.setTab('battle'); } });
     G.bus.on('select', () => { if (G.state.tutorial === 1) G.state.tutorial = 2; });
     G.bus.on('placed', () => { if (G.state.tutorial <= 2) { G.state.tutorial = 3; this.t3 = performance.now(); } });
     G.bus.on('click', () => { if (G.state.tutorial === 3 && ++this.clicks >= 4) this.finish(); });
@@ -419,7 +481,8 @@ G.Tutorial = {
   update() {
     const s = G.state;
     if (s.tutorial >= 4 || !document.getElementById('modal').classList.contains('hidden')) { this.el.classList.add('hidden'); return; }
-    if (s.tutorial === 1 && G.UI.tab !== 'inv') G.UI.setTab('inv');
+    if (s.tutorial === 0 && G.UI.tab !== 'roll' && !G.Roll.busy) G.UI.setTab('roll');
+    if ((s.tutorial === 1 || s.tutorial === 2) && G.UI.tab !== 'battle') G.UI.setTab('battle');
     if (s.tutorial === 3 && this.t3 && performance.now() - this.t3 > 12000) { this.finish(); return; }
     if (s.tutorial === 0 && G.Roll.busy) { this.el.classList.add('hidden'); return; }
     if (s.tutorial === 1 && G.UI.selUid != null) s.tutorial = 2;
@@ -473,6 +536,9 @@ G.Tutorial = {
       // estatísticas do perfil: tempo jogado e personagem mais usado
       s.stats.playTime = (s.stats.playTime || 0) + 1;
       G.Battle.slotRt.forEach(rt => { if (rt.unit) s.usage[rt.unit.defId] = (s.usage[rt.unit.defId] || 0) + 1; });
+      if (s.autoPlay && s.tutorial >= 4 && !G.paused) G.Battle.autoPlayStep(false);
+      G.Events.tick(); G.UI.checkNewIsland();
+      if (G.UI.tab === 'roll' && !G.Roll.busy) { const eb = document.querySelector('.evbar'); if (eb) G.UI.renderRollScreen(); }
       if (G.state.login.last !== G.today() && G.state.tutorial >= 4 && !G.Roll.busy && document.getElementById('modal').classList.contains('hidden') && document.getElementById('rollOverlay').classList.contains('hidden')) G.Progress.checkLogin();
     }
 
@@ -500,6 +566,8 @@ G.Tutorial = {
     G.UI.init();
     G.Battle.init(document.getElementById('map'));
     G.Tutorial.init();
+    G.UI.initScreens();
+    G.UI.setTab(G.state.tutorial >= 4 ? 'map' : G.state.tutorial === 0 ? 'roll' : 'battle');
     document.querySelectorAll('#tabs button').forEach(b => { const t = G.TXT.tabs[b.dataset.tab]; if (t) { b.querySelector('span').textContent = t; b.setAttribute('aria-label', t); } });
     if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(() => { });
     G.Save.startAuto();
