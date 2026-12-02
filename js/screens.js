@@ -144,7 +144,7 @@ window.G = window.G || {};
     renderRollScreen() {
       const s = G.state, ri = s.rollIsland || 0, Z = G.ZONES[ri], [c1, c2] = THEME_COLORS[Z.theme] || ['#555', '#222'];
       const ev = G.Events.now(), V = G.VARIANTS[ev.variant];
-      const top = Z.units.slice().sort((a, b) => b.rarity - a.rarity).slice(0, 3);
+      const top = Z.units.filter(u => !u.secret).sort((a, b) => b.rarity - a.rarity).slice(0, 3);
       $('rollBanner').innerHTML = '<div class="rbanner" style="--c1:' + c1 + ';--c2:' + c2 + '">' +
         '<button class="ip-arrow" data-ip="-1" aria-label="Ilha anterior" ' + (ri <= 0 ? 'disabled' : '') + '>◀</button>' +
         '<div class="rb-mid"><div class="rb-tag">BANNER DA ILHA ' + (ri + 1) + '</div><div class="rb-name">' + Z.icon + ' ' + G.esc(Z.name) + '</div><div class="rb-anime">' + G.esc(Z.anime) + '</div>' +
@@ -153,8 +153,11 @@ window.G = window.G || {};
         '<div class="evbar" style="--c:' + V.color + '">' + (ev.active ? V.icon + ' <b>EVENTO ' + V.name.toUpperCase() + '</b> · ' + Math.round(G.EVENT.rollChance * 100) + '% de sair ' + V.name + ' · acaba em ' + G.fmtTime(ev.left) : '⏳ Próximo evento: ' + V.icon + ' ' + V.name + ' em ' + G.fmtTime(ev.next)) + '</div>';
       // chance de cada personagem deste banner
       const ch = G.Roll.chances(G.Game.luck());
-      $('rollPool').innerHTML = '<h3>📋 Personagens deste banner</h3>' + Z.units.slice().sort((a, b) => b.rarity - a.rarity).map(u => {
-        const n = Z.units.filter(x => x.rarity === u.rarity).length, pct = ch[u.rarity] / n, got = s.discovered[u.id], own = s.units.filter(x => x.defId === u.id).length;
+      const sec = Z.secret, secGot = sec && s.discovered[sec.id], secPct = G.SECRET.chance * Math.sqrt(G.Game.luck()) * 100;
+      $('rollPool').innerHTML = '<h3>📋 Personagens deste banner</h3>' +
+        (sec ? '<div class="prow secret-row"' + (secGot ? ' data-def="' + sec.id + '"' : '') + '><img src="' + G.getUnitImg(sec.id, 0, !secGot) + '" alt=""><span class="pname">' + (secGot ? G.esc(sec.name) : '❓ Personagem secreto') + '<small class="rainbow-txt">SECRETO</small></span><span class="ppct">' + secPct.toFixed(3) + '%</span><span class="pown">' + (secGot ? 'x' + s.units.filter(x => x.defId === sec.id).length : '') + '</span></div>' : '') +
+        Z.units.filter(u => !u.secret).sort((a, b) => b.rarity - a.rarity).map(u => {
+        const n = Z.units.filter(x => x.rarity === u.rarity && !x.secret).length, pct = ch[u.rarity] / n, got = s.discovered[u.id], own = s.units.filter(x => x.defId === u.id).length;
         return '<div class="prow" data-def="' + u.id + '"><img src="' + G.getUnitImg(u.id, 0, !got) + '" alt=""><span class="pname">' + (got ? G.esc(u.name) : '???') + '<small style="color:' + G.RARITIES[u.rarity].color + '">' + G.RARITIES[u.rarity].name + '</small></span>' +
           '<span class="ppct">' + (pct >= 1 ? pct.toFixed(1) : pct >= 0.1 ? pct.toFixed(2) : pct.toFixed(3)) + '%</span><span class="pown">' + (own ? 'x' + own : '') + '</span></div>';
       }).join('');

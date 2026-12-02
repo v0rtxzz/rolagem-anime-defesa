@@ -141,7 +141,7 @@ G.Progress = {
   indexLuck() { return 1; },
   // ilha completa no Índice: +10% de dano para as unidades daquela ilha
   animeBonus(def) { return this._animeCache && this._animeCache[def.island] ? 1 + G.INDEX_BONUS.anime : 1; },
-  refreshAnimeCache() { this._animeCache = {}; G.ZONES.forEach((Z, i) => { if (Z.units.every(u => G.state.discovered[u.id])) this._animeCache[i] = true; }); },
+  refreshAnimeCache() { this._animeCache = {}; G.ZONES.forEach((Z, i) => { if (Z.units.every(u => u.secret || G.state.discovered[u.id])) this._animeCache[i] = true; }); },
 
   /* ---------- 6.1 Conquistas ---------- */
   checkAchievements() {

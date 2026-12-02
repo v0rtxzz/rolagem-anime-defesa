@@ -197,6 +197,9 @@ G.SKILL_NAMES = { summon: 'Invocação!', heal: 'Regeneração!', dash: 'Investi
 
 /* Árvore de melhorias (compradas com ouro). Cada galho começa numa raiz;
    os nós de baixo só abrem quando o nó de cima chega ao nível pedido (req). */
+/* Personagem secreto: 1 por ilha. Chance por rolagem (a sorte ajuda pela raiz) e força em relação a um Mítico */
+G.SECRET = { chance: 1 / 2500, power: 2.2 };
+
 G.UPG_BRANCHES = [
   { id: 'atk',  icon: '⚔️', name: 'Combate',  color: '#ff5f6d' },
   { id: 'camp', icon: '🏯', name: 'Campo',    color: '#7df9ff' },

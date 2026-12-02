@@ -87,6 +87,9 @@ G.UI = {
       fb.querySelector('.fury-txt').textContent = fu >= 100 ? fm + ' FÚRIA PRONTA! (F)' : fm + ' Fúria ' + fu + '%';
       fb.classList.toggle('ready', fu >= 100);
     }
+    // ienes da partida: contador e cartas da equipe sempre em dia
+    const yv = Math.floor(G.state.yen || 0), ye = this.$('yenVal');
+    if (ye && ye._v !== yv) { ye._v = yv; ye.textContent = G.fmt(yv); if (this.tab === 'battle') this.renderTeamBar(); }
     if (now - this.lastTop > 200) {
       this.lastTop = now; this.updateTop();
       this.$('btnCall').classList.toggle('dim', !G.Battle.canCallEarly());
@@ -102,6 +105,7 @@ G.UI = {
   },
   checkHints() {
     const s = G.state;
+    if (this.tab === 'battle') return;   // dicas nunca abrem por cima da batalha
     if (s.tutorial < 4 || !document.getElementById('modal').classList.contains('hidden') || !document.getElementById('rollOverlay').classList.contains('hidden') || G.Roll.busy) return;
     if (s.units.some(u => G.Game.canEvolve(u))) return this.hint('evolve');
     if (s.shards >= 1 && s.units.length) return this.hint('trait');
@@ -269,7 +273,7 @@ G.UI = {
   unitCard(u) {
     const d = G.UNITS[u.defId], placed = G.Game.isPlaced(u.uid);
     const t = u.trait ? G.TRAIT_BY_ID[u.trait] : null;
-    return '<div class="ucard r' + d.rarity + (u.shiny ? ' shiny' : '') + (this.selUid === u.uid ? ' sel' : '') + (this.detailUid === u.uid ? ' det' : '') + '" data-uid="' + u.uid + '">' +
+    return '<div class="ucard r' + d.rarity + (d.secret ? ' secret' : '') + (u.shiny ? ' shiny' : '') + (this.selUid === u.uid ? ' sel' : '') + (this.detailUid === u.uid ? ' det' : '') + '" data-uid="' + u.uid + '">' +
       '<img src="' + G.unitImg(u) + '" alt="" draggable="false">' +
       '<div class="uname">' + G.esc(d.name) + '</div>' +
       (u.evo ? '<div class="ustars">' + '★'.repeat(u.evo) + '</div>' : '') +
@@ -290,7 +294,7 @@ G.UI = {
       '<img src="' + G.unitImg(u) + '" alt="">' +
       '<div class="dinfo">' +
       '<div class="dname">' + G.esc(G.unitName(u)) + ' ' + (u.evo ? '<span class="gold">' + '★'.repeat(u.evo) + '</span>' : '') + '</div>' +
-      '<div class="drar" style="color:' + rar.color + '">' + rar.name + ' · ' + G.ATTACK_TYPES[d.type].icon + ' ' + G.ATTACK_TYPES[d.type].name + '</div>' +
+      '<div class="drar" style="color:' + rar.color + '">' + (d.secret ? '<span class="rainbow-txt">❓ SECRETO</span>' : rar.name) + ' · ' + G.ATTACK_TYPES[d.type].icon + ' ' + G.ATTACK_TYPES[d.type].name + '</div>' +
       '<div class="dstats"><span>⚔ ' + G.fmt(st.dmg) + '</span><span>⚡ ' + st.spd.toFixed(2) + '/s</span><span>🎯 ' + Math.round(st.range) + '</span><span>📈 DPS ' + G.fmt(st.dps) + '</span></div>' +
       '<div class="danime">Inspirado em: ' + G.esc(d.anime) + ' · Dano: ' + G.EL_NAMES[G.elementOf(d)] + (u.shiny ? ' · ✨ Brilhante' : '') + '</div>' +
       (d.role === 'farm' ? '<div class="dskill">💰 <b>Unidade de ouro</b>: rende ouro a cada onda concluída (mais com nível e evolução).</div>' : '') +
@@ -505,7 +509,7 @@ G.UI = {
     const html = this.detailHTML(u).replace(/<div class="dbtns">[\s\S]*$/, '') +
       '<div class="slotbox"><b>⬆ Nível em campo: ' + lv + '/' + G.MAX_SLOT_LVL + '</b> <small>(+30% dano, +4% alcance e +3% velocidade por nível. O visual muda a cada nível: círculo, runas, aura, partículas e coroa no MÁX. Volta a 0 ao trocar de fase)</small>' +
       (st ? '<div class="rc-eff">Agora no mapa: ⚔ ' + G.fmt(st.dmg) + ' · ⚡ ' + st.spd.toFixed(2) + '/s · 🎯 ' + Math.round(st.range) + '</div>' : '') +
-      '<div class="row">' + (max ? '<button class="btn sm" disabled>Nível máximo</button>' : '<button class="btn sm buy' + (G.state.gold < cost ? ' cant' : '') + '" data-mact="up">⬆ Melhorar 💰' + G.fmt(cost) + '</button>') + '</div>' +
+      '<div class="row">' + (max ? '<button class="btn sm" disabled>Nível máximo</button>' : '<button class="btn sm buy' + (G.state.yen < cost ? ' cant' : '') + '" data-mact="up">⬆ Melhorar 💴 ' + G.fmt(cost) + ' ienes</button> <small>você tem 💴 ' + G.fmt(Math.floor(G.state.yen)) + '</small>') + '</div>' +
       '<div class="row"><b>🎯 Mirar em:</b> ' + (G.Progress.unlocked('target') ? '' : '<small>' + G.Progress.lockText('target') + '</small> ') + Object.keys(T).map(k => '<button class="chipbtn ' + (tg === k ? 'on' : '') + '" data-mact="tgt" data-v="' + k + '">' + T[k] + '</button>').join('') + '</div></div>';
     this.modal({
       title: '📍 Espaço ' + (si + 1), html,
@@ -611,7 +615,7 @@ G.UI = {
     const P = G.Progress;
     h += '<div class="sec-title">🏅 Recompensas do Índice <small>complete raridades para ganhar fragmentos e bônus temporários</small></div>';
     h += G.RARITIES.map(r => {
-      const list = G.UNITS.filter(u => u.rarity === r.id), got = list.filter(u => s.discovered[u.id]).length;
+      const list = G.UNITS.filter(u => u.rarity === r.id && !u.secret), got = list.filter(u => s.discovered[u.id]).length;
       const done = got === list.length, claimed = s.indexClaimed[r.id];
       return '<div class="row-card"><div class="rc-body"><div class="rc-name" style="color:' + r.color + '">' + r.name + ' ' + got + '/' + list.length + '</div>' +
         '<div class="qbar"><div style="width:' + (got / list.length * 100) + '%"></div></div><div class="rc-eff">Completa: ' + G.INDEX_BONUS.rarity[r.id].text + '</div></div>' +
@@ -621,12 +625,12 @@ G.UI = {
       P.animeList().map(a => { const l = G.UNITS.filter(u => u.anime === a), g2 = l.filter(u => s.discovered[u.id]).length; return '<div class="' + (g2 === l.length ? 'ok' : '') + '">' + (g2 === l.length ? '✔ ' : '') + G.esc(a) + ' <small>' + g2 + '/' + l.length + '</small></div>'; }).join('') + '</div></details>';
     h += '<div class="rc-desc">Toque num personagem já descoberto para <b>invocar</b> uma cópia com ✨ essência.</div>';
     G.ZONES.forEach((Z, zi) => {
-      const got = Z.units.filter(u => s.discovered[u.id]).length, done = got === Z.units.length;
-      h += '<div class="idx-rar idx-isl">' + Z.icon + ' ' + G.esc(Z.name) + ' <small>' + G.esc(Z.anime) + ' · ' + got + '/' + Z.units.length + (done ? ' · ✔ +' + Math.round(G.INDEX_BONUS.anime * 100) + '% dano para esta ilha' : '') + (zi > s.maxZone ? ' · 🔒 ilha fechada' : '') + '</small></div><div class="inv-grid idx">';
+      const reg = Z.units.filter(u => !u.secret), got = reg.filter(u => s.discovered[u.id]).length, done = got === reg.length;
+      h += '<div class="idx-rar idx-isl">' + Z.icon + ' ' + G.esc(Z.name) + ' <small>' + G.esc(Z.anime) + ' · ' + got + '/' + reg.length + (Z.secret ? (s.discovered[Z.secret.id] ? ' · ❓ secreto ✔' : ' · ❓ secreto') : '') + (done ? ' · ✔ +' + Math.round(G.INDEX_BONUS.anime * 100) + '% dano para esta ilha' : '') + (zi > s.maxZone ? ' · 🔒 ilha fechada' : '') + '</small></div><div class="inv-grid idx">';
       Z.units.slice().sort((a, b) => a.rarity - b.rarity).forEach(u => {
         const has = s.discovered[u.id], r = G.RARITIES[u.rarity];
         const owned = s.units.filter(x => x.defId === u.id).length;
-        h += '<div class="ucard r' + r.id + (has ? '' : ' unknown') + '" title="' + (has ? G.esc(u.name) : '???') + ' · ' + r.name + '"' + (has ? ' data-act="summon" data-id="' + u.id + '"' : '') + '>' +
+        h += '<div class="ucard r' + r.id + (u.secret ? ' secret' : '') + (has ? '' : ' unknown') + '" title="' + (has ? G.esc(u.name) : '???') + ' · ' + (u.secret ? 'SECRETO' : r.name) + '"' + (has ? ' data-act="summon" data-id="' + u.id + '"' : '') + '>' +
           '<img src="' + G.getUnitImg(u.id, 0, !has) + '" alt="" draggable="false"><div class="uname">' + (has ? G.esc(u.name) : '???') + '</div>' +
           '<div class="umeta" style="color:' + r.color + '">' + r.name + (has ? ' · x' + owned : '') + '</div>' + (has ? '<div class="umeta">✨' + G.fmt(G.Progress.summonCost(u.id)) + '</div>' : '') + '</div>';
       });
@@ -788,7 +792,7 @@ G.UI = {
     const t = document.createElement('div');
     t.className = 'toast'; t.style.setProperty('--c', color || '#7df9ff'); t.innerHTML = html;
     const box = this.$('toasts'); box.appendChild(t);
-    while (box.children.length > 5) box.firstChild.remove();
+    while (box.children.length > (innerWidth < 860 ? 2 : 3)) box.firstChild.remove();
     setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, ms || 2600);
   },
   rollToast(def, isNew, sold) {

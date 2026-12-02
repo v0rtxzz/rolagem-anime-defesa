@@ -53,8 +53,8 @@ G.Roll = {
   /* Cada ilha só dá personagens do seu anime */
   pool(island, r) {
     const z = G.ZONES[island == null ? G.state.rollIsland : island] || G.ZONES[0];
-    let l = z.units.filter(u => u.rarity === r);
-    for (let k = r; !l.length && k >= 0; k--) l = z.units.filter(u => u.rarity === k);
+    let l = z.units.filter(u => u.rarity === r && !u.secret);
+    for (let k = r; !l.length && k >= 0; k--) l = z.units.filter(u => u.rarity === k && !u.secret);
     return l;
   },
   pickDef(r) { return G.pick(this.pool(null, r)); },
@@ -123,7 +123,9 @@ G.Roll = {
     if (r >= 3) s.pity = s.pityI[ri] = 0;
     if (r >= 4) s.pityL = s.pityLI[ri] = 0;
     s.totalRolls++; s.stats.rolls++;
-    const def = this.pickDef(r);
+    const Zr = G.ZONES[ri], secret = Zr.secret && Math.random() < G.SECRET.chance * Math.sqrt(G.Game.luck());
+    if (secret) r = 5;
+    const def = secret ? Zr.secret : this.pickDef(r);
     const shiny = Math.random() < this.SHINY_CHANCE;
     const isNew = !s.discovered[def.id];
     s.discovered[def.id] = true;
@@ -255,10 +257,10 @@ G.Roll = {
       const rar = G.RARITIES[def.rarity];
       const st = G.unitStats({ defId: def.id, evo: 0 });
       const box = document.createElement('div');
-      box.className = 'roll-result r' + def.rarity;
+      box.className = 'roll-result r' + def.rarity + (def.secret ? ' secret' : '');
       box.innerHTML =
         '<div class="rr-rays"></div>' +
-        '<div class="rr-rarity" style="color:' + rar.color + '">' + rar.name.toUpperCase() + '</div>' +
+        (def.secret ? '<div class="rr-rarity rr-secret">❓ SECRETO ❓</div>' : '<div class="rr-rarity" style="color:' + rar.color + '">' + rar.name.toUpperCase() + '</div>') +
         (isNew ? '<div class="rr-new">NOVO!</div>' : '') +
         (pityHit ? '<div class="rr-pity">✨ Piedade ativada!</div>' : '') +
         '<img class="rr-img" src="' + G.getUnitImg(def.id, 0) + '" alt="">' +

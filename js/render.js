@@ -607,6 +607,7 @@ window.G = window.G || {};
       if (this.mode === 'challenge') this.pill(ctx, 12, 18, '🗓️ Desafio: ' + this.md.ruleText + ' · Onda ' + w + '/' + this.md.target, '#ffe65a', 'left');
       else if (this.mode === 'raid') this.pill(ctx, 12, 18, '🐉 Chefão semanal · ⏱ ' + G.fmtTime(this.md.t) + ' · Dano: ' + G.fmt(this.md.dmg), '#ff9b2f', 'left');
       else this.pill(ctx, 12, 18, (s.diff ? G.DIFFS[s.diff].icon + ' ' : '') + G.ZONES[z].icon + ' ' + wl + (s.settings.repeat ? '  🔁' : ''), '#fff', 'left');
+      if (this.mode !== 'raid') this.pill(ctx, 12, 46, '💴 ' + G.fmt(Math.floor(s.yen || 0)) + ' ienes', '#ffd23d', 'left');
       if (this.combo >= 3) {
         ctx.save(); ctx.textAlign = 'right'; ctx.font = '36px Bangers, Impact, sans-serif';
         ctx.lineWidth = 6; ctx.strokeStyle = '#1a0a2a'; const txt = 'COMBO x' + this.combo;

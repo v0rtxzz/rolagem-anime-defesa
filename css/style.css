@@ -675,3 +675,21 @@ details.more summary::-webkit-details-marker { display: none; }
   #topbar { padding-left: 12px; padding-right: 12px; }
   #game { padding-left: 12px; padding-right: 12px; }
 }
+
+/* Personagem secreto */
+.rainbow-txt { background: linear-gradient(90deg, #ff4d6d, #ffb13d, #fff35c, #4dff88, #4dc9ff, #9b5cff, #ff4d6d); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent !important; font-weight: 900; animation: rbShift 2s linear infinite; }
+@keyframes rbShift { to { background-position: 200% 0; } }
+.ucard.secret { border: 2px solid transparent !important; background: linear-gradient(var(--panel), var(--panel)) padding-box, linear-gradient(90deg, #ff4d6d, #ffb13d, #fff35c, #4dff88, #4dc9ff, #9b5cff) border-box !important; box-shadow: 0 0 14px rgba(255, 255, 255, .35); }
+.ucard.secret.unknown { filter: none; }
+.prow.secret-row { background: rgba(255, 255, 255, .05); border-radius: 10px; }
+.roll-result.secret { box-shadow: 0 0 60px rgba(255, 255, 255, .6), 0 0 0 3px #fff; }
+.rr-secret { font-size: 40px; background: linear-gradient(90deg, #ff4d6d, #ffb13d, #fff35c, #4dff88, #4dc9ff, #9b5cff, #ff4d6d); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: rbShift 1s linear infinite; }
+
+/* Avisos no canto, fora da área do jogo */
+#toasts { left: auto; right: 16px; top: auto; bottom: 16px; transform: none; align-items: flex-end; width: min(340px, 90vw); flex-direction: column; }
+.toast { font-size: 12.5px; padding: 7px 12px; text-align: left; border-width: 1.5px; }
+.toast .t-img { width: 26px; height: 26px; }
+@media (max-width: 860px) {
+  #toasts { right: 8px; left: 8px; bottom: 74px; width: auto; align-items: stretch; }
+  .toast { font-size: 12px; padding: 6px 10px; }
+}

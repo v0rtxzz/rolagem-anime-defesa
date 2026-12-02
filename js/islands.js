@@ -132,16 +132,57 @@
       u.rarity = +r; u.island = zi; z.units.push(u.id === undefined ? u : u);
     }));
   });
+  /* ---------- 1 personagem SECRETO por ilha: raríssimo (G.SECRET.chance), fica fora da lista do banner ---------- */
+  const SEC = [
+    ['Kaguyah', 'Naruto', 'aoe', 0.9, 170, GR('ice', 80, '#f4f0ff', 'Ossos Totais'), X('nova', 'Expansão Infinita do Tsukuyomi!', 6, { mult: 8, radius: 200, fx: 'water', color: '#e8e0ff' }),
+      L('#f4f4ff', 1, '#c8a0ff', '#f4f0ff', '#8a6ad8', 'horns', '#f4f4ff', 'tallhair')],
+    ['Rogger', 'One Piece', 'melee', 1.1, 130, M('slash', '#ff3d3d', 'Kamusari'), X('smash', 'Fim do Mundo Divino!', 6, { mult: 9, color: '#ff3d3d' }),
+      L('#15151f', 0, '#3a2a1a', '#c4182c', '#f0e8d0', 'cape', '#c4182c', 'beard')],
+    ['Zenô', 'Dragon Ball', 'ranged', 0.8, 220, P('orb', '#ffffff', 'Apagar'), X('nova', 'Apagar Tudo!', 7, { mult: 10, radius: 230, color: '#ffffff' }),
+      L('#a855ff', 2, '#15151f', '#ff7ab8', '#ffd23d', 'none', '#ffffff', 'antennae')],
+    ['Yoriichy', 'Demon Slayer', 'melee', 1.3, 140, MU(3, 'slash', '#ff7a1a', 'Dança do Sol'), X('burnall', 'Respiração do Sol: 13ª Forma!', 6, { mult: 6, color: '#ff7a1a' }),
+      L('#3a0a0a', 3, '#ff3d3d', '#a82a2a', '#2a1a1a', 'none', '#ffffff', 'earrings')],
+    ['All For Onne', 'My Hero Academia', 'ranged', 1.0, 190, CH(4, '#3a0a2a', 'Roubo de Individualidade'), X('storm', 'Combinação de Mil Poderes!', 6, { n: 7, mult: 3, color: '#a8003a' }),
+      L('#15151f', 6, '#ff3d3d', '#15151f', '#3a3a4a', 'tie', '#ffffff', 'scareye')],
+    ['Ymirr', 'Attack on Titan', 'aoe', 0.7, 180, GR('crack', 85, '#ffe0a8', 'Caminhos'), X('knockall', 'O Estrondo!', 7, { mult: 7, color: '#ffe0a8' }),
+      L('#e8d8b0', 4, '#5ec8ff', '#f0e8d0', '#c8b890', 'none', '#ffffff', 'braid')],
+    ['Lúcius', 'Black Clover', 'ranged', 1.0, 200, BM('#ffd23d', 'Magia da Alma'), X('beam', 'Paladino Supremo!', 6, { mult: 7, width: 60, color: '#ffd23d' }),
+      L('#f4f0ff', 2, '#ffd23d', '#f4f4ff', '#ffd23d', 'crown', '#ffd23d', '')],
+    ['Acnológuia', 'Fairy Tail', 'aoe', 0.8, 200, WV('#2a3a8a', 'Rugido do Dragão Negro'), X('nova', 'Fim do Mundo!', 6, { mult: 9, radius: 210, color: '#5ec8ff' }),
+      L('#15151f', 5, '#5ec8ff', '#1a1a2a', '#2a8ad8', 'cape', '#15151f', 'tattoo')],
+    ['Kurollo', 'Hunter x Hunter', 'ranged', 1.1, 180, P('star', '#c8a0ff', 'Livro do Ladrão'), X('execute', 'Indoor Fish!', 6, { n: 5, mult: 10, color: '#c8a0ff', global: true }),
+      L('#15151f', 6, '#15151f', '#15151f', '#f0e8d0', 'none', '#ffffff', 'tattoo')],
+    ['Pochitta', 'Chainsaw Man', 'melee', 1.5, 110, MU(4, 'cleave', '#ff7a1a', 'Motosserra Infernal'), X('smash', 'Herói do Inferno!', 5, { mult: 10, color: '#ff3d3d' }),
+      L('#ff7a1a', 6, '#ffd23d', '#2a2a2a', '#ff7a1a', 'none', '#ffffff', 'sharpteeth')],
+    ['Yhwachh', 'Bleach', 'ranged', 0.9, 210, BA(5, 'slash', '#5ec8ff', 'Flechas Sagradas'), X('timestop', 'O Todo-Poderoso!', 7, { dur: 3.5, color: '#5ec8ff' }),
+      L('#15151f', 5, '#ff3d3d', '#f0f0f8', '#1a1a2a', 'cape', '#f0f0f8', 'beard')],
+    ['Padre Puchi', 'JoJo', 'ranged', 1.2, 190, P('disc', '#ffffff', 'Disco do Stand'), X('timestop', 'Made in Heaven!', 7, { dur: 4, color: '#ffffff' }),
+      L('#f4f4ff', 0, '#3a2a1a', '#1a1a2a', '#c8a0ff', 'none', '#ffffff', 'scowl')],
+    ['Kenjako', 'Jujutsu Kaisen', 'ranged', 1.0, 200, CH(5, '#3a5a3a', 'Manipulação de Maldições'), X('domain', 'Expansão: Útero Maldito!', 7, { dur: 3.5, dps: 4, radius: 240, color: '#5a8a3a' }),
+      L('#15151f', 3, '#15151f', '#3a2a1a', '#f0e8d0', 'none', '#ffffff', 'scareye')],
+    ['Ashborne', 'Solo Leveling', 'aoe', 0.9, 190, GR('shadow', 80, '#5a3aa8', 'Exército das Sombras'), X('storm', 'Ascensão do Monarca!', 6, { n: 8, mult: 3, color: '#8a5ad8' }),
+      L('#15151f', 1, '#5ec8ff', '#15151f', '#3a2a5a', 'cape', '#1a0a2a', '')],
+    ['Blasto', 'One Punch Man', 'ranged', 1.1, 200, BM('#5ec8ff', 'Fenda Dimensional'), X('beam', 'Rajada do Herói Nº 1!', 6, { mult: 8, width: 60, color: '#5ec8ff' }),
+      L('#15151f', 0, '#5ec8ff', '#15151f', '#5ec8ff', 'none', '#ffffff', '')],
+    ['Haruhy', 'Multiverso', 'aoe', 1.0, 210, WV('#ffd23d', 'Realidade Reescrita'), X('nova', 'Mundo Remodelado!', 6, { mult: 10, radius: 240, color: '#ffd23d' }),
+      L('#8a5a2a', 4, '#5a3a2a', '#f0e8d0', '#ff7a1a', 'flower', '#ffd23d', '')]
+  ];
+  SEC.forEach((a, zi) => {
+    U(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], { secret: true });
+    const u = G.UNITS[G.UNITS.length - 1];
+    u.rarity = 5; u.island = zi; G.ZONES[zi].units.push(u);
+  });
+
   // personagens que não entraram em nenhuma ilha saem do jogo
   G.UNITS = G.UNITS.filter(u => u.island !== undefined);
   G.UNITS.forEach((u, i) => { u.id = i; });
-  G.ZONES.forEach(z => { z.units = G.UNITS.filter(u => z.units.indexOf(u) >= 0); });
+  G.ZONES.forEach(z => { z.units = G.UNITS.filter(u => z.units.indexOf(u) >= 0); z.secret = z.units.find(u => u.secret); });
 
   // dano normalizado: raridade × nível da ilha ÷ quanto o tipo de ataque rende (todos da mesma raridade/ilha têm DPS parecido)
   const atkF = a => ({ melee: a.splash ? 1.3 : 1, proj: (a.pierce ? 1.4 : 1) * (a.explode ? 1.6 : 1) * (a.burn ? 1.3 : 1), beam: 1.8, chain: 1 + 0.6 * (a.jumps || 2), wave: 1.8, multi: (a.n || 1) * 0.8, barrage: a.n || 1, ground: 1.8, spikes: 2.2, note: 2.5 })[a.k] || 1;
   const ach = G.ACHIEVEMENTS && G.ACHIEVEMENTS.find(a => a.id === 'c112'); if (ach) ach.n = G.UNITS.length;
   G.UNITS.forEach(u => {
     const base = G.ISLAND.rarityDps[u.rarity] * Math.pow(G.ISLAND.unitGrowth, u.island);
-    u.dmg = Math.max(1, Math.round(base / u.spd / atkF(u.atk) * (u.role ? 0.6 : 1) * 10) / 10);
+    u.dmg = Math.max(1, Math.round(base / u.spd / atkF(u.atk) * (u.role ? 0.6 : 1) * (u.secret ? G.SECRET.power : 1) * 10) / 10);
   });
 })();

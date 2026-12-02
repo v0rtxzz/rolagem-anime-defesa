@@ -114,7 +114,7 @@ G.Game = {
       s.placed[old] = null; s.slotLvl[si] = s.slotLvl[old]; s.slotLvl[old] = 0; s.slotSpent[si] = s.slotSpent[old]; s.slotSpent[old] = 0;
     } else {
       const c = this.placeCost(u);
-      if (s.yen < c) { G.Sfx.error(); G.UI.toast('💴 Faltam ienes: colocar ' + G.esc(G.UNITS[u.defId].name) + ' custa ' + c + ' (você tem ' + Math.floor(s.yen) + '). Derrote inimigos para ganhar ienes.', '#ff9b2f', 3500); return false; }
+      if (s.yen < c) { G.Sfx.error(); G.UI.toast('💴 Colocar ' + G.esc(G.UNITS[u.defId].name) + ' custa <b>' + c + ' ienes</b> e você tem <b>' + Math.floor(s.yen) + '</b>. Ienes (💴) são o dinheiro da partida, diferentes do ouro (💰): ganhe derrotando inimigos.', '#ff9b2f', 4500); return false; }
       if (s.placed[si] != null) this.unplace(s.placed[si]);
       s.yen -= c; s.slotSpent[si] = c; s.slotLvl[si] = 0;
     }
@@ -154,7 +154,7 @@ G.Game = {
     const s = G.state;
     if ((s.slotLvl[i] || 0) >= G.MAX_SLOT_LVL) return false;
     const c = this.slotUpgradeCost(i);
-    if (s.yen < c) { if (!quiet) { G.Sfx.error(); G.UI.toast('💴 Precisa de ' + c + ' ienes.', '#ff4d6d'); } return false; }
+    if (s.yen < c) { if (!quiet) { G.Sfx.error(); G.UI.toast('💴 Melhorar custa <b>' + c + ' ienes</b> e você tem <b>' + Math.floor(s.yen) + '</b> (ienes da partida, não o ouro 💰).', '#ff4d6d', 3500); } return false; }
     s.yen -= c; s.slotSpent[i] = (s.slotSpent[i] || 0) + c;
     s.slotLvl[i] = (s.slotLvl[i] || 0) + 1;
     G.Sfx.buy();
@@ -559,6 +559,7 @@ G.Tutorial = {
     G.FX.init();
     // 7.6 erros visíveis: avisa e salva
     window.addEventListener('error', ev => {
+      if (/ResizeObserver/.test(ev.message || '')) return;   // aviso inofensivo do navegador
       console.error(ev.error || ev.message);
       try { G.Save.save(); } catch (e) { }
       if (G.UI && G.UI.toast && !G._errShown) { G._errShown = true; G.UI.toast('⚠️ Algo deu errado, mas seu progresso está salvo. Se algo travar, recarregue a página.', '#ff4d6d', 6000); setTimeout(() => { G._errShown = false; }, 15000); }
