@@ -32,7 +32,7 @@
       <div class="rchip ess" title="Essência: vem de vender repetidos. Evolui e invoca personagens"><i>✨</i><span><small>Essência</small><b id="sEss">0</b></span></div>
       <div class="rchip star" title="Estrelas: vêm do Renascimento. Compre melhorias permanentes na Loja de Estrelas"><i>⭐</i><span><small>Estrelas</small><b id="sStars">0</b></span></div>
       <div class="rchip free" title="Rolagens grátis"><i>🎲</i><span><small>Grátis</small><b id="sFree">0</b></span></div>
-      <div class="rchip reb" title="Renascimentos feitos"><i>🌅</i><span><small>Renasc.</small><b id="sReb">0</b></span></div>
+      <button class="rchip reb" id="btnReb" title="Renascer: troque o progresso das ilhas por ⭐ estrelas"><i>🌅</i><span><small>Renascer</small><b id="sReb">0</b></span></button>
       <button class="rchip help" id="btnHelp" title="Como jogar"><i>❓</i><span><small>Ajuda</small><b>Como jogar</b></span></button>
     </div>
     <div class="buffs" id="buffBar" aria-live="polite"></div>
@@ -54,6 +54,7 @@
     <!-- Mapa das ilhas -->
     <section class="scr" id="scrMap">
       <div class="scr-head"><h2>🗺️ Mapa das Ilhas</h2><div id="diffPick"></div></div>
+      <div id="rebCard"></div>
       <div id="islandGrid"></div>
       <div id="mapPanel"></div>
     </section>

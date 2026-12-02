@@ -91,6 +91,7 @@ window.G = window.G || {};
           '<div class="isl-stars">' + [1, 2, 3].map(k => '<i class="' + (k <= stars ? 'on' : '') + '">★</i>').join('') + (s.zoneBest[i] ? '<small>onda ' + s.zoneBest[i] + '</small>' : '') + '</div>' +
           state + '<div class="isl-btns">' + btns + '</div></div>';
       }).join('');
+      this.renderRebCard();
       this.renderZones();
     },
 
@@ -114,6 +115,36 @@ window.G = window.G || {};
           return;
         }
       }
+    },
+
+    /* ---------- Renascimento: fácil de achar (botão no topo e cartão no Mapa) ---------- */
+    rebInfo() {
+      const s = G.state, P = G.Progress, gain = P.rebirthGain(), can = P.canRebirth();
+      const nextReb = G.ZONES.findIndex(Z => Z.reb > s.prestige);   // primeira ilha que pede mais renascimentos
+      return { gain, can, nextReb, need: nextReb >= 0 ? G.ZONES[nextReb].reb : 0 };
+    },
+    renderRebCard() {
+      const s = G.state, R = this.rebInfo();
+      const why = R.nextReb >= 0 ? 'A ilha ' + (R.nextReb + 1) + ' (' + G.esc(G.ZONES[R.nextReb].anime) + ') precisa de ' + R.need + ' renascimento' + (R.need > 1 ? 's' : '') + '.' : 'Todas as ilhas já liberadas por renascimento.';
+      $('rebCard').innerHTML = '<div class="rebcard' + (R.can ? ' ready' : '') + '"><div class="rb-ic">🌅</div><div class="rb-txt"><b>Renascimento</b> <small>' + s.prestige + ' feito' + (s.prestige === 1 ? '' : 's') + ' · ' + s.stars + ' ⭐</small>' +
+        '<span>' + (R.can ? 'Pronto! Renascer agora dá <b>+' + R.gain + ' ⭐</b>. ' : 'Avance mais nas ilhas para ganhar pelo menos ' + G.REBIRTH.minStars + ' ⭐ (agora: ' + R.gain + '). ') + why + '</span></div>' +
+        '<button class="btn ' + (R.can ? 'primary glow' : '') + '" data-reb="1">' + (R.can ? '🌅 Renascer +' + R.gain + ' ⭐' : '🌅 Ver renascimento') + '</button></div>';
+    },
+    openRebirth(tab) {
+      const s = G.state, P = G.Progress, R = this.rebInfo();
+      let h = '<div class="reb-top"><div><small>Renascer agora dá</small><b>' + (R.can ? '+' + R.gain : R.gain) + ' ⭐</b></div><div><small>Renascimentos</small><b>' + s.prestige + '</b></div><div><small>Suas estrelas</small><b>' + s.stars + ' ⭐</b></div></div>';
+      if (!R.can) h += '<p class="reb-warn">Precisa de pelo menos <b>' + G.REBIRTH.minStars + ' ⭐</b>. Vença mais ondas nas ilhas: ilhas mais avançadas valem muito mais.</p>';
+      if (R.nextReb >= 0) h += '<p class="mini-desc">🔒 A ilha ' + (R.nextReb + 1) + ' (' + G.esc(G.ZONES[R.nextReb].anime) + ') só abre com ' + R.need + ' renascimento' + (R.need > 1 ? 's' : '') + '.</p>';
+      h += '<div class="reb-cols"><div class="lose"><b>❌ Você perde</b><ul><li>O ouro (volta a 50)</li><li>O progresso das ilhas (volta para a ilha 1)</li></ul></div>' +
+        '<div class="keep"><b>✅ Você mantém</b><ul><li>Todos os personagens e a equipe</li><li>Fragmentos e essência</li><li>Todas as melhorias</li><li>Nível de conta, Índice e estrelas</li></ul></div></div>';
+      h += '<details class="reb-shop"' + (tab === 'shop' ? ' open' : '') + '><summary>⭐ Loja de Estrelas (gaste suas ' + s.stars + ' ⭐)</summary>' + G.STAR_SHOP.map(it => {
+        const lv = P.star(it.id), max = lv >= it.max, c = it.cost(lv);
+        return '<div class="shop-row"><span>' + it.icon + ' <b>' + it.name + '</b> <small>Nv ' + lv + '/' + it.max + ' · ' + it.desc + '</small></span>' +
+          (max ? '<button class="btn xs" disabled>MÁX</button>' : '<button class="btn xs buy' + (s.stars < c ? ' cant' : '') + '" data-star="' + it.id + '">⭐ ' + c + '</button>') + '</div>';
+      }).join('') + '</details>';
+      this.modal({ title: '🌅 Renascimento', html: h, buttons: [{ text: 'Fechar' },
+        { text: R.can ? '🌅 Renascer! +' + R.gain + ' ⭐' : '🔒 Ainda não dá', cls: R.can ? 'primary big' : 'cant', onClick: () => { if (!R.can) { setTimeout(() => this.openRebirth(), 0); return; } G.Game.doPrestige(); this.setTab('map'); } }] });
+      $('mBody').querySelectorAll('[data-star]').forEach(b => b.onclick = () => { P.buyStar(b.dataset.star); this.openRebirth('shop'); });
     },
 
     /* ---------- Batalha: barra da equipe ---------- */
@@ -370,6 +401,8 @@ window.G = window.G || {};
       $('btnEditTeam').addEventListener('click', () => { this.invF = { island: -1, kind: 'all' }; this.setTab('inv'); });
       $('scrRoll').addEventListener('click', e => this.onRollScreenClick(e));
       $('btnHist').addEventListener('click', () => this.showHistory());
+      $('btnReb').addEventListener('click', () => this.openRebirth());
+      $('rebCard').addEventListener('click', e => { if (e.target.closest('[data-reb]')) this.openRebirth(); });
       $('islandGrid').addEventListener('click', e => {
         const b = e.target.closest('[data-mapact]'); if (!b) return;
         const z = +b.dataset.z;

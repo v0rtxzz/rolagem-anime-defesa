@@ -92,7 +92,7 @@ G.Progress = {
     G.Battle.setZone(0);
     G.Sfx.evolve();
     G.FX.burst(innerWidth / 2, innerHeight / 2, 'rainbow', 150, 14);
-    G.UI.toast('🌅 <b>Renascimento ' + s.prestige + '!</b> +' + gain + ' ⭐ estrelas. Você voltou para a ilha 1 com tudo que tinha, menos o ouro. Gaste as estrelas na Loja de Estrelas (🗺️ Mapa).', '#ffd23d', 6000);
+    G.UI.toast('🌅 <b>Renascimento ' + s.prestige + '!</b> +' + gain + ' ⭐ estrelas. Você voltou para a ilha 1 com tudo que tinha, menos o ouro. Gaste as estrelas na Loja de Estrelas (botão 🌅 Renascer, no topo).', '#ffd23d', 6000);
     G.bus.emit('zone'); G.bus.emit('upg'); G.bus.emit('inv');
   },
 

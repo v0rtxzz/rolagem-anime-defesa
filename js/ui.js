@@ -136,6 +136,7 @@ G.UI = {
     this.$('sStars').textContent = G.fmt(s.stars);
     this.$('sFree').textContent = G.fmt(s.freeRolls);
     this.$('sReb').textContent = s.prestige;
+    this.$('btnReb').classList.toggle('ready', G.Progress.canRebirth());
     // bônus temporários ativos, bem visíveis, com contagem regressiva
     const now = Date.now();
     const bb = Object.keys(G.BUFFS).filter(k => s.boosts[k] > now).map(k => { const B = G.BUFFS[k]; return '<span class="buff" style="--c:' + B.color + '">' + B.icon + ' <b>' + B.name + '</b> ' + G.fmtTime((s.boosts[k] - now) / 1000) + '</span>'; }).join('');
@@ -425,7 +426,8 @@ G.UI = {
       case 'auto': g.unlockAuto(); break;
       case 'travel': g.travel(+a.dataset.z); this.toast('Viajando para ' + G.ZONES[+a.dataset.z].name + '...', '#7df9ff'); break;
       case 'unlockzone': g.unlockZone(+a.dataset.z); break;
-      case 'prestige':
+      case 'prestige': this.openRebirth(); break;
+      case 'prestigeOld':
         this.modal({ title: '🌅 Renascer?', html: '<p>Você ganha <b>+' + G.Progress.rebirthGain() + ' ⭐ Estrelas</b> e +' + Math.round(G.REBIRTH.passiveGold * 100) + '% de ouro passivo.</p><p><b>Você perde:</b> o ouro (volta a 50) e o progresso das ilhas (volta para a ilha 1).</p><p><b>Você mantém:</b> todos os personagens, equipe, fragmentos, essência, melhorias, Nível de Conta, Índice e estrelas.</p>',
           buttons: [{ text: 'Cancelar' }, { text: 'Renascer!', cls: 'primary', onClick: () => g.doPrestige() }] });
         break;
@@ -572,18 +574,6 @@ G.UI = {
         '<div class="rc-eff">Melhor onda: ' + s.zoneBest[i] + ' · Poder da ilha x' + G.fmt(Math.pow(G.ISLAND.unitGrowth, i)) + ' · ' + z.units.length + ' personagens</div>' + req + '</div>' + btn + '</div>';
     }).join('');
     }
-    const P = G.Progress, gain = P.rebirthGain(), can = P.canRebirth();
-    h += '<div class="sec-title">🌅 Renascimento <small>' + s.prestige + ' feitos · +' + Math.round(G.REBIRTH.passiveGold * 100 * s.prestige) + '% ouro passivo</small></div>' +
-      '<div class="row-card prest"><div class="rc-body"><div class="rc-desc">Ganhe ⭐ <b>Estrelas</b> pelo progresso desta rodada (melhor onda em cada fase, fases mais altas valem muito mais). ' +
-      'Perde só o ouro e volta para a ilha 1. Mantém personagens, equipe, fragmentos, essência, melhorias, Nível de Conta, Índice e estrelas.</div>' +
-      '<div class="rc-eff">Pontos da rodada: ' + G.fmt(P.rebirthPoints()) + ' · ganho agora: <b>' + gain + ' ⭐</b>' + (can ? '' : ' (precisa de pelo menos ' + G.REBIRTH.minStars + ')') + '</div></div>' +
-      '<button class="btn sm ' + (can ? 'glow' : '') + '" data-act="prestige" ' + (can ? '' : 'disabled') + '>🌅 Renascer: +' + gain + ' ⭐</button></div>';
-    h += '<div class="sec-title">⭐ Loja de Estrelas <small>você tem ' + s.stars + ' ⭐</small></div>';
-    h += G.STAR_SHOP.map(it => {
-      const lv = P.star(it.id), max = lv >= it.max, c = it.cost(lv);
-      return '<div class="row-card"><div class="rc-icon">' + it.icon + '</div><div class="rc-body"><div class="rc-name">' + it.name + ' <span class="lvl">Nv ' + lv + '/' + it.max + '</span></div><div class="rc-desc">' + it.desc + ' por nível</div></div>' +
-        (max ? '<button class="btn sm" disabled>MÁX</button>' : '<button class="btn sm buy' + (s.stars < c ? ' cant' : '') + '" data-act="star" data-id="' + it.id + '">⭐ ' + c + '</button>') + '</div>';
-    }).join('');
     this.content.innerHTML = h;
     this.refreshAfford();
   },

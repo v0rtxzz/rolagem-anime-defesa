@@ -365,6 +365,7 @@ As melhorias ficam com você mesmo depois de renascer. Rolagem Automática conti
 - **Venda automática** fica na tela Rolar: escolha as raridades; nunca vende novos, brilhantes, variantes ou travados.
 
 ## 🌅 Renascimento e ⭐ Loja de Estrelas (dias)
+- Fácil de achar: botão **🌅 Renascer** no topo (brilha quando dá para renascer) e cartão no começo do **🗺️ Mapa**. A janela mostra quantas ⭐ você ganha, o que perde, o que mantém e a Loja de Estrelas.
 - Pontos da rodada = soma de (melhor onda desta rodada na fase × 3^fase). Estrelas ganhas = `floor(2 × √(pontos / 20))`. Só libera com ganho de 3 ⭐ ou mais.
 - Perde: o ouro (volta a 50) e o progresso das ilhas (volta para a ilha 1).
 - Mantém: personagens, equipe, fragmentos, essência, todas as melhorias, Nível de Conta, Índice, Auto-roll e estrelas. Cada renascimento dá +10% de ouro passivo.
