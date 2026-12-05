@@ -489,7 +489,7 @@ function updateHUD(t) {
   flashAt(22.6, 0.5, '#fff6c8', 0.9); flashAt(27.5, 0.35, '#ffffff', 0.6); flashAt(T.FURY_T + 0.2, 0.4, '#ff8a1f', 0.55); flashAt(T.SPECIAL_T + 0.25, 0.3, '#cfe8ff', 0.8);
   flashAt(73.55, 0.4, '#ffffff', 0.7); flashAt(T.BOSS_DEATH, 0.5, '#ffffff', 0.8); flashAt(53.2, 0.25, '#ffffff', 0.5);
   for (const p of T.PLACE) flashAt(p.t, 0.18, '#ffffff', 0.25);
-  T.LEAKS.forEach(l => flashAt(l, 0.35, '#ff2a3a', 0.35));
+  T.LEAKS.forEach(l => flashAt(l, 0.3, '#ff2a3a', 0.16));
   $('flash').style.opacity = fl.toFixed(3); $('flash').style.background = flc;
   show($('vign'), (t < 5 || t > 80) ? 0.9 : cutOn ? 1 : 0.55);
   const fade = t < 0.4 ? 1 - t / 0.4 : t > 82.3 ? (t - 82.3) / 0.7 : 0; $('fade').style.opacity = clamp(fade, 0, 1).toFixed(3);
