@@ -1,0 +1,7 @@
+node_modules/
+frames/
+preview/
+audio.wav
+frames.log
+*.mp4
+thumb_*.png

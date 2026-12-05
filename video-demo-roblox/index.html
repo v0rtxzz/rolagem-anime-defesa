@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Rolagem Anime: Defesa — conceito para Roblox</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js" } }</script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" width="1920" height="1080"></canvas>
+  <div id="fx2d"></div>            <!-- números de dano, barras de vida, +ouro -->
+
+  <!-- HUD de topo -->
+  <div id="hudTop" class="hud">
+    <div class="pill coin"><span class="ico">💰</span><b id="gold">0</b></div>
+    <div class="pill luck"><span class="ico">🍀</span><span>Sorte</span><b id="luck">x1.0</b></div>
+    <div class="pill rolls"><span class="ico">🎲</span><b id="rolls">0</b><span>rolagens</span></div>
+  </div>
+  <div id="hudWave" class="hud">
+    <div class="wave"><span>ONDA</span><b id="wave">1</b><small>/20</small></div>
+    <div class="basebar"><span>🏰</span><div class="bar"><i id="baseFill"></i></div><b id="baseTxt">20/20</b></div>
+  </div>
+  <div id="bossBox" class="hud">
+    <div class="bname">👑 Rei Serpente</div>
+    <div class="bbar"><i id="bossFill"></i></div>
+    <div class="brow"><span id="bossHp">250.000 / 250.000</span><span id="bossSkill">Próximo poder: Barreira</span></div>
+  </div>
+  <div id="chat" class="hud"></div>
+
+  <!-- HUD de rolagem -->
+  <div id="rollHud" class="hud">
+    <div class="pity"><span>Piedade Épico</span><div class="bar"><i id="pityFill"></i></div><b id="pityTxt">92/100</b></div>
+    <div class="rollrow">
+      <div class="btn potion" id="btnPotion">🧪<small>Poção</small></div>
+      <div class="btn roll" id="btnRoll">ROLAR<small>💰 40</small></div>
+      <div class="btn auto" id="btnAuto">🤖 AUTO<small id="autoTxt">DESLIGADO</small></div>
+    </div>
+  </div>
+  <div id="rollCenter"><div class="rname" id="rName"></div><div class="rodds" id="rOdds"></div><div class="rrar" id="rRar"></div></div>
+
+  <!-- HUD de batalha -->
+  <div id="battleHud" class="hud">
+    <div class="miniroll"><div class="mtitle">🎲 AUTO-ROLL <i>LIGADO</i></div><div class="mname" id="mName">—</div><div class="modds" id="mOdds"></div></div>
+    <div class="team" id="team"></div>
+    <div class="sidebtns"><div class="btn top" id="btnTop">⚡ ESCALAR<small>TOP DPS</small></div><div class="btn fury" id="btnFury"><i id="furyFill"></i><span>🔥 FÚRIA</span></div></div>
+  </div>
+
+  <!-- painéis -->
+  <div id="inv" class="panel"><div class="ptitle">🎒 UNIDADES <span class="x">✕</span></div><div class="pgrid" id="invGrid"></div><div class="pfoot"><div class="btn top small" id="btnInvTop">⚡ Escalar Top DPS</div></div></div>
+  <div id="upg" class="panel"><div class="ptitle">⬆ MELHORAR <span class="x">✕</span></div>
+    <div class="ubody"><img id="upgImg" alt=""><div><div class="uname" id="upgName">Espadachim do Trovão</div><div class="ulvl"><span>Nível</span><b id="upgLvl">0</b><small>/5</small></div><div class="ustat">DPS <b id="upgDps">0</b> <span id="upgNext"></span></div></div></div>
+    <div class="ulvls" id="upgPips"></div>
+    <div class="btn buy" id="btnUpg">⬆ MELHORAR <small id="upgCost">💰 450</small></div></div>
+
+  <div id="caption"><b id="capT"></b><span id="capS"></span></div>
+  <div id="banner"></div>
+  <div id="cutin"><div class="strip"><img id="cutImg" alt=""><div><small>ESPECIAL</small><b>Corte do Trovão Celeste!</b></div></div></div>
+  <div id="cutText"><div class="big" id="cutBig"></div><div class="odds" id="cutOdds"></div><div class="who" id="cutWho"></div></div>
+  <div id="victory"><div class="vt">VITÓRIA!</div><div class="stars"><i>★</i><i>★</i><i>★</i></div></div>
+  <div id="rewards" class="panel"><div class="ptitle">🎁 RECOMPENSAS</div><div id="rewList"></div></div>
+  <div id="title"><div class="t1" id="t1"></div><div class="t2" id="t2"></div><div class="t3" id="t3"></div></div>
+  <div id="flash"></div>
+  <div id="vign"></div>
+  <div id="drag"><img id="dragImg" alt=""></div>
+  <div id="cursor"><svg viewBox="0 0 24 24" width="46" height="46"><path d="M3 2 L3 19 L7.5 14.8 L10.6 21.5 L13.6 20.1 L10.6 13.6 L16.8 13.6 Z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg><div class="ripple" id="ripple"></div></div>
+  <div id="fade"></div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
